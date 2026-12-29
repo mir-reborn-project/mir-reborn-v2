@@ -44,10 +44,9 @@ PIECES = {
     "chapel_front": ("chapel", (85, 246), 8, 9, "........" "........" ".......#" ".......#" ".......#" ".......#" ".......#" ".......#" "########"),
     "laid_graves": ("yard", (87, 238), 4, 7, ".#.." ".#.." "...." "...." "...." "...." "...."),
     "grave_a": ("yard", (88, 237), 1, 1, "#"),
-    "grave_b": ("yard", (86, 240), 1, 1, "#"),
-    "grave_c": ("yard", (88, 241), 2, 1, "##"),
+    "grave_b": ("yard", (90, 237), 1, 1, "#"),
     "grave_d": ("yard", (87, 237), 1, 1, "#"),
-    "grave_e": ("yard", (86, 241), 1, 2, "##"),
+    "grave_e": ("yard", (88, 241), 1, 2, "##"),
     "grave_f": ("yard", (87, 238), 1, 2, "##"),
     # the wall (owner, 2026-12-28: "climb out of the sea and transition into the palisade near the thatched roof then all the way over to the cliffs"): out of
     # the sea to a gateway (the two tiles at (92, 243) stay open: the way along the shore), a pier the stakes die into, and from them up into the cliff
@@ -121,7 +120,7 @@ class Kit:
                 o["layer"] = self.layer or "none"
 
     # -------- materials
-    def node_mat(self, name, asset, tint, grey=0.4, rough=0.92, tex=1.2, tide=0.0, moss=0.0, lichen=0.0, vary=0.0, damp=0.25, bump=0.02, stain=0.4):
+    def node_mat(self, name, asset, tint, grey=0.4, rough=0.92, tex=1.2, tide=0.0, moss=0.0, lichen=0.0, vary=0.0, damp=0.25, bump=0.02, stain=0.4, calm=None):
         """A CC0 photo laid by the place in the world (box-projected), worn: stained in patches, damp at the foot, a green tide mark under
         `tide` m, moss and pale lichen on what faces up; `vary` each object's own shade. Attributes, where a mesh has them: "tone" a
         stone's own shade, "joint" the dark between stones, "lime" the limewash over all."""
@@ -194,7 +193,10 @@ class Kit:
         hs = N.new("ShaderNodeHueSaturation")
         hs.inputs["Saturation"].default_value = 1 - grey
         L.new(im.outputs["Color"], hs.inputs["Color"])
-        col = mix(hs.outputs["Color"], tuple(tint), 1.0, "MULTIPLY")
+        col = hs.outputs["Color"]
+        if calm:                                                     # (colour, how far): a photo whose marks are louder than the thing's own
+            col = mix(col, calm[0], calm[1])
+        col = mix(col, tuple(tint), 1.0, "MULTIPLY")
         if vary:
             oi = N.new("ShaderNodeObjectInfo")
             v = ramp(oi.outputs["Random"], 0, 1, 1 - vary, 1 + vary)
@@ -641,15 +643,23 @@ def shell(k):
     k.block((OUT_X + 0.62, mid - 0.05, 1.13), (0.52, 0.78, 0.1), k.dressed(), tilt=(0, 0.75), seed=107, bevel=0.025, jit=0.012)
     k.curve_solid("stump", [(3.85, -0.9), (4.6, -0.9), (4.6, 1.15), (4.42, 0.95), (4.3, 0.5), (4.05, 0.32), (3.85, 0.1)], [], OUT_X - IN_X, lambda s, d, z: ((IN_X + OUT_X) / 2 - d, s, z), mas, lime=lambda s, z: -1.0, seed=29)
     # --- the jaw bones: set through the wall round the door, crossing over the lintel, their tips above the broken top
-    bone = k.node_mat("jawbone", "sand.png", (0.92, 0.85, 0.71), 0.70, tex=1.6, damp=0.0, stain=0.62, bump=0.016)      # old bone: smooth, pitted, yellow-grey
-    krng = random.Random(646)
+    bone = k.node_mat("jawbone", "sand.png", (0.94, 0.84, 0.64), 0.55, tex=0.7, damp=0.0, stain=0.55, bump=0.010, calm=((0.268, 0.235, 0.195), 0.62))      # old bone: smooth, blotched yellow-grey, no grain to it
     yb = Y_G - 0.13
     for s in (-1, 1):
         x = lambda o: DOOR_X + s * o
-        k.bent([(x(0.94), yb + 0.03, -0.15), (x(1.02), yb + 0.01 - 0.03 * s, 0.6), (x(1.02), yb - 0.02, 1.35), (x(0.86), yb + 0.02, 2.05), (x(0.58), yb + 0.03 + 0.03 * s, 2.7),
-                (x(0.24), yb + 0.05 + 0.06 * s, 3.2), (x(0.0), yb + 0.05 + 0.07 * s, 3.52), (x(-0.16), yb + 0.05 + 0.08 * s, 3.80), (x(-0.24), yb + 0.05 + 0.08 * s, 3.93)], 0.45, bone, lambda t: 1.0 - 0.62 * t ** 1.3 if t < 0.97 else 0.12, flat=0.52, sides=14)
-        for q in range(3):                                         # the knuckle it swung on, set on the slabs
-            k.boulder((x(0.93 + 0.10 * (q - 1)), yb + 0.02 * q, 0.14 + 0.09 * (q % 2)), 0.50 - 0.06 * q, krng, bone, sink=0.2, squash=(1.0, 0.72, 0.8))
+        k.bent([(x(0.94), yb - 0.16, -0.15), (x(1.00), yb - 0.15, 0.6), (x(1.02), yb - 0.08, 1.35), (x(0.86), yb + 0.02, 2.05), (x(0.58), yb + 0.03 + 0.03 * s, 2.7),
+                (x(0.24), yb + 0.05 + 0.06 * s, 3.2), (x(0.0), yb + 0.05 + 0.07 * s, 3.52), (x(-0.16), yb + 0.05 + 0.08 * s, 3.80), (x(-0.24), yb + 0.05 + 0.08 * s, 3.93)], 0.45, bone, lambda t: 1.0 - 0.62 * t ** 1.3 + 0.26 * math.exp(-(t / 0.055) ** 2) if t < 0.97 else 0.12, flat=0.52, sides=14)
+        for q, (o_, dy, z_, r) in enumerate(((0.93, -0.17, 0.17, (0.325, 0.21, 0.24)), (1.09, -0.21, 0.10, (0.20, 0.18, 0.17)))):      # the knuckle it swung on, two worn lobes
+            V = []
+            for a in range(17):
+                for b in range(28):
+                    u, v = math.pi * a / 16, math.tau * b / 28
+                    d = Vector((math.sin(u) * math.cos(v), math.sin(u) * math.sin(v), math.cos(u)))
+                    f = 1.0 + 0.10 * mn.noise(d * 1.6 + Vector((q * 3.0, s * 5.0, 0.0))) + 0.03 * mn.noise(d * 6.0)
+                    V.append((x(o_) + d.x * r[0] * f, yb + dy + d.y * r[1] * f, z_ + d.z * r[2] * f))
+            ob = P.mesh_obj("knuckle", V, [(a * 28 + b, (a + 1) * 28 + b, (a + 1) * 28 + (b + 1) % 28, a * 28 + (b + 1) % 28) for a in range(16) for b in range(28)], [(v[0], v[2]) for v in V], bone, k.root)
+            for fc in ob.data.polygons:
+                fc.use_smooth = True
     rope = P.tinted_mat("rope", "weathered_brown_planks", (0.75, 0.65, 0.48), 0.95, grey=0.4)
     for i in range(5):
         a = i * 0.045
@@ -760,7 +770,7 @@ def altar(k):
     # the salt: a grey heap spilling from the altar's foot, a wooden scoop in it
     salt = P.salt_mat()
     P.tint_mat(salt, (0.55, 0.57, 0.60))
-    salt = k.node_mat("saltgrain", "sand.png", (0.98, 1.00, 1.03), 0.96, tex=1.3, damp=0.0, stain=0.22, bump=0.03)
+    salt = k.node_mat("saltgrain", "sand.png", (1.34, 1.22, 1.02), 0.90, tex=1.1, damp=0.0, stain=0.34, bump=0.06)
     k.on("laid_chapel")
     from mathutils import noise as mn
 
@@ -771,7 +781,7 @@ def altar(k):
         return floor_z(x, y)
     px, py, pz, step = X0 + 0.94, 3.14, 0.80, 0.012         # poured at the altar's corner, lying at its own slope down over the steps
     n_ = 130
-    pile = lambda x, y: pz - 0.92 * math.hypot(x - px, (y - py) * 1.08) * (1 + 0.24 * mn.noise((x * 2.6, y * 2.6, 3.0))) - 0.10 * math.exp(-math.hypot(x - px, y - py) / 0.12) + 0.02 * mn.noise((x * 5, y * 5, 5.0)) + 0.016 * mn.noise((x * 16, y * 16, 1.0))
+    pile = lambda x, y: pz - 0.92 * math.hypot(x - px, (y - py) * 1.08) * (1 + 0.24 * mn.noise((x * 2.6, y * 2.6, 3.0))) - 0.10 * math.exp(-math.hypot(x - px, y - py) / 0.12) + 0.02 * mn.noise((x * 5, y * 5, 5.0)) + 0.022 * mn.noise((x * 16, y * 16, 1.0)) + 0.012 * mn.noise((x * 38, y * 38, 2.0))
     V = [(px + (i - n_ / 2) * step, py + (j - n_ / 2) * step) for i in range(n_ + 1) for j in range(n_ + 1)]
     Z = [pile(x, y) for x, y in V]
     F = [(i * (n_ + 1) + j, (i + 1) * (n_ + 1) + j, (i + 1) * (n_ + 1) + j + 1, i * (n_ + 1) + j + 1) for i in range(n_) for j in range(n_)]
@@ -781,32 +791,47 @@ def altar(k):
     o = P.mesh_obj("salt", [(*V[q], Z[q]) for q in used], [tuple(ix[q] for q in f) for f in F], [V[q] for q in used], salt, k.root)
     for f in o.data.polygons:
         f.use_smooth = True
-    for i in range(420):
-        a, r = rng.uniform(0, math.tau), abs(rng.gauss(0.70, 0.27))
+    for i in range(820):
+        a, r = rng.uniform(math.pi * 0.9, math.tau * 1.05), 0.60 + rng.expovariate(1 / 0.15) * (1.0 + 0.8 * mn.noise((i * 0.37, 1.0, 2.0))) - rng.random() * 0.12
         x, y = px + r * math.cos(a), py + r * math.sin(a)
         if y < 3.2:
-            k.boulder((x, y, max(under(x, y), pile(x, y))), rng.uniform(0.02, 0.06), rng, salt, sink=0.1, squash=(1, 0.9, 0.8), sub=1)
+            k.boulder((x, y, max(under(x, y), pile(x, y))), 0.014 + 0.05 * rng.random() ** 2.2, rng, salt, sink=0.1, squash=(1, 0.9, 0.8), sub=1)
     k.beam((px + 0.02, py + 0.02, 0.70), (px + 0.24, py - 0.18, 0.98), 0.035, 0.03, k.grey_oak(), 460, cuts=2)
     k.on("chapel_altar")
     # over it, where another faith would hang its sign: an old ship's rib stood on end, a holed stone hung from it
     rib = k.node_mat("rib", "weathered_brown_planks", (0.85, 0.75, 0.63), 0.5, tex=1.4, damp=0.0, stain=0.55, bump=0.03)
     yr = Y_G - 0.2
-    k.bent([(X0 - 1.02, yr, 0.02), (X0 - 1.10, yr, 1.2), (X0 - 0.98, yr - 0.02, 2.2), (X0 - 0.60, yr - 0.06, 3.02), (X0 + 0.02, yr - 0.12, 3.50), (X0 + 0.55, yr - 0.14, 3.62)], 0.25, rib, lambda t: 1.0 - 0.38 * t, flat=0.8)
+    k.bent([(X0 - 1.02, yr, 0.02), (X0 - 1.10, yr, 1.2), (X0 - 0.98, yr - 0.02, 2.2), (X0 - 0.60, yr - 0.06, 3.02), (X0 - 0.10, yr - 0.12, 3.44), (X0 + 0.20, yr - 0.14, 3.58)], 0.25, rib, lambda t: 1.0 - 0.38 * t, flat=0.8)
     for z_, x_ in ((0.75, -1.07), (1.6, -1.08), (2.5, -0.9)):                                                          # the pegs its planks hung on
         P.spar("peg", (X0 + x_, yr - 0.06, z_), (X0 + x_ - 0.02, yr - 0.2, z_ + 0.01), 0.018, 0.014, rib, k.root, 6)
     rope = k.mats.setdefault("altar_rope", P.tinted_mat("rope2", "weathered_brown_planks", (1.15, 1.0, 0.74), 0.95, grey=0.4))
     hx, hy, hz = X0 + 0.02, yr - 0.14, 2.52
-    P.rope_line("hang", [(hx - 0.02, hy, 3.52), (hx, hy, 3.1), (hx - 0.01, hy, hz + 0.13)], 0.026, rope, k.root)
-    P.rope_line("hang2", [(hx + 0.045, hy, 3.50), (hx + 0.03, hy, 3.1), (hx + 0.02, hy, hz + 0.13)], 0.022, rope, k.root)
-    hag = k.node_mat("hagstone", "sand.png", (0.30, 0.30, 0.29), 0.85, damp=0.0, stain=0.35, tex=1.2, bump=0.012)      # dark on the limewash, which shows through it
+    hang = [(hx - 0.03, hy, 3.62), (hx, hy, 3.1), (hx + 0.03, hy, hz + 0.34), (hx + 0.03, hy - 0.10, hz + 0.16), (hx + 0.045, hy - 0.04, hz + 0.03), (hx + 0.045, hy + 0.04, hz + 0.03), (hx + 0.03, hy + 0.10, hz + 0.16), (hx + 0.03, hy, hz + 0.34)]
+    run = []
+    for a, b in zip(hang, hang[1:]):
+        m = max(2, int((Vector(b) - Vector(a)).length / 0.012))
+        run += [Vector(a).lerp(Vector(b), i / m) for i in range(m)]
+    for e in range(3):                                                                                                  # three strands laid round each other
+        P.rope_line("hang%d" % e, [tuple(p + 0.017 * Vector((math.cos(i * 0.55 + e * math.tau / 3), math.sin(i * 0.55 + e * math.tau / 3), 0))) for i, p in enumerate(run)], 0.017, rope, k.root)
+    for i in range(5):                                                                                                  # whipped where the two ends meet
+        P.rope_line("whip", [(hx + 0.03 + 0.045 * math.cos(q), hy + 0.045 * math.sin(q), hz + 0.30 + i * 0.022) for q in [j * math.tau / 10 for j in range(10)]], 0.012, rope, k.root, True)
+    hag = k.node_mat("hagstone", "rock_wall_08", (2.1, 1.98, 1.70), 0.5, damp=0.0, stain=0.6, lichen=0.35, vary=0.1, tex=0.45, bump=0.03)
     rings = []
-    for i in range(29):                                                                                                 # a pebble the sea wore a hole through
-        a = i / 28 * math.tau
-        R = 0.31 * (1 + 0.09 * math.sin(2 * a + 0.6) + 0.05 * math.sin(3 * a))
-        w = 0.098 + 0.018 * math.sin(a * 2 + 1)
-        c = Vector((hx + (R - w) * math.cos(a), hy, hz - 0.12 + (R - w) * math.sin(a) * 1.1))
-        rad = Vector((math.cos(a), 0, math.sin(a)))
-        rings.append([c + rad * (w * math.cos(b)) + Vector((0, 1, 0)) * (0.075 * math.sin(b)) for b in [j * math.tau / 10 for j in range(10)]])
+    from mathutils import noise as mn_
+    for i in range(49):                                                                                                 # a beach stone the sea wore a hole through, nearer one side
+        a = (i % 48) / 48 * math.tau
+        d = Vector((math.cos(a), 0, math.sin(a)))
+        ro = 0.33 * (1 + 0.13 * math.sin(a + 3.9) + 0.09 * math.sin(2 * a + 0.8) + 0.05 * math.sin(3 * a + 2.0) + 0.03 * math.sin(5 * a))
+        ri = 0.128 * (1 + 0.16 * math.sin(2 * a + 1.1) + 0.08 * math.sin(3 * a))
+        out_, in_ = Vector((hx, hy, hz - 0.14)) + d * ro, Vector((hx + 0.045, hy, hz - 0.115)) + d * ri
+        c, w = (out_ + in_) / 2, (out_ - in_).length / 2
+        rad = (out_ - in_).normalized()
+        ring_ = []
+        for b in [j * math.tau / 18 for j in range(18)]:
+            v = c + rad * (w * math.copysign(abs(math.cos(b)) ** 0.8, math.cos(b))) + Vector((0, 1, 0)) * ((0.060 + 0.012 * math.sin(a + 1)) * math.copysign(abs(math.sin(b)) ** 0.8, math.sin(b)))
+            n3 = 0.020 * mn_.noise(v * 9.0) + 0.012 * mn_.noise(v * 26.0) - 0.022 * max(0.0, mn_.noise(v * 17.0 + Vector((4, 1, 2))) - 0.28)      # lumps, grain and pits
+            ring_.append(v + (rad * math.cos(b) + Vector((0, 1, 0)) * math.sin(b)) * n3)
+        rings.append(ring_)
     o = P.loft("hagstone", rings, hag, k.root, tex_m=0.5)
     for p in o.data.polygons:
         p.use_smooth = True
@@ -895,12 +920,13 @@ def front(k):
     # the bare rafters: pegged at the ridge, most broken short, one down with its foot in the water
     oak = k.grey_oak()
     ex, ez = OUT_X + 0.1, EAVE - 0.15
-    for i, (y, t, sag) in enumerate(((2.75, 0.13, 0.0), (1.5, 0.17, 0.0), (0.3, 0.29, 0.02), (-0.7, 0.12, 0.0), (-1.9, 0.10, 0.0), (-3.0, 0.97, 0.12), (-4.1, 0.36, 0.05))):
+    for i, (y, t, sag) in enumerate(((2.75, 0.13, 0.0), (1.5, 0.17, 0.0), (0.3, 0.29, 0.02), (-0.7, 0.12, 0.0), (-1.9, 0.10, 0.0), (-3.0, 0.34, 0.03), (-4.1, 0.20, 0.0))):
         a = (0.02, y, RIDGE - 0.16)
         b = (ex * t, y + 0.03 * math.sin(i * 3), RIDGE - 0.16 + (ez - RIDGE) * t - sag)
         k.beam(a, b, 0.11, 0.14, oak, 700 + i, jit=0.016, cuts=7)
         for q in range(3):                                              # the splintered end
             k.beam((b[0] - 0.05, b[1] + (q - 1) * 0.03, b[2] + 0.02), (b[0] + rng.uniform(0.06, 0.2), b[1] + (q - 1) * 0.035, b[2] - rng.uniform(0.02, 0.12)), 0.025, 0.05, oak, 720 + i * 3 + q, cuts=1, bevel=0.004)
+    k.beam((0.55, -2.75, 0.62), (2.35, -1.35, -0.42), 0.11, 0.14, oak, 742, jit=0.018, cuts=7)      # the longest, snapped: its foot in the water
     k.beam((1.35, -4.35, 2.9 - 2.4), (3.6, -1.9, -0.35), 0.12, 0.14, oak, 741, jit=0.018, cuts=7)
     # what fell: along the footing, more of it outside, thinning into the sea; the dry end trodden clear
     for i in range(74):
@@ -996,15 +1022,19 @@ def nave_floor(k):
         y -= d
         r += 1
     blown = k.node_mat("blown_sand", "sand.png", (0.86, 0.80, 0.71), 0.1, damp=0.0, stain=0.3, tex=3.15)
-    drift = lambda x, y: (0.95 * math.exp(-max(0.0, IN_X + 0.55 - x) / 0.55) * (1.0 if y > 1.35 else math.exp(-((1.35 - y) / 0.25) ** 2)) + 0.75 * math.exp(-((x - DOOR_X) / 0.55) ** 2 - ((y - Y_G) / 0.9) ** 2)
-                          + 0.42 * max(0.0, mn.noise((x * 0.8, y * 0.8, 11.0))) * (1.0 if y > 1.2 else 0.0)) if y > 0.9 else 0.0
+    def drift(x, y):
+        lo = 1.55 + 0.75 * mn.noise((x * 1.1, 4.0, 1.0)) + 0.25 * mn.noise((x * 3.7, 9.0, 1.0))      # where the last tide left off
+        a = math.exp(-max(0.0, IN_X + 0.35 - x) / 0.62) + 0.9 * math.exp(-((x - DOOR_X - 0.25 * math.sin(y * 2)) / 0.5) ** 2 - ((y - Y_G) / 1.0) ** 2)
+        a += 0.62 * mn.noise((x * 1.25, y * 0.9, 11.0)) + 0.22 * mn.noise((x * 3.4, y * 3.0, 5.0))
+        rim = IN_X + 0.16 + 0.34 * mn.noise((y * 1.5, 2.0, 7.0)) + 0.10 * mn.noise((y * 5.0, 3.0, 7.0))      # and ragged where the wall stood
+        return max(0.0, a) / (1.0 + math.exp(-(y - lo) / 0.09)) / (1.0 + math.exp((x - rim) / 0.05))
     V = [(x_lo + 0.05 * i, 0.9 + 0.05 * j) for i in range(int((x_hi - x_lo) / 0.05) + 1) for j in range(int((y_hi - 0.9) / 0.05) + 1)]
     nj = int((y_hi - 0.9) / 0.05) + 1
     ni = len(V) // nj
-    H_ = [drift(x, y) * (0.75 + 0.5 * mn.noise((x * 2.2, y * 2.2, 3.0))) for x, y in V]      # a skin of it over the flags, deep enough to fill the joints first
-    o = P.mesh_obj("blown", [(x, y, floor_z(x, y) - 0.018 + 0.042 * min(1.0, h) + 0.006 * mn.noise((x * 9, y * 9, 1.0))) for (x, y), h in zip(V, H_)],
+    H_ = [max(0.0, min(1.0, (drift(x, y) - 0.34) / 0.30)) for x, y in V]      # drifts that lie over whole flags, feathered at their edge
+    o = P.mesh_obj("blown", [(x, y, floor_z(x, y) - 0.030 + 0.078 * h * h * (3 - 2 * h) + 0.007 * mn.noise((x * 9, y * 9, 1.0))) for (x, y), h in zip(V, H_)],
                    [(i * nj + j, (i + 1) * nj + j, (i + 1) * nj + j + 1, i * nj + j + 1) for i in range(ni - 1) for j in range(nj - 1)
-                    if max(H_[i * nj + j], H_[(i + 1) * nj + j], H_[(i + 1) * nj + j + 1], H_[i * nj + j + 1]) > 0.12], V, blown, k.root)
+                    if max(H_[i * nj + j], H_[(i + 1) * nj + j], H_[(i + 1) * nj + j + 1], H_[i * nj + j + 1]) > 0.02], V, blown, k.root)
     for f in o.data.polygons:
         f.use_smooth = True
     wk = [(-2.2, 1.35), (-1.5, 1.15), (-0.7, 1.0), (0.2, 0.95), (1.0, 0.75), (1.8, 0.72), (2.5, 0.45), (0.5, 0.1), (-0.4, -1.1), (2.9, 1.0)]
@@ -1054,6 +1084,7 @@ def chapel(k):
     b["bounce"] = True
     k.sky_from_the_bay(("laid_chapel", "chapel_shell", "chapel_altar", "chapel_font", "chapel_pews_l", "chapel_pews_r"), (6.5, -6.5, 6.5), (-0.8, 1.2, 1.0), BAY)
     k.sky_from_the_bay(("laid_chapel", "chapel_shell"), (3.5, -2.0, 7.5), (0.6, 4.2, 0.3), 420.0, 6.0)      # and down over the altar, or the wall behind it goes black
+    k.sky_from_the_bay(("laid_chapel",), (1.0, -1.5, 8.0), (-1.2, 0.8, 0.0), 520.0, 8.0)      # the floor's shade still shows its stone
     k.drown()
 
 
@@ -1176,15 +1207,14 @@ def yard(k):
         for i, (gx, gy, w, h, kind, yaw, lean, side, pale) in enumerate(stones):
             x, y, _ = G(gx, gy)
             slate(k, (x, y, 0.0), w, h, kind, int(gx * 100 + gy * 10), yaw, lean, side, pale)
-    clump("grave_a", [(87.92, 237.46, 0.46, 0.80, "shoulder", 0.1, 0.12, 0.10, False), (88.36, 237.12, 0.40, 0.60, "round", -0.12, -0.10, -0.06, True)])
-    clump("grave_d", [(86.72, 237.36, 0.44, 0.74, "round", 0.2, -0.14, 0.12, False), (87.12, 237.68, 0.36, 0.50, "broken", -0.1, 0.08, -0.05, True)])
-    clump("grave_b", [(86.12, 239.62, 0.50, 0.88, "round", -0.06, -0.16, -0.10, False), (85.66, 240.36, 0.38, 0.56, "point", 0.16, 0.10, 0.12, False)])
-    clump("grave_c", [(88.02, 241.28, 0.44, 0.70, "notch", 0.12, 0.14, 0.05, True), (88.62, 240.94, 0.48, 0.84, "shoulder", -0.15, -0.08, -0.13, False), (89.04, 241.36, 0.38, 0.52, "round", 0.05, 0.2, 0.07, False)])
+    clump("grave_a", [(87.92, 237.46, 0.46, 0.80, "shoulder", 0.1, 0.12, 0.10, False), (88.36, 237.12, 0.40, 0.60, "round", -0.12, -0.10, -0.06, True), (87.70, 237.02, 0.36, 0.46, "broken", 0.22, 0.12, -0.10, False)])
+    clump("grave_d", [(86.72, 237.36, 0.44, 0.74, "round", 0.2, -0.14, 0.12, False), (87.12, 237.68, 0.36, 0.50, "broken", -0.1, 0.08, -0.05, True), (87.06, 237.10, 0.38, 0.62, "shoulder", -0.16, 0.10, 0.08, False)])
+    clump("grave_b", [(89.70, 236.95, 0.50, 0.88, "round", -0.06, -0.16, -0.10, False), (89.80, 237.58, 0.38, 0.56, "point", 0.16, 0.10, 0.12, False), (90.06, 237.24, 0.34, 0.48, "notch", 0.05, -0.12, 0.09, True)])      # (further along, the palisade's bank hides them)
     # ---- the newest grave: a mound, its slate still clean
     # (owner, 2026-12-28: "Make sure the dug out mound is sandy and not random earth on the beach": all of it the game's own sand, damp where it was dug)
     earth = k.node_mat("grave_sand", "sand.png", (0.98, 0.93, 0.86), 0.05, damp=0.0, stain=0.34, tex=3.15, bump=0.02)
     k.on("grave_e")
-    ex, ey, _ = G(86.48, 241.34)
+    ex, ey, _ = G(88.16, 241.62)
 
     def heap(name, x, y, a, b, h, seed, p=2.0):
         nx, ny = 30, 44
@@ -1206,6 +1236,7 @@ def yard(k):
                 k.boulder((x + u * a, y + v * b, h * max(0, 1 - r ** 2.2) ** 0.75 * 0.9 - 0.01), rng.uniform(0.03, 0.085), rng, earth, sink=0.3, squash=(1.0, 0.9, 0.6), sub=2)
     heap("mound", ex, ey, 0.42, 0.95, 0.22, 3.0, 3.2)
     slate(k, (ex + 0.02, ey + 1.05, 0), 0.44, 0.72, "round", 951, 0.04, 0.05, 0.02, True)
+    slate(k, (ex - 0.78, ey + 1.02, 0), 0.38, 0.50, "point", 952, -0.12, -0.10, 0.11, False)
     # ---- the open one's spoil, a board under it, a mattock laid on it
     k.on("grave_f")
     hx, hy, _ = G(87.32, 238.88)
@@ -1214,7 +1245,7 @@ def yard(k):
     k.beam((hx - 0.1, hy - 0.62, 0.20), (hx + 0.24, hy + 0.40, 0.46), 0.035, 0.035, oak, 961, jit=0.004)
     iron = P.worn_iron() if hasattr(P, "worn_iron") else P.flat_mat("iron", (0.03, 0.03, 0.03), 0.5)
     k.beam((hx + 0.23, hy + 0.37, 0.455), (hx + 0.33, hy + 0.67, 0.50), 0.19, 0.02, iron, 962, jit=0.004)      # his spade, its blade in line with it (a mattock's head made a cross)
-    # ---- laid flat: the pit, the salt, the worn way and its flags
+    # ---- laid flat: the pit, the salt, the worn way
     k.on("laid_graves")
     px, py, _ = G(88.14, 238.92)
     A, B, D = 0.36, 0.95, 1.15
@@ -1246,7 +1277,7 @@ def yard(k):
     sheet(k, "rim", earth2(k), (px - 1.6, px + 1.2, py - 1.9, py + 1.9), spill)
     for x, y, a_, b_ in ((hx, hy, 0.40, 0.86), (ex, ey, 0.42, 0.95)):      # and what ran from the heaps, thinning over the turf
         sheet(k, "ran", earth2(k), (x - 1.2, x + 1.2, y - 1.7, y + 1.7), lambda u, v, x=x, y=y, a_=a_, b_=b_: 0.80 * math.exp(-max(0.0, math.hypot((u - x) / a_, (v - y) / b_) - 1.0) / 0.32))
-    path = [G(89.0, 236.2), G(89.25, 237.4), G(89.75, 238.8), G(89.9, 240.4), G(89.95, 242.2), G(90.05, 243.4), G(90.0, 244.9)]
+    path = [G(89.0, 236.2), G(89.15, 237.4), G(89.25, 238.8), G(89.6, 240.3), G(89.9, 241.9), G(90.05, 243.4), G(90.0, 244.9)]
 
     def way_(x, y):
         d = 9.0
@@ -1256,10 +1287,6 @@ def yard(k):
             d = min(d, math.hypot(x - a[0] - vx * t, y - a[1] - vy * t))
         return 0.66 * math.exp(-(d / 0.42) ** 2)
     sheet(k, "way", way, (G(87.2, 0)[0], G(91.2, 0)[0], G(0, 245.0)[1], G(0, 236.1)[1]), way_)
-    sm = k.node_mat("yardflag", "rock_wall_08", (2.3, 2.12, 1.78), 0.5, vary=0.15, moss=0.1, damp=0.0, stain=0.3)
-    for i, (gx, gy) in enumerate(((89.72, 239.1), (89.98, 240.6), (89.82, 241.9), (90.12, 242.75), (89.92, 243.7), (90.1, 244.45))):
-        x, y, _ = G(gx, gy)
-        k.block((x, y, -0.012), (rng.uniform(0.6, 0.85), rng.uniform(0.42, 0.6), 0.06), sm, yaw=rng.uniform(-0.35, 0.35), tilt=(rng.gauss(0, 0.012), rng.gauss(0, 0.012)), seed=970 + i, bevel=0.03, jit=0.018, cuts=3)      # worn flush with the sand
     x, y, _ = G(87.25, 240.30)                                     # one slate fallen flat
     k.block((x, y, 0.01), (0.42, 0.74, 0.07), k.mats["slatedark"], yaw=0.5, tilt=(0.03, 0.02), seed=985, bevel=0.03, jit=0.02, cuts=4)
     salt = P.salt_mat()
@@ -1300,12 +1327,13 @@ def wall(k):
     y0 = k.g(0, 236.05)[1]
     X = lambda gx: k.g(gx, 0)[0]
     line = lambda s: (s, y0 + 0.09 * math.sin(s * 1.1), 0.0)
-    prof = [(X(84.2), 3.1), (X(84.8), 2.85), (X(85.3), 2.4), (X(85.8), 2.0), (X(86.3), 1.6), (X(86.75), 1.3), (X(87.2), 1.08), (X(87.6), 0.86), (X(87.9), 0.9), (X(88.1), 1.12), (X(88.46), 1.16)]
+    prof = [(X(84.2), 3.1), (X(84.8), 2.85), (X(85.3), 2.4), (X(85.8), 2.0), (X(86.3), 1.6), (X(86.75), 1.3), (X(87.2), 1.10), (X(87.55), 0.92), (X(87.8), 0.62), (X(88.1), 0.40), (X(88.3), 0.16), (X(88.46), 0.02)]
     cap = dyke(k, "north", X(84.2), X(88.46), line, prof, 71, thick=0.6)
-    dyke(k, "north2", X(89.54), X(92.1), line, [(X(89.54), 1.14), (X(90.2), 1.2), (X(90.7), 1.34), (X(90.75), 1.62), (X(91.4), 1.72), (X(91.45), 2.0), (X(92.1), 2.05)], 72, thick=0.6)
-    for gx, h in ((88.38, 1.5), (89.64, 1.42)):                    # the opening's jambs: long stones on end
-        x, y, _ = k.g(gx, 236.05)
-        k.block((x, y - 0.02, h / 2 - 0.1), (0.24, 0.62, h), cap, yaw=rng.uniform(-0.1, 0.1), tilt=(0.03, rng.uniform(-0.05, 0.05)), seed=int(gx * 10), bevel=0.05, jit=0.03, cuts=5)
+    dyke(k, "north2", X(89.54), X(92.1), line, [(X(89.54), 0.02), (X(89.7), 0.22), (X(89.95), 0.52), (X(90.2), 0.72), (X(90.45), 1.12), (X(90.9), 1.34), (X(91.2), 1.72), (X(92.1), 2.05)], 72, thick=0.6)
+    for i in range(56):                                            # broken through where the way goes: what came down lies at both ends, the way itself trodden clear
+        e = i % 2
+        x, y, _ = k.g((88.36 - abs(rng.gauss(0, 0.42))) if e else (89.64 + abs(rng.gauss(0, 0.42))), 236.12 + rng.gauss(0.1, 0.26))
+        k.boulder((x, y, 0), rng.uniform(0.13, 0.42), rng, cap, sink=0.28, squash=(1, 0.9, 0.6))
     for i in range(34):                                            # the cliff's own fallen blocks, that it is footed on and wedged among, the biggest at the rock
         a = abs(rng.gauss(0, 0.8))
         x, y, _ = k.g(84.7 + a, 236.42 + rng.gauss(0, 0.2))
@@ -1412,16 +1440,22 @@ def shadow(k, tmp, work, scene):
 
 def file_work(work):
     """Files a work folder's pictures: the laid ones as rock_<piece>.png, the rest on rocksheet_chapel.png, one shadow a scene, their anchors and footprints; prints the map's table."""
-    import shutil
+    import numpy as np
     import render_props3d as P3
-    from PIL import Image
+    from PIL import Image, ImageFilter
     anchors, out, up = P3.load_data(), os.path.normpath(OUT), []
     for name, (scene, at, fw, fd, mask) in PIECES.items():
         src = os.path.join(work, name + ".png")
         if not os.path.exists(src):
             continue
         if name in LAID:
-            shutil.copyfile(src, os.path.join(out, "rock_%s.png" % name))
+            im = Image.open(src).convert("RGBA")
+            if name == "laid_chapel":                                    # the floor under the walls and the altar is black, and no one sees it: cut away, all but a margin
+                a = np.asarray(im).copy()
+                dark = Image.fromarray((((a[..., :3].max(2) < 10) & (a[..., 3] > 200)) * 255).astype(np.uint8))
+                a[np.asarray(dark.filter(ImageFilter.MinFilter(13)).filter(ImageFilter.MaxFilter(13)).filter(ImageFilter.MinFilter(15))) > 0] = 0
+                im = Image.fromarray(a)
+            im.save(os.path.join(out, "rock_%s.png" % name), optimize=True)
         else:
             up.append((name, Image.open(src).convert("RGBA")))
         anchors["saltmere/rock_" + name] = json.load(open(src[:-4] + ".json"))
@@ -1445,7 +1479,7 @@ def file_work(work):
         anchors["saltmere/rockcell_rock_" + name] = [*at_[name], im.width, im.height, "rocksheet_chapel"]
     sheet_.save(os.path.join(out, "rocksheet_chapel.png"), optimize=True)
     print("sheet", sheet_.size)
-    for scene, carrier in (("chapel", "chapel_shell"), ("yard", "grave_c"), ("wall", "stone_wall_n")):
+    for scene, carrier in (("chapel", "chapel_shell"), ("yard", "grave_a"), ("wall", "stone_wall_n")):
         src = os.path.join(work, scene + "__shadow.png")
         if not os.path.exists(src):
             continue

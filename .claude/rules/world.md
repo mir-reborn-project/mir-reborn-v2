@@ -154,6 +154,8 @@ here, not to CLAUDE.md.
   A sea cliff sorts by its foot at 0 m (`sea_foot`, `tiles_front`), not by its bench as an inland scarp does: with a top that falls, neighbours cut each other plumb.
   A tall face needs land that has climbed to it: start with the low set and step up (`geo_check` `steps` counts the lips that fall short).
 
+- T205, the chapel's cove: `coast.py`'s `COVE` (x -> its last dry row) is the sand `gen_world.py` lays in front of the pushed-back cliff at x 71-85; a chain's `dry` flag says how many faces have sand, not sea, at their
+  foot. The cave there (`tall_cave`) is a mouth only, with nothing behind it.
 - T176, light and high ground. A mesh keeps vertex colours as bytes cut at 1.0, so until T176 no slope was ever brighter than flat ground:
   on a map with heights the ground's vertex colour is now data (`elevation.gd` `packed`): r the light / `BYTE_K` 1.7, g the height of this side
   of a cut / `TOP_M` 40.8 m, a the face's side; `ground.gdshader` unpacks it when `heights_on` (flat maps: the old path, pixel for pixel).

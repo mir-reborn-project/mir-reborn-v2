@@ -57,7 +57,7 @@ words: `Chatter.PARTY` (each fits one chat row: `words()` in the test measures t
 
 `game.run_back` (`run_back.gd`) decides what a death does; `party.gd` keeps the bodies and the rows, `data/party.gd` the words and numbers.
 
-- **The hero** wakes at Saltmere's marker `chapel`, (88, 242) (a map's `"places"`: named tiles with nothing drawn on them; T205 builds the chapel round it), from any death, with a line of the salt priest's (`Chatter.PRIEST`).
+- **The hero** wakes at Saltmere's marker `chapel`, (88, 248), before the altar of the salt chapel (T205; a map's `"places"`: named tiles with nothing drawn on them), from any death, with a line of the salt priest's (`Chatter.PRIEST`).
 - **One of the three**: a row's `"back"` is `""` standing, `"lies"` (the body, `BODY` 4 s), `"road"` (chapel to mouth), `"floors"` (coming down), `"waits"` (at the first stair). The road is `ROAD` tiles at the hero's pace; `party.gd` (the test)
   walks the map again and fails if it is a tenth out: then put its number in `data/party.gd`.
 - **The way down** is looked at once, at the mouth: `shut()` is any living foe within `BESIDE` 4 of the way from stair to stair, by `floor_memory` (dead foes are back after 180 s: the longer ago he cleared the upper floors, the likelier they wait). A floor he has not

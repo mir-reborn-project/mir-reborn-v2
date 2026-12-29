@@ -1461,6 +1461,9 @@ func lay_decals(t: Vector2i, dd: Array, rng: RandomNumberGenerator, b: Dictionar
 		share *= lerpf(1.0, float(game.map_def["high"]["thin"]), up)
 	var n := int(share) + (1 if rng.randf() < share - int(share) else 0)
 	var spread: float = drift.get("spread", 1.0 if n <= 1 else 2.2)
+	var sown: Dictionary = game.map_def.get("sown", {}).get(ground_name(t), {})      # T189: a crop: its clumps cross the tiles' joins
+	if not sown.is_empty():
+		spread = sown["spread"]
 	for i in n:
 		var kind: String = game.pick(dd[0], rng)
 		if dd.size() > 3 and rng.randf() < 0.7:      # (a drift is mostly one thing: its place in the list)
@@ -1480,6 +1483,8 @@ func lay_decals(t: Vector2i, dd: Array, rng: RandomNumberGenerator, b: Dictionar
 			if up > 0.0 or litter.has("sizes"):
 				var sizes: Array = drift.get("sizes", litter.get("sizes", [1.0, 1.0]))
 				dc["size"] = lerpf(rng.randf_range(sizes[0], sizes[1]), rng.randf_range(0.55, 1.1), up)
+			if not sown.is_empty():
+				dc["size"] = rng.randf_range(sown["sizes"][0], sown["sizes"][1])
 			if drift.has("stain") and drift["stain"].has(kind):
 				dc["stain"] = drift["stain"][kind]
 			if up > 0.0 and game.map_def["high"]["stain"].has(kind):
@@ -2738,6 +2743,7 @@ func tile_groups(chars: Array[String], defs: Dictionary, cands: Array[Vector2i])
 # x in every column; on grids of their own their columns took turns in front, slivers of one over the other ("bars").
 func add_building(r: Rect2i, tex: Texture2D, anchor_px = null, stored_scale := 1.0, tiles: Array = [], steps: Array = [],
 		planks: Array = [], grid := false, lift = null, on_sheet = null) -> void:      # on_sheet: T205, [sheet, w, h, its columns' places in `tex` [x, y, top, height]]
+	var stone_steps := steps.filter(func(t: Vector2i) -> bool: return not planks.has(t)) if not planks.is_empty() else []
 	var x0 := r.position.x
 	var y0 := r.position.y
 	var x1 := r.end.x - 1
@@ -2816,7 +2822,8 @@ func add_building(r: Rect2i, tex: Texture2D, anchor_px = null, stored_scale := 1
 			cx = (floorf((origin.x + sx + 0.5) / game.SLICE_W) + 0.5) * game.SLICE_W
 		var sy: float = back if over_tiles(steps, cx) else edge.call(cx)
 		var py := planks_front(planks, cx)     # T100: over planks, just behind whoever stands on the nearest of them in
-		if py < INF:                           # this column (not the piece's back: a tower behind them sorts before them)
+		if py < INF and not over_tiles(stone_steps, cx):      # this column (not the piece's back: a tower behind them sorts before them;
+			# T189: but behind its own stone steps, or the quay's stair hid whoever stood a step above the plank at its foot)
 			sy = py
 		spr.position = Vector2(cx, sy - 1.0)
 		spr.offset = (Vector2(origin.x + sx, origin.y + top) - spr.position) / spr.scale

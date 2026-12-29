@@ -220,10 +220,11 @@ const MAPS := {
 		},
 		"sun": {"alpha": 0.56, "colour": Color(0.03, 0.04, 0.1)},
 		"grade": {"saturation": 0.88, "contrast": 1.18, "brightness": 1.1, "tint": Color(1.07, 1.0, 0.86), "vignette": 0.42},
+		"sown": {"soil": {"spread": 4.4, "sizes": [0.8, 1.12]}},      # T189: how far a clump lies from its tile's middle (x12, x6 px), its size
 		"decals": {
 			# T187: fewer, in thicker clumps with bare ground between; sticks and bark only near a tree ("litter")
 			"grass": [["grass", "grass", "grass", "grass", "grass", "tuft", "fern", "fern", "weeds", "weeds", "weeds", "stones", "flowers", "flowers", "branches", "branches"], 1.15, 1.0],
-			"soil": [["sprouts", "wheat"], 0.55],
+			"soil": [["wheat", "wheat", "wheat", "sprouts", "wheat"], 2.6, 0.3],     # T189: thick enough to run together, bare in places: one to a tile, they were its diamonds
 			"sand": [["shells", "pebbles", "stones"], 0.15],
 			"dirt": [["stones", "stones", "weeds", "grass", "grass", "litter", "branches"], 0.42, 0.85],
 			# T67: heather tufts on the heath, reeds and pebbles on the mud, twigs on burnt earth, frost on the barrows

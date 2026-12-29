@@ -341,6 +341,9 @@ JETTY_LIFT = 1.35                # T109: the frame (posts, stringers, rails) as 
 #                                  in the boardwalk's planks (owner, draft 2: "The texture of the boardwalk is different")
 
 
+TREAD_LIFT = 2.6                 # T189: the flight lies in the cliff's own shade
+
+
 def build_wood_stair(parts, rng, xa, xb):
     """T100: the landing, the flight and the jetty (see CLIFFS["jetty_y"]) in the face's own frame: s along it from
     screen-left to right (grid -y on a y face, from grid y 7.5 at s = -0.5), o out from it toward the camera (grid x;
@@ -350,7 +353,7 @@ def build_wood_stair(parts, rng, xa, xb):
     Htop = H_M + WALK_Z                                               # draft 4: the landing level with the boardwalk
     W = lambda s, o, z: world(np.array(o, float), 7.0 - np.array(s, float), np.array(z, float), TILE_M)
     tone = rng.uniform(0.94, 1.04) * JETTY_LIFT
-    tn = lambda: [tone * rng.uniform(0.94, 1.06)] * 3 + [0.0]
+    tn = lambda: [1.7 * tone * rng.uniform(0.94, 1.06)] * 3 + [0.0]       # (T189: 1.7: its posts were black on black rock)
     g_in, g_out = STAIR_IN, STAIR_IN + STAIR_W                       # the flight's inner and outer edges (gy)
     g_mid = (g_in + g_out) / 2
     la0, la1 = xa - 1.04, xa + 0.48     # the landing (s): draft 5 (owner: "continuity in the way the stairs turn the corner
@@ -362,7 +365,7 @@ def build_wood_stair(parts, rng, xa, xb):
     go = (xb - la1) / (nst - 1)                                       # the last riser steps down onto the jetty
     T_ = 0.05                                                         # plank thickness (m)
 
-    def planks(x0, x1, y0, y1, z, along_x, name, sag=0.01, nose=False):
+    def planks(x0, x1, y0, y1, z, along_x, name, sag=0.01, nose=False, lift=1.0):
         """T109: a deck of planks of varied width and tone between x0..x1, y0..y1 (grid), sagging between their
         bearers, their ends ragged and worn, a check here and there; `nose`: the last one's front arris worn round."""
         L = (x1 - x0) if along_x else (y1 - y0)
@@ -375,7 +378,7 @@ def build_wood_stair(parts, rng, xa, xb):
         for k, (ca, cb) in enumerate(zip(cuts[:-1], cuts[1:])):
             a, b = a0 + ca / U, a0 + cb / U
             cx, cy = ((x0 + x1) / 2, (a + b) / 2) if along_x else ((a + b) / 2, (y0 + y1) / 2)
-            g = tone / JETTY_LIFT * WALK_LIGHT * rng.uniform(0.75, 1.25) * (0.7 if rng.random() < 0.08 else 1.0)
+            g = lift * tone / JETTY_LIFT * WALK_LIGHT * rng.uniform(0.75, 1.25) * (0.7 if rng.random() < 0.08 else 1.0)
             last = nose and k == len(cuts) - 2
             block(parts, rng, name, W(cx, cy, z + rng.uniform(-0.005, 0.005)), ex if along_x else ey, ey if along_x else ex,
                   up, -L * U / 2 + rng.uniform(0.0, 0.035), L * U / 2 - rng.uniform(0.0, 0.035),
@@ -395,10 +398,10 @@ def build_wood_stair(parts, rng, xa, xb):
     def beam(p0, p1, r=0.05, name="beam", sag=0.0):
         pole(parts, rng, p0, p1, r, tn(), sides=7, sag=sag, name=name)
 
-    def hew(name, c, ax, e1, e2, L, w, d, sag=0.0):
+    def hew(name, c, ax, e1, e2, L, w, d, sag=0.0, lift=1.0):
         block(parts, rng, name, c, ax, e1, e2, -L / 2 + rng.uniform(-0.02, 0.02), L / 2 + rng.uniform(-0.02, 0.02),
-              -w / 2, w / 2, -d / 2, d / 2, tn(), chamf=0.015, chip=0.02, rough=0.003, sag=sag, cracks=(0,), ends=0.02,
-              step=0.1)
+              -w / 2, w / 2, -d / 2, d / 2, [c_ * lift for c_ in tn()[:3]] + [0.0], chamf=0.015, chip=0.02, rough=0.003, sag=sag, cracks=(0,),
+              ends=0.02, step=0.1)
     # the landing: planks across the face on bearers, its back on the lip, two posts under its front
     planks(la0, la1, lb_in, g_out, Htop + 0.02, False, "landing")
     for gy in (lb_in + 0.15,):                        # (its back on short posts on the top)
@@ -413,11 +416,16 @@ def build_wood_stair(parts, rng, xa, xb):
     for k in range(1, nst):
         x0 = la1 + go * (k - 1)
         planks(x0 - 0.01, x0 + go + 0.02, g_in, g_out, Htop - rise * k + 0.01 + rng.uniform(-0.012, 0.012), False,
-               "tread", sag=0.004, nose=True)
+               "tread", sag=0.004, nose=True, lift=TREAD_LIFT)
+        r3 = np.random.default_rng(1890 + k)                   # T189: a riser to each: open, the flight read as a black strip with thin lines
+        g3 = TREAD_LIFT * 2.3 * tone / JETTY_LIFT * WALK_LIGHT * r3.uniform(0.8, 1.2)
+        block(parts, r3, "riser", W(x0 + 0.02, (g_in + g_out) / 2, Htop - rise * (k - 0.5) - 0.02), ey, ex, up, -(g_out - g_in) * U / 2 + 0.02,
+              (g_out - g_in) * U / 2 - 0.02, -0.014, 0.014, -rise / 2 + 0.01, rise / 2 - 0.012, [g3 * 0.92, g3 * 0.96, g3, 0.0], chamf=0.006,
+              chip=0.01, rough=0.002, ends=0.01, step=0.1)
     dv = (ex * (xb - la1) * U - up * (Htop - DECK_Z)) / math.hypot((xb - la1) * U, Htop - DECK_Z)
     for gy in (g_in + 0.04, g_out - 0.04):
         hew("stringer", W((la1 + xb) / 2, gy, (Htop + DECK_Z) / 2 - 0.12), dv, ey, np.cross(ey, dv),
-            math.hypot((xb - la1) * U, Htop - DECK_Z) + 0.3, 0.07, 0.26)
+            math.hypot((xb - la1) * U, Htop - DECK_Z) + 0.3, 0.07, 0.26, lift=2.2)
     xs = list(np.arange(la1 + 0.9, xb - 0.2, 1.05))
     for x in xs:                                      # the trestle: a post under the outer stringer, one against the rock
         z = Htop - (Htop - DECK_Z) * (x - la1) / (xb - la1) - 0.25
@@ -684,6 +692,8 @@ BOND = [[0.45, 1.75, 2.95], [1.1, 2.35, 3.55], [0.15, 1.4, 2.6]]   # joints in e
 COPE_JOINTS = [0.0, 1.25, 2.1, 3.3]   # T109: stones of varied length (the period still 4)
 QFRONT_V = 2.5                   # plan v of the front's face
 QSIDE_U = 1.0                    # plan u of a side's face
+BATTER = 0.34                    # T189: a side's face leans back this much (m) from foot to top, as harbour walls do: seen dead edge on it was
+#                                  a strip of coping with no wall under it; leaning, its courses show about 20 px
 QUAY = {
     "quay_run4": dict(front=(-1, 7)),
     "quay_steps": dict(front=(-1, 7), stair=(0.6, 4.6)),          # the flight along the face, top at the left
@@ -933,6 +943,56 @@ def quay_stair(parts, rng, o, t, n, s_a, s_b):
     wet_band(parts, rng, o + n * (W + 0.01), t, n, s_a, s_b)
 
 
+def low_stones(parts, rng, spots, tint=(0.42, 0.4, 0.27), dressed=False):
+    """T189: loose stones where the quay's masonry gives out, weedy and half in the water: [(u, v, r, z)] in plan units, r and z in metres.
+    The bigger ones are the wall's own blocks, broken and tumbled (all round lumps, they were a heap of pebbles)."""
+    for u, v, r, z in spots:
+        if dressed or (r > 0.13 and rng.random() < 0.8):
+            ya, a1, a2 = rng.uniform(0, 2 * math.pi), rng.uniform(-0.45, 0.45), rng.uniform(-0.5, 0.5)
+            t = np.array([math.cos(ya) * math.cos(a1), math.sin(ya) * math.cos(a1), math.sin(a1)])
+            e1 = np.array([-math.sin(ya), math.cos(ya), 0.0])
+            e2 = np.cross(t, e1)
+            e1, e2 = e1 * math.cos(a2) + e2 * math.sin(a2), e2 * math.cos(a2) - e1 * math.sin(a2)
+            L, a, b = r * rng.uniform(2.0, 3.0), r * rng.uniform(1.3, 1.9), r * rng.uniform(0.85, 1.3)
+            if dressed:                                  # (a coping stone come down whole: squared, lying nearly flat)
+                L, a, b = r * 2.5, r * 1.9, r * 1.05
+            tn = np.array(stone_tint(rng), float)
+            tn[:3] *= rng.uniform(1.35, 1.7)             # (the heap darker than the wall it fell from read as another stone)
+            o = world(np.array((u + v) / 2), np.array((v - u) / 2), np.array(0.0), parts.tile_m) + np.array([0, 0, z + b * 0.3])
+            block(parts, rng, "foot", o, t, e1, e2, -L / 2, L / 2, -a / 2, a / 2, -b / 2, b / 2, lambda V: qtint(parts, V, tn), mat="stone",
+                  cls=None, chamf=0.035, chip=0.08, rough=0.012, bulge={0: 0.02, 1: 0.02}, ends=0.06, step=0.06, chips_m=4.0)
+            V = parts.list[-1][1]
+            V[:, 2] = np.maximum(V[:, 2], 0.0)
+            continue
+        rock_lump(parts, rng, "foot", np.array([(u + v) / 2, (v - u) / 2]), r, (1, 0.85, 0.62), shore=True, cls=None)
+        V = parts.list[-1][1]
+        V[:, 2] += z
+        k = rng.uniform(0.85, 1.25)
+        dry = smooth((V[:, 2] - 0.18) / 0.3)[:, None]
+        parts.list[-1][5][:, :3] *= (np.array(tint) * (1 - dry) + np.array([0.66, 0.63, 0.55]) * dry) * k
+
+
+def landing_stage(parts, rng, ua, ub, va, vb):
+    """T189: the flight's foot: big worn slabs just above the water, where the boatman stands (the map's cobbles showed there, afloat),
+    on stones that go down into it."""
+    v = va
+    for row, dv in enumerate((0.95, vb - va - 0.95)):
+        us = [ua + rng.uniform(-0.12, 0.1) + 0.25 * row]
+        while us[-1] < ub - 0.5:
+            us.append(us[-1] + rng.uniform(0.75, 1.25))
+        for a, b in zip(us[:-1], us[1:]):
+            tn = stone_tint(rng)
+            tn[:3] = [c * 1.15 for c in tn[:3]]
+            top, tilt, w = 0.21 - 0.04 * row + rng.uniform(-0.015, 0.015), rng.uniform(-0.02, 0.02), rng.uniform(-0.1, 0.1)
+            qstone(parts, _uv(0, v + dv + w), np.array([1.0, 0, 0]), np.array([0, -1.0, 0]), a * TILE_M + 0.012, b * TILE_M - 0.012, -0.12, top,
+                   dv * TILE_M + w * TILE_M - 0.015, rng, tn, cls="tread", chamfer=0.06, ztop=(lambda f, top=top, tilt=tilt: top + tilt * (f - 0.5)),
+                   hollow=-0.018, ends=0.07, chip=0.09, rough=0.02, cracks=(1,) if rng.random() < 0.4 else ())
+        v += dv
+    edge = [(rng.uniform(ua - 0.1, ub + 0.35), vb + rng.uniform(-0.05, 0.22), rng.uniform(0.07, 0.17), rng.uniform(-0.05, 0.0)) for _ in range(11)]
+    edge += [(ub + rng.uniform(-0.05, 0.35), rng.uniform(va, vb), rng.uniform(0.08, 0.18), -0.02) for _ in range(5)]
+    low_stones(parts, rng, edge)
+
+
 def build_quay(pid, spec, seed):
     parts = Parts(TILE_M)
     rng = np.random.default_rng(seed)
@@ -955,6 +1015,7 @@ def build_quay(pid, spec, seed):
             wet_band(parts, rng, o, t, n, sa, spec["stair"][0] * unit)
             wet_band(parts, rng, o, t, n, spec["stair"][1] * unit, sb)
             wet_foot(parts, rng, o, t, n, spec["stair"][1] * unit + 1.1, sb)
+            landing_stage(parts, np.random.default_rng(seed + 189), 2.7, 5.35, 3.72, 5.25)
         else:
             wet_band(parts, rng, o, t, n, sa, sb)
             wet_foot(parts, rng, o, t, n, sa, sb)
@@ -986,6 +1047,13 @@ def build_quay(pid, spec, seed):
         lay_coping(parts, rng, o, t, n, 0.25, L, L, unit, h=h)
         wet_band(parts, rng, o, t, n, 1.0, L)
         wet_foot(parts, rng, o, t, n, 0.8, L)
+        r2, st = np.random.default_rng(seed + 189), []      # T189: its last stones tipped into the sea over a black gap: the wall
+        for _ in range(26):                                  # runs out in a spill of its own rubble, biggest against it
+            s_, off = r2.uniform(-0.55, 1.75), r2.uniform(-0.62, 0.3)
+            w_ = o + t * s_ + n * off
+            st.append((w_[0] / TILE_M, -w_[1] / TILE_M, r2.uniform(0.1, 0.27) * (1.15 - 0.3 * abs(s_ - 0.7)),
+                       max(0.0, float(h(s_)) - 0.42) * r2.uniform(0.2, 0.75) if off < 0.1 else 0.0))
+        low_stones(parts, r2, st)
         gs = np.linspace(-2.5, 1.0, 30)
         Ps.insert(0, np.stack([gs, np.full(30, 1.5)], 1))
         Ns.insert(0, np.tile([0.0, 1.0], (30, 1)))
@@ -993,6 +1061,7 @@ def build_quay(pid, spec, seed):
         va, vb = spec["side"]
         o = _uv(QSIDE_U, 0)
         t, n = np.array([0, -1.0, 0]), np.array([-1.0, 0, 0])
+        first = len(parts.list)
         h = (lambda s: QUAY_H * (1 - smooth((s - (va + 0.4) * unit) / ((vb - va - 0.4) * unit)))) if spec.get("fall") else None
         parts.free_l, parts.cut_r = "front" in spec, False
         lay_face(parts, rng, o, t, n, va * unit, vb * unit, (vb if "front" in spec else va) * unit, unit, h=h)
@@ -1002,6 +1071,19 @@ def build_quay(pid, spec, seed):
         wet_foot(parts, rng, o, t, n, va * unit, vb * unit)
         if not spec.get("fall") and "front" not in spec and rng.random() < 0.7:
             ring(parts, rng, o, t, n, rng.uniform(va + 0.8, vb - 0.8) * unit, COURSES[2] + 0.12)
+        for e in parts.list[first:]:                         # T189: the batter
+            e[1][:, 0] -= BATTER * np.clip(1 - e[1][:, 2] / QUAY_H, 0, 1)
+        if spec.get("fall"):                                 # T189: and its end, sawn off square in the water, gives out in fallen stone
+            r2, st = np.random.default_rng(seed + 189), []
+            for _ in range(40):
+                f = r2.uniform(0, 1) ** 0.8
+                v_ = va + 1.3 + f * (vb - va - 0.3)
+                u_ = QSIDE_U + 0.32 + r2.normal(0, 0.42 + 0.2 * f)
+                on = abs(u_ - QSIDE_U - 0.4) < 0.45
+                st.append((u_, v_, r2.uniform(0.12, 0.34) * (1.1 - 0.45 * f), max(0.0, float(h(v_ * unit)) - 0.25) * (0.9 if on else 0.15)))
+            low_stones(parts, r2, st)
+            low_stones(parts, r2, [(QSIDE_U + du_, va + dv_, r_, z_) for du_, dv_, r_, z_ in
+                                   ((0.42, 1.55, 0.36, 0.5), (0.7, 2.05, 0.33, 0.26), (0.2, 2.3, 0.35, 0.2), (0.55, 2.8, 0.3, 0.05))], dressed=True)
         vv = np.linspace(va, vb, 40)
         Ps += [np.stack([(QSIDE_U + vv) / 2, (vv - QSIDE_U) / 2], 1)]
         Ns += [np.tile([-math.sqrt(0.5), math.sqrt(0.5)], (40, 1))]
@@ -4249,6 +4331,8 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
             if nd.type == "TEX_IMAGE":
                 nd.extension = "MIRROR"
                 nd.projection_blend = 0.15
+            if nd.type == "MAP_RANGE":           # T189: wet stone at 0.28 threw the sun back in white squares (T192's falls: the same)
+                nd.inputs["To Max"].default_value = 0.5
             if nd.type == "MAPPING" and nd.inputs["Scale"].default_value[0] < 0.6:
                 nd.inputs["Scale"].default_value = (1 / 0.42,) * 3
         make(parts, mats)
@@ -5364,10 +5448,9 @@ def file_piece(pid, infos, anchors):
         if [w, d, mask, mx0, my0] != kept:
             print(pid, "keeps its footprint %s; the rays: %s" % (kept, [w, d, mask, mx0, my0]), flush=True)
         w, d, mask, mx0, my0 = kept
-    elif base in KEEP_FOOT and old and old[:2] == [w, d] and old[3:] == [mx0, my0] and old[2] != mask:
-        print(pid, "keeps its footprint; the rays differ at", [(mx0 + i % w, my0 + i // w, a, b) for i, (a, b)
-                                                           in enumerate(zip(old[2], mask)) if a != b], flush=True)
-        mask = old[2]
+    elif base in KEEP_FOOT and old and [w, d, mask, mx0, my0] != old:       # (T189: whatever its size: rubble at an end is no wall)
+        print(pid, "keeps its footprint %s; the rays: %s" % (old, [w, d, mask, mx0, my0]), flush=True)
+        w, d, mask, mx0, my0 = old
     cx, cy = mx0 + (w - 1) / 2, my0 + (d - 1) / 2
     for k in [k for k in anchors if k in (th + "/rock_" + pid, th + "/rockshadow_" + pid)
               or k.startswith((th + "/rock_%s_" % pid, th + "/rockshadow_%s_" % pid))]:

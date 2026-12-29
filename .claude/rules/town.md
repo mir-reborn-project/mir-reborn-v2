@@ -203,3 +203,16 @@ here, not to CLAUDE.md.
   `quests.all_done("hale")`; a walk, rush, blink or salt ending inside is refused, and the gate's sentry says why. Captain
   Hesketh (`guard_captain`) offers chain `hesketh`: `"bring"` quests, pelts that drop (stacking `"trophy"` items) from that
   monster within 16 tiles of the trade road while the bounty is open (`tools/tests/yard_leave.gd`).
+
+## The town's seams (T189)
+
+- Houses (`render_buildings.py`): the thatch lies `THATCH_UP` over the wall plate (flush, the plate showed through as a black pole along every eave), its
+  straw is mapped down the slope, `valley_thatch` closes an L's two roofs, `stone_chimney` is open. `shade_light` (a shadowless sun from the shaded side,
+  `SHADE`; `model_only`, so it is off in the shadow passes) lights the walls the sun never reaches: without it they were solid black.
+- Several houses render side by side: `--kit <id> --work <dir>`, then `--file <dir>` once. The four kit houses only in `gym_town_kit` (shed, cottage_a,
+  townhouse, townhouse_l) still have their pictures from before T189.
+- Boats (`render_props3d.py`): `lap_hull(bottom=)` closes the hull to the floor, so no sea shows inside; `fishing_boat` has two looks, picked by its tile.
+  A rowing boat drawn up (angle -45, 0) lies heeled in `sand_drift`, the map's own sand; only the one afloat (45) sits level.
+- Wheat: the map's `"sown"` (`data/maps.gd`; `world.gd` `lay_decals`) lets a crop's clumps cross their tiles' joins and vary in size. Sowing it
+  thicker alone still read as a quilt (the Joiner).
+- `town.py`: `SALT_SHORE` is the strand under Saltcooper's cottage; a `'p'` in a `QUAY_WALL` piece's mask keeps the sea under a walkable stone.

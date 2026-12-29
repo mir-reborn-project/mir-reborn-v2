@@ -744,15 +744,15 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/bld_kit_barracks.png": {
-  "date": "2026-12-22",
-  "hash": "eb2ffb830e33",
-  "note": "T129b: art lead PASS on draft 2; owner: Yes, finish it",
+  "date": "2026-12-29",
+  "hash": "2a3728dea4b5",
+  "note": "T189: art lead PASS on the draft sheet (houses 7/10, boats 7/10)",
   "verdict": "PASS"
  },
  "tiles/saltmere/bld_kit_chandler.png": {
-  "date": "2026-12-03",
-  "hash": "eb9191fc6d8c",
-  "note": "art lead, T102 full review",
+  "date": "2026-12-29",
+  "hash": "c45f6021400c",
+  "note": "T189: art lead PASS on the draft sheet (houses 7/10, boats 7/10)",
   "verdict": "PASS"
  },
  "tiles/saltmere/bld_kit_cottage_a.png": {
@@ -762,33 +762,33 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/bld_kit_cottage_b.png": {
-  "date": "2026-12-03",
-  "hash": "f8367ed7d5a3",
-  "note": "art lead, T102 full review",
+  "date": "2026-12-29",
+  "hash": "7fbe003c0988",
+  "note": "T189: art lead PASS on the draft sheet (houses 7/10, boats 7/10)",
   "verdict": "PASS"
  },
  "tiles/saltmere/bld_kit_farmhouse.png": {
-  "date": "2026-12-03",
-  "hash": "78c03d311935",
-  "note": "art lead, T102 full review",
+  "date": "2026-12-29",
+  "hash": "105200ab0488",
+  "note": "T189: art lead PASS on the draft sheet (houses 7/10, boats 7/10)",
   "verdict": "PASS"
  },
  "tiles/saltmere/bld_kit_gull.png": {
-  "date": "2026-12-03",
-  "hash": "3f419d9f7838",
-  "note": "art lead, T102 full review",
+  "date": "2026-12-29",
+  "hash": "3ebc39287555",
+  "note": "T189: art lead PASS on the draft sheet (houses 7/10, boats 7/10)",
   "verdict": "PASS"
  },
  "tiles/saltmere/bld_kit_lighthouse.png": {
-  "date": "2026-12-04",
-  "hash": "63746d61161b",
-  "note": "T110: art lead REVISE on the lighthouse at draft 1, PASS on drafts 2 and 3 and on the full set (the warehouse, loft and shed on the full set); owner on draft 2's roof: 'too dark and grey, too broken, too stripy and busy'; on draft 3: 'Yes, render the full set'",
-  "verdict": "PASS"
+  "date": "2026-12-29",
+  "hash": "be3e95043c84",
+  "note": "T189: 6/10, a slit over the plinth (closed after, not seen again), blotches like spatter (stay)",
+  "verdict": "REVISE"
  },
  "tiles/saltmere/bld_kit_loft.png": {
-  "date": "2026-12-04",
-  "hash": "f0eae8bcfa51",
-  "note": "T110: art lead REVISE on the lighthouse at draft 1, PASS on drafts 2 and 3 and on the full set (the warehouse, loft and shed on the full set); owner on draft 2's roof: 'too dark and grey, too broken, too stripy and busy'; on draft 3: 'Yes, render the full set'",
+  "date": "2026-12-29",
+  "hash": "1701320eedc7",
+  "note": "T189: art lead PASS on the draft sheet (houses 7/10, boats 7/10)",
   "verdict": "PASS"
  },
  "tiles/saltmere/bld_kit_mill.png": {
@@ -798,15 +798,15 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/bld_kit_netmender.png": {
-  "date": "2026-12-03",
-  "hash": "257500f57718",
-  "note": "art lead, T102 full review",
+  "date": "2026-12-29",
+  "hash": "9dd5d26fca76",
+  "note": "T189: art lead PASS on the draft sheet (houses 7/10, boats 7/10)",
   "verdict": "PASS"
  },
  "tiles/saltmere/bld_kit_ropewalker.png": {
-  "date": "2026-12-03",
-  "hash": "65c399d58a7b",
-  "note": "art lead, T102 full review",
+  "date": "2026-12-29",
+  "hash": "64fdf5f9830c",
+  "note": "T189: art lead PASS on the draft sheet (houses 7/10, boats 7/10)",
   "verdict": "PASS"
  },
  "tiles/saltmere/bld_kit_shed.png": {
@@ -816,9 +816,9 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/bld_kit_smithy.png": {
-  "date": "2026-12-04",
-  "hash": "71779ed81e63",
-  "note": "T110: art lead REVISE on the lighthouse at draft 1, PASS on drafts 2 and 3 and on the full set (the warehouse, loft and shed on the full set); owner on draft 2's roof: 'too dark and grey, too broken, too stripy and busy'; on draft 3: 'Yes, render the full set'",
+  "date": "2026-12-29",
+  "hash": "50851f06c5ff",
+  "note": "T189: art lead PASS on the draft sheet (houses 7/10, boats 7/10)",
   "verdict": "PASS"
  },
  "tiles/saltmere/bld_kit_townhouse.png": {
@@ -834,9 +834,9 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/bld_kit_warehouse.png": {
-  "date": "2026-12-04",
-  "hash": "8716787f709f",
-  "note": "T110: art lead REVISE on the lighthouse at draft 1, PASS on drafts 2 and 3 and on the full set (the warehouse, loft and shed on the full set); owner on draft 2's roof: 'too dark and grey, too broken, too stripy and busy'; on draft 3: 'Yes, render the full set'",
+  "date": "2026-12-29",
+  "hash": "b7046c9f1841",
+  "note": "T189: art lead PASS on the draft sheet (houses 7/10, boats 7/10)",
   "verdict": "PASS"
  },
  "tiles/saltmere/decal_branches.png": {
@@ -1074,10 +1074,10 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/prop_fishing_boat.png": {
-  "date": "2026-12-06",
-  "hash": "4be4d79fd69e",
-  "note": "Gate 13d, rules 3 and 5: flat 35% (OUT), the hull's inside an even dark fill, the spar a thin clean stick, a smooth hull side with no moss or lean; Later's town polish",
-  "verdict": "REVISE"
+  "date": "2026-12-29",
+  "hash": "8bae4fe81536",
+  "note": "T189: art lead PASS on the draft sheet (houses 7/10, boats 7/10)",
+  "verdict": "PASS"
  },
  "tiles/saltmere/prop_goods.png": {
   "date": "2026-12-03",
@@ -1182,15 +1182,15 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/prop_rowboat.png": {
-  "date": "2026-12-06",
-  "hash": "69850a7441d7",
-  "note": "Gate 13d: art lead PASS on the review sheets (T111/T112's pieces, unfiled until now; the boats' and lamppost's round 3); the owner passed the town in play",
+  "date": "2026-12-29",
+  "hash": "3e013a7583e0",
+  "note": "T189: art lead PASS on the draft sheet (houses 7/10, boats 7/10)",
   "verdict": "PASS"
  },
  "tiles/saltmere/prop_rowboat_y.png": {
-  "date": "2026-12-06",
-  "hash": "89d2a4f0b71b",
-  "note": "Gate 13d: art lead PASS on the review sheets (T111/T112's pieces, unfiled until now; the boats' and lamppost's round 3); the owner passed the town in play",
+  "date": "2026-12-29",
+  "hash": "14e182f3d25a",
+  "note": "T189: art lead PASS on the draft sheet (houses 7/10, boats 7/10)",
   "verdict": "PASS"
  },
  "tiles/saltmere/prop_scarecrow.png": {
@@ -1674,46 +1674,46 @@
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_quay_end_l.png": {
-  "date": "2026-12-04",
-  "hash": "4d84b8ab57c1",
-  "note": "T109: the art lead REVISE on drafts 1-2 (planks and piles still fairly regular, the quay's courses regular, the gates' and platforms' dark timber T98's); the owner on draft 4: 'Yes, render on Kaggle'",
-  "verdict": "HELD"
+  "date": "2026-12-29",
+  "hash": "ac06c8669c16",
+  "note": "T189: 6/10, only the right arm's end (its heap darker and rounder than the wall); end_l, end_r and steps reworked after in the wall's stone, not seen again",
+  "verdict": "REVISE"
  },
  "tiles/saltmere/rock_quay_end_r.png": {
-  "date": "2026-12-04",
-  "hash": "0b42258ca50c",
-  "note": "T109: the art lead REVISE on drafts 1-2 (planks and piles still fairly regular, the quay's courses regular, the gates' and platforms' dark timber T98's); the owner on draft 4: 'Yes, render on Kaggle'",
-  "verdict": "HELD"
+  "date": "2026-12-29",
+  "hash": "07b53587e311",
+  "note": "T189: 6/10, only the right arm's end (its heap darker and rounder than the wall); end_l, end_r and steps reworked after in the wall's stone, not seen again",
+  "verdict": "REVISE"
  },
  "tiles/saltmere/rock_quay_run4.png": {
-  "date": "2026-12-04",
-  "hash": "392928e119ab",
-  "note": "T109: the art lead REVISE on drafts 1-2 (planks and piles still fairly regular, the quay's courses regular, the gates' and platforms' dark timber T98's); the owner on draft 4: 'Yes, render on Kaggle'",
-  "verdict": "HELD"
+  "date": "2026-12-29",
+  "hash": "1083d71749c7",
+  "note": "T189: 6/10, only the right arm's end (its heap darker and rounder than the wall); end_l, end_r and steps reworked after in the wall's stone, not seen again",
+  "verdict": "REVISE"
  },
  "tiles/saltmere/rock_quay_side2.png": {
-  "date": "2026-12-04",
-  "hash": "a4997e61cbac",
-  "note": "T109: the art lead REVISE on drafts 1-2 (planks and piles still fairly regular, the quay's courses regular, the gates' and platforms' dark timber T98's); the owner on draft 4: 'Yes, render on Kaggle'",
-  "verdict": "HELD"
+  "date": "2026-12-29",
+  "hash": "cb65b0069de2",
+  "note": "T189: 6/10, only the right arm's end (its heap darker and rounder than the wall); end_l, end_r and steps reworked after in the wall's stone, not seen again",
+  "verdict": "REVISE"
  },
  "tiles/saltmere/rock_quay_side4.png": {
-  "date": "2026-12-04",
-  "hash": "4a340e7848eb",
-  "note": "T109: the art lead REVISE on drafts 1-2 (planks and piles still fairly regular, the quay's courses regular, the gates' and platforms' dark timber T98's); the owner on draft 4: 'Yes, render on Kaggle'",
-  "verdict": "HELD"
+  "date": "2026-12-29",
+  "hash": "83b44a83bd79",
+  "note": "T189: 6/10, only the right arm's end (its heap darker and rounder than the wall); end_l, end_r and steps reworked after in the wall's stone, not seen again",
+  "verdict": "REVISE"
  },
  "tiles/saltmere/rock_quay_steps.png": {
-  "date": "2026-12-04",
-  "hash": "b353831c42f5",
-  "note": "T109: the art lead REVISE on drafts 1-2 (planks and piles still fairly regular, the quay's courses regular, the gates' and platforms' dark timber T98's); the owner on draft 4: 'Yes, render on Kaggle'",
-  "verdict": "HELD"
+  "date": "2026-12-29",
+  "hash": "6f166a797580",
+  "note": "T189: 6/10, only the right arm's end (its heap darker and rounder than the wall); end_l, end_r and steps reworked after in the wall's stone, not seen again",
+  "verdict": "REVISE"
  },
  "tiles/saltmere/rock_quay_turn.png": {
-  "date": "2026-12-04",
-  "hash": "9f3024405fa2",
-  "note": "T109: the art lead REVISE on drafts 1-2 (planks and piles still fairly regular, the quay's courses regular, the gates' and platforms' dark timber T98's); the owner on draft 4: 'Yes, render on Kaggle'",
-  "verdict": "HELD"
+  "date": "2026-12-29",
+  "hash": "cc031bac4b05",
+  "note": "T189: 6/10, only the right arm's end (its heap darker and rounder than the wall); end_l, end_r and steps reworked after in the wall's stone, not seen again",
+  "verdict": "REVISE"
  },
  "tiles/saltmere/rock_rampart_corner_in.png": {
   "date": "2026-12-28",
@@ -2100,10 +2100,10 @@
   "verdict": "HELD"
  },
  "tiles/saltmere/rock_tall_shore_jetty_y.png": {
-  "date": "2026-12-23",
-  "hash": "ff2b1b3b482d",
-  "note": "T173: the art lead and the Caulker REVISE on the draft (turf like a hose, black voids, the shelf flat, beaded pinks, crests in a row), their fixes made and not reviewed again; then the torn boulder scan made whole; the full set at 32 samples, art check 0 out of range; the owner on the draft: 'Yes, render it all'",
-  "verdict": "HELD"
+  "date": "2026-12-29",
+  "hash": "b17de878b855",
+  "note": "T189: 5/10, black timber on black rock; risers, treads and posts lit once more after, not seen again",
+  "verdict": "REVISE"
  },
  "tiles/saltmere/rock_tall_shore_run_x2.png": {
   "date": "2026-12-23",

@@ -23,17 +23,12 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request ("T188: ground edges and shadows") has a green CI check, then merge it (never merge a red
-  one). If only `party_fight` is red, it is that test's chance (it plays each fight once): re-run the failed job, then merge on green.
+- **Before starting:** check that this session's pull request ("T189: the town's seams") has a green CI check, then merge it (never merge a red one). If only
+  `party_fight` is red, it is that test's chance (it plays each fight once): re-run the failed job, then merge on green.
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T189 The town's seams (the boats dry inside, the quay's stair and the houses' corners finished, the black walls lit). One task, then open a pull request and stop.
-
-- **Side card that may start now** ("Side by side", `plan/sessions.md`), in a session of its own:
-  - T207, model top model:
-
-    > Read PLAN.md and do the side card T207 The drowned in the pews (when the lamps come on at dusk the salt chapel's pews are full of ethereal drowned, sitting, and at dawn they are gone). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T190 The empty ground (something to walk towards on the south-east heath and in the bare meadows, from pieces the game has). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -285,7 +280,7 @@ Shared rules: [`group_party.md`](plan/cards/group_party.md)
 ### The salt chapel (owner, 2026-12-27; side cards, in turn)
 
 - [x] **T205** The salt chapel on the tide line
-- [ ] **T207** The drowned in the pews
+- [x] **T207** The drowned in the pews
 - [x] **GATE 18** the owner plays the land made clear, the coast, the rivers and bridges, and the mill
 
 ### The heroes' movement (owner, 2026-12-23; a side card)
@@ -299,7 +294,7 @@ Shared rules: [`group_seams.md`](plan/cards/group_seams.md)
 - [x] **T187** Trees off their discs, litter and mounds
 - [x] **T206** The town's wall, made again
 - [x] **T188** Ground edges and shadows
-- [ ] **T189** The town's seams
+- [x] **T189** The town's seams
 - [ ] **T190** The empty ground
 - [ ] **T191** The dungeons' seams
 - [ ] **GATE 19** the owner plays v0.1 from a new save after the seams pass

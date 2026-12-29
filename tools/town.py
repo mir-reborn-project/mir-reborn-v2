@@ -72,7 +72,7 @@ STALLS = [
 ]
 # ---- lamps where a road comes in (one each, never in pairs)
 LAMPS = [
-    ((22, 52), "the road inland's foot"),
+    ((26, 51), "the road inland's foot, by the warehouse's corner (T189: it stood behind the Gull's log store, its foot on the store's roof)"),
     ((45, 52), "the coast road east, between the smithy and Ropewalker's"),
     ((13, 63), "the lane down to the landing"),
     ((7, 51), "inside the west gate"),
@@ -97,7 +97,7 @@ BOATS = [((38, 68), "@", "moored just off the quay's steps, clear of them (T97; 
          ((44, 64), "@", "moored out in the basin (T93c)"),
          ((11, 66), "e", "drawn up on the landing, below Netmender's door"),
          ((21, 66), "e", "drawn up on the landing's shingle, bow to the sea"),
-         ((29, 65), "e", "drawn up by the quay's west end")]
+         ((27, 66), "e", "drawn up by the quay's west end (T189: all of her on the sand, off the cobbles)")]
 # T100c (owner: "perpendicular to the jetty", then "No the end of the jetty"): the island's rowboat lies along y, across the
 # jetty's far end, afloat, her side to the last planks. Past the town's 80 columns (the jetty runs on to x 81), so
 # gen_world.py sets it after the stamp: (x, y, char, why), the tile must be sea.
@@ -334,6 +334,11 @@ SEA_Y = 68                                   # the sea from here down (x 5-58)
 STRAND_Y = 64                                # the landing's beach and the shore
 
 
+# T189: the strand under Saltcooper's: the sea ran in under the corner of the house (stamp lays it over the channel)
+SALT_SHORE = ({(x, y) for y in range(61, 64) for x in range(55, 63 - (y - 61))} | {(x, 64) for x in range(52, 59)} | {(55, 65), (56, 65)}
+              | {(58, 60), (59, 60), (60, 60)})
+
+
 def basin(x, y):          # T93c: -10 before the causeway; T97: 100 before the wall; T100: open to the sea past the land
     return y < SEA_Y and x + y >= 101 and (x - y <= -14 or y >= 64)
 
@@ -480,6 +485,8 @@ def stamp(T):
                 KEEP_Z.append((x, y))
             if land:
                 put(x, y, "," if LEDGE[0] <= x <= LEDGE[2] and LEDGE[1] <= y <= LEDGE[3] else ".")
+            elif (x, y) in SALT_SHORE:       # T189
+                put(x, y, "_")
             elif channel(x, y):
                 put(x, y, "~")
     ROCKS.clear()
@@ -490,7 +497,9 @@ def stamp(T):
         ROCKS[(fx + ox, fy + oy)] = pid
         for k, c in enumerate(mask):
             x, y = fx + ox + k % w, fy + oy + k // w
-            if c == "s" and (pid == "quay_steps" or x + y <= 100):   # the treads and the quay's top (a side's
+            if c == "p":                                             # T189: the landing's slabs, over the sea
+                put(x, y, "~")
+            elif c == "s" and (pid == "quay_steps" or x + y <= 100):   # the treads and the quay's top (a side's
                 put(x, y, ":")                                       # water column under its coping stays water)
             elif c == "#":
                 put(x, y, ":" if x + y <= 100 else "~")

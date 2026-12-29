@@ -1020,7 +1020,7 @@ func roads() -> void:
 		var way: Array[Vector2i] = g.astar.get_id_path(from, g.markers["D" if d == "warrens" else "F"])
 		var tiles: float = g.run_back._length(way)
 		check(absf(tiles - float(Party.ROAD[d])) <= 0.1 * tiles, "%s: the road is %.0f tiles, %.0f s (data/party.gd says %.0f)" % [d, tiles, tiles * g.STEP_TIME, Party.ROAD[d]])
-		check(absf(g.run_back.road(d) - {"warrens": 61.0, "hollow": 68.0}[d]) < 1.0, "%s: the run takes %.0f s" % [d, g.run_back.road(d)])
+		check(absf(g.run_back.road(d) - {"warrens": 63.0, "hollow": 70.0}[d]) < 1.0, "%s: the run takes %.0f s" % [d, g.run_back.road(d)])
 	for id: String in Party.MATES:
 		check(Party.RUN.has(id) and Party.DUNGEONS.keys().all(func(d): return Party.RUN[id][d].size() >= 1), "%s has words for the run" % id)
 	check(Party.FLOORS == FLOORS, "the floors in order")

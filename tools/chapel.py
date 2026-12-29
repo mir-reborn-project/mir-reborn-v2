@@ -96,6 +96,18 @@ def setup(scene):
     return bpy, P3, sc, root
 
 
+PLAIN = "rock_face_03"              # the photo for single stones: slabs, slates, the altar, the font, the graves
+
+
+def mean_of(asset, grey):
+    """A photo's mean colour, linear, once `grey` has been taken out of it as node_mat does."""
+    import numpy as np
+    from PIL import Image
+    a = np.asarray(Image.open(os.path.join(HERE, ".cache", "%s_diff_1k.jpg" % asset)).convert("RGB").resize((128, 128))) / 255.0
+    m = (a ** 2.2).reshape(-1, 3).mean(0)
+    return m.max() - (m.max() - m) * (1 - grey)
+
+
 class Kit:
     """The scene's builders: metres in the scene's frame, every new mesh tagged with the current layer."""
 
@@ -129,7 +141,10 @@ class Kit:
         import bpy
         from polyhaven import photo
         own = asset.endswith(".png")                                # (the game's own ground, so what lies on it is the same)
-        if not own:
+        if asset == PLAIN:                                          # one stone's face, as light as the wall's photo (which is a whole coursed wall: on a slab it is tiny brickwork)
+            photo(asset), photo("rock_wall_08")
+            tint = tuple(t * a / b for t, a, b in zip(tint, mean_of("rock_wall_08", grey), mean_of(asset, grey)))
+        elif not own:
             photo(asset)
         m = bpy.data.materials.new(name)
         m.use_nodes = True
@@ -145,6 +160,9 @@ class Kit:
         L.new(geo.outputs["Position"], mp.inputs["Vector"])
         im = N.new("ShaderNodeTexImage")
         im.image = bpy.data.images.load(os.path.join(OUT, asset) if own else os.path.join(HERE, ".cache", "%s_diff_1k.jpg" % asset))
+        n = max(96, int(tex / 0.0045))                              # at the size it is seen: Cycles has no mipmaps, and a photo a dozen times finer than a pixel came out as a woven hatch
+        if im.image.size[0] > n:
+            im.image.scale(n, max(1, round(n * im.image.size[1] / im.image.size[0])))
         im.projection, im.projection_blend = "BOX", 0.35
         L.new(mp.outputs[0], im.inputs[0])
 
@@ -260,10 +278,10 @@ class Kit:
         return self.node_mat("stone", "rock_wall_08", (1.60, 1.50, 1.28), 0.4, vary=0.22, tide=0.55, moss=0.25, lichen=0.3)
 
     def dressed(self):
-        return self.node_mat("dressed", "rock_wall_08", (1.85, 1.76, 1.58), 0.5, vary=0.14, tide=0.5, moss=0.2, lichen=0.45, stain=0.4)
+        return self.node_mat("dressed", PLAIN, (1.85, 1.76, 1.58), 0.5, vary=0.14, tide=0.5, moss=0.2, lichen=0.45, stain=0.4)
 
     def slab_mat(self):
-        return self.node_mat("slabs", "rock_wall_08", (2.05, 1.98, 1.80), 0.5, vary=0.2, moss=0.2, damp=0.12, stain=0.45, bump=0.04)
+        return self.node_mat("slabs", PLAIN, (2.05, 1.98, 1.80), 0.5, vary=0.2, moss=0.2, damp=0.12, stain=0.45, bump=0.04)
 
     def oak(self):
         return self.node_mat("oak", "weathered_brown_planks", (0.44, 0.39, 0.345), 0.45, vary=0.2, damp=0.5, tex=1.6, moss=0.25, stain=0.5, bump=0.015)
@@ -472,7 +490,7 @@ class Kit:
             L.new(tr.outputs[0], ms.inputs[2])
             L.new(ms.outputs[0], out.inputs["Surface"])
 
-    def picture(self, layer, tmp, samples=32):
+    def picture(self, layer, tmp, samples=48):
         import numpy as np
         from PIL import Image
         import render_device
@@ -487,6 +505,7 @@ class Kit:
                 if layer in LAID and self.scene == "yard":            # (its shadow picture lies over all of it: none baked in but its own)
                     o.hide_render = o.get("layer") != layer and not o.get("lid")
         sc.cycles.samples = render_device.samples(samples)
+        sc.cycles.sampling_pattern = "TABULATED_SOBOL"               # (the automatic one left a hatch in the denoised stone)
         sc.cycles.sample_clamp_direct = sc.cycles.sample_clamp_indirect = 3.0
         p = os.path.join(tmp, layer + "_pass.png")
         sc.render.filepath = p
@@ -683,7 +702,7 @@ def shell(k):
 
 def roof(k, rng):
     """The slope over the crag's side: rafters, battens, heavy slates in courses that shorten toward the ridge, a stone ridge; stripped at its seaward end."""
-    slate = k.node_mat("roofslate", "rock_wall_08", (1.32, 1.36, 1.40), 0.75, vary=0.34, moss=0.3, lichen=0.5, damp=0.0, stain=0.35, tex=0.9, bump=0.035)
+    slate = k.node_mat("roofslate", PLAIN, (1.32, 1.36, 1.40), 0.75, vary=0.34, moss=0.3, lichen=0.5, damp=0.0, stain=0.35, tex=0.9, bump=0.035)
     oak = k.grey_oak()
     ye = -4.45                                                  # its seaward end
     ex, ez = -OUT_X - 0.22, EAVE - 0.2                          # the eave
@@ -815,7 +834,7 @@ def altar(k):
         P.rope_line("hang%d" % e, [tuple(p + 0.017 * Vector((math.cos(i * 0.55 + e * math.tau / 3), math.sin(i * 0.55 + e * math.tau / 3), 0))) for i, p in enumerate(run)], 0.017, rope, k.root)
     for i in range(5):                                                                                                  # whipped where the two ends meet
         P.rope_line("whip", [(hx + 0.03 + 0.045 * math.cos(q), hy + 0.045 * math.sin(q), hz + 0.30 + i * 0.022) for q in [j * math.tau / 10 for j in range(10)]], 0.012, rope, k.root, True)
-    hag = k.node_mat("hagstone", "rock_wall_08", (2.1, 1.98, 1.70), 0.5, damp=0.0, stain=0.6, lichen=0.35, vary=0.1, tex=0.45, bump=0.03)
+    hag = k.node_mat("hagstone", PLAIN, (1.08, 1.12, 1.15), 0.9, damp=0.0, stain=0.5, lichen=0.35, vary=0.1, tex=0.45, bump=0.03)
     rings = []
     from mathutils import noise as mn_
     for i in range(49):                                                                                                 # a beach stone the sea wore a hole through, nearer one side
@@ -920,7 +939,7 @@ def front(k):
     # the bare rafters: pegged at the ridge, most broken short, one down with its foot in the water
     oak = k.grey_oak()
     ex, ez = OUT_X + 0.1, EAVE - 0.15
-    for i, (y, t, sag) in enumerate(((2.75, 0.13, 0.0), (1.5, 0.17, 0.0), (0.3, 0.29, 0.02), (-0.7, 0.12, 0.0), (-1.9, 0.10, 0.0), (-3.0, 0.34, 0.03), (-4.1, 0.20, 0.0))):
+    for i, (y, t, sag) in enumerate(((1.5, 0.17, 0.0), (0.3, 0.29, 0.02), (-0.7, 0.12, 0.0), (-1.9, 0.10, 0.0), (-3.0, 0.34, 0.03), (-4.1, 0.20, 0.0))):
         a = (0.02, y, RIDGE - 0.16)
         b = (ex * t, y + 0.03 * math.sin(i * 3), RIDGE - 0.16 + (ez - RIDGE) * t - sag)
         k.beam(a, b, 0.11, 0.14, oak, 700 + i, jit=0.016, cuts=7)
@@ -1122,7 +1141,7 @@ def slate(k, at, w, h, kind, seed, yaw=0.0, lean=0.0, side=0.0, pale=False):
     """A grave slate, no two alike: round, shouldered, notched, pointed or a broken stump, set in the turf and leaning."""
     rng = random.Random(seed)
     from mathutils import Matrix, Vector
-    mat = k.node_mat("slatepale" if pale else "slatedark", "rock_wall_08", (1.70, 1.68, 1.62) if pale else (0.95, 0.93, 0.84), 0.65, vary=0.12, moss=0.2, lichen=0.55, damp=0.2, stain=0.4, tex=0.7, bump=0.012)
+    mat = k.node_mat("slatepale" if pale else "slatedark", PLAIN, (1.70, 1.68, 1.62) if pale else (0.95, 0.93, 0.84), 0.65, vary=0.12, moss=0.2, lichen=0.55, damp=0.2, stain=0.4, tex=0.7, bump=0.012)
     a = w / 2
     if kind == "round":
         top = [(a * math.cos(q), h - a * 0.8 + a * 0.8 * math.sin(q)) for q in [i * math.pi / 10 for i in range(11)]]
@@ -1386,7 +1405,7 @@ def wall(k):
 def render(scene, layers, work):
     import tempfile
     import numpy as np
-    from PIL import Image
+    from PIL import Image, ImageDraw
     k = Kit(scene)
     {"chapel": chapel, "yard": yard, "wall": wall}[scene](k)
     os.makedirs(work, exist_ok=True)
@@ -1397,6 +1416,13 @@ def render(scene, layers, work):
                 shadow(k, tmp, work, scene)
                 continue
             img = k.picture(name, tmp)
+            if name in ("chapel_altar", "chapel_font"):            # what slips past the floor's holdout beside the piece: off
+                a = np.asarray(img).copy()
+                on = Image.fromarray(((a[..., 3] > 5) * 255).astype(np.uint8)).copy()
+                y = int((a[..., 3] > 5).sum(1).argmax())
+                ImageDraw.floodfill(on, (int(np.median(np.where(a[y, :, 3] > 5)[0])), y), 128)
+                a[(np.asarray(on) == 255)] = 0
+                img = Image.fromarray(a)
             box = img.getchannel("A").point(lambda a: 255 if a > 5 else 0).getbbox()
             box = (max(0, box[0] - 1), max(0, box[1] - 1), min(img.width, box[2] + 1), min(img.height, box[3] + 1))
             img.crop(box).save(os.path.join(work, name + ".png"))

@@ -236,6 +236,13 @@ func level(p: Vector2, own: float) -> float:
 	return sum * 0.25
 
 
+# T188: where the light at g is read, up to two tiles off it: benches and coast rise in planes laid along the grid, so where
+# two met the turf went from bright to half as bright down one ruled line, with nothing there to cast a shade.
+func stray(g: Vector2) -> Vector2:
+	return Vector2(1.4 * sin(g.y * 0.47 + 1.3 * sin(g.x * 0.19 + 0.8)) + 0.6 * sin(g.y * 1.13 + g.x * 0.37 + 2.1),
+		-1.4 * sin(g.x * 0.27 + 1.2 * sin(g.y * 0.17 + 2.6)) - 0.6 * sin(g.x * 0.83 - g.y * 0.21 + 0.4))
+
+
 # The light on a slope rising dx, dy metres a metre along the grid (flat ground: 1.0).
 func light(dx: float, dy: float) -> float:
 	var k := Vector3(-dx * RELIEF, -dy * RELIEF, 1.0).normalized().dot(LIGHT) / LIGHT.z
@@ -244,15 +251,17 @@ func light(dx: float, dy: float) -> float:
 
 # T176: the light on tile t's ground, for what lies on it (world.gd draw_decals).
 func light_at(t: Vector2i) -> float:
-	var s := slope(Vector2(t), at(t.x, t.y))
-	return minf(light(s.x, s.y), lerpf(1.0, SHADOWED, dark_at(Vector2(t))))
+	var off := stray(Vector2(t))
+	var s := slope(Vector2(t) + off, at(t.x, t.y))
+	return minf(light(s.x, s.y), lerpf(1.0, SHADOWED, dark_at(Vector2(t) + off)))
 
 
 # The light on the ground at g against flat ground's (1.0): one sun, slopes toward it brighter, away darker.
 func shade(g: Vector2) -> Color:
 	var own := metres(g)
-	var s := slope(g, own)
-	var k := minf(light(s.x, s.y), lerpf(1.0, SHADOWED, dark_at(g)))
+	var off := stray(g)
+	var s := slope(g + off, own)
+	var k := minf(light(s.x, s.y), lerpf(1.0, SHADOWED, dark_at(g + off)))
 	return packed(k, own, by_step(g), 0.5 * steep(g))     # (alpha: how far ground.gdshader takes the photo from the side, 0-0.5)
 
 
@@ -304,8 +313,9 @@ func cut_corner(t: Vector2i, g: Vector2) -> Array:     # [lift in px, shade]
 			hs[i] = sum / n
 	var dx: float = (hs[1] + hs[3] - hs[0] - hs[2]) * 0.5
 	var dy: float = (hs[2] + hs[3] - hs[0] - hs[1]) * 0.5
-	var s := slope(g, sum / n)
-	var k := minf(light(s.x, s.y), lerpf(1.0, SHADOWED, dark_at(g)))
+	var off := stray(g)
+	var s := slope(g + off, sum / n)
+	var k := minf(light(s.x, s.y), lerpf(1.0, SHADOWED, dark_at(g + off)))
 	return [sum / n * PX_PER_M, packed(k, sum / n, by_step(g), 0.5 * smoothstep(STEEP_LO, STEEP_HI, maxf(absf(dx), absf(dy))))]
 
 

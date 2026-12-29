@@ -757,6 +757,21 @@ def save_shadow(shadow, anchor, res, path, anchors, key):
     anchors[key] = [round(anchor[0] * res, 1), round(anchor[1] * res, 1), res]
 
 
+def fade_rim(shadow, px=14):
+    """T188: a shade the canvas's edge cut off, faded out over px before it there: on smooth turf even 5% dark ended in a ruled line.
+    (A joint's tip touches the edge in a pixel or two: left, or the run's shade would dip at every joint.)"""
+    for ax in (0, 1):
+        for a in (shadow, np.flip(shadow)):       # (views: each end of the axis in turn)
+            line = np.moveaxis(a, ax, 0)
+            cut = line[0] > 0.015
+            if cut.sum() >= 4 and line.shape[0] > 3 * px:
+                near = np.convolve(np.pad(cut.astype(float), px, mode="edge"), np.ones(2 * px + 1) / (2 * px + 1), mode="valid")
+                near = np.minimum(near * 2, 1)[None]      # (the uncut part beside it keeps its shade, with no step between)
+                ramp = np.linspace(0, 1, px)[:, None]
+                line[:px] *= 1 - near * (1 - ramp)
+    return shadow
+
+
 def shadow_image(shadow, k=1.0):
     a = np.clip(shadow * k * 255.0, 0, 255).astype(np.uint8)
     out = np.zeros(a.shape + (4,), dtype=np.uint8)

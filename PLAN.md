@@ -23,21 +23,17 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request ("T206: the town's wall, made again") has a green CI check, then merge it (never merge a
-  red one). The salt chapel (T205) comes next, then T188 (your order, 2026-12-28): both rewrite files the wall did, so never two at once.
+- **Before starting:** check that this session's pull request ("T188: ground edges and shadows") has a green CI check, then merge it (never merge a red
+  one). If only `party_fight` is red, it is that test's chance (it plays each fight once): re-run the failed job, then merge on green.
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the side card T205 The salt chapel on the tide line (a half-drowned old chapel on the beach by Saltmere, one wall open to the sea, where a salt priest keeps watch over the dead). One task, then open a pull request and stop.
-
-- **When T205 is merged** (or in its place, if you would rather wait with the chapel), model top model:
-
-  > Read PLAN.md and do the next task: T188 Ground edges and shadows (grounds that grow into each other instead of cut paper, and shadows that lie on the land as it is). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T189 The town's seams (the boats dry inside, the quay's stair and the houses' corners finished, the black walls lit). One task, then open a pull request and stop.
 
 - **Side card that may start now** ("Side by side", `plan/sessions.md`), in a session of its own:
-  - T203, model top model:
+  - T207, model top model:
 
-    > Read PLAN.md and do the side card T203 Dungeons made for four (both dungeons and their bosses made hard enough for a party of four, and the quests send you to Marta first). One task, then open a pull request and stop.
+    > Read PLAN.md and do the side card T207 The drowned in the pews (when the lamps come on at dusk the salt chapel's pews are full of ethereal drowned, sitting, and at dawn they are gone). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -284,11 +280,11 @@ Shared rules: [`group_party.md`](plan/cards/group_party.md)
 - [x] **T201** A party from the Tarred Gull
 - [x] **T204** Death, and the run back
 - [x] **T202** The party knows its trade
-- [ ] **T203** Dungeons made for four
+- [x] **T203** Dungeons made for four
 
 ### The salt chapel (owner, 2026-12-27; side cards, in turn)
 
-- [ ] **T205** The salt chapel on the tide line
+- [x] **T205** The salt chapel on the tide line
 - [ ] **T207** The drowned in the pews
 - [x] **GATE 18** the owner plays the land made clear, the coast, the rivers and bridges, and the mill
 
@@ -302,7 +298,7 @@ Shared rules: [`group_seams.md`](plan/cards/group_seams.md)
 
 - [x] **T187** Trees off their discs, litter and mounds
 - [x] **T206** The town's wall, made again
-- [ ] **T188** Ground edges and shadows
+- [x] **T188** Ground edges and shadows
 - [ ] **T189** The town's seams
 - [ ] **T190** The empty ground
 - [ ] **T191** The dungeons' seams

@@ -4392,6 +4392,7 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
         FL.quartered(flow).save(os.path.join(outd, "rockflow_%s_%d.png" % (pid, n)), optimize=True)
     if fall:                           # T192: still water shows a shade that stops short of nothing
         shadow = np.clip((shadow - 0.03) / 0.97, 0, 1)
+    shadow = props3d.fade_rim(shadow)      # T188
     syy, sxx = np.nonzero(shadow > 0)
     s0x, s0y = max(0, sxx.min() - 1), max(0, syy.min() - 1)
     sh = props3d.shadow_image(shadow[s0y:syy.max() + 2, s0x:sxx.max() + 2])

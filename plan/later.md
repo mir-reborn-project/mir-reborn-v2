@@ -63,6 +63,14 @@ Read at gates ("decided at a gate, not before"). Moved word for word from PLAN.m
   Gate 12: the class looks are "a little similar but not a problem for the
   first class gear in the starting area"; later tiers should differ in
   shape (other outfit packs, or paid art), not only in dye.
+- **The two bosses' own looks** (Claude's suggestion, the owner's pictures of 2026-12-29; not a card, no yes given yet). Both bosses are the ordinary fox's sheet, tinted and at 1.8 (`data/monster_types.gd`, `ember` and `hollow_mother`).
+  The pictures are reference only, never committed; both were shrunk to the game's size on their own floors:
+  - *Vael as `STORY.md`'s barrow queen: reads at once*, by the antlers, the pale face and the gold. A gaunt woman, grey-white skin `#827a77`; a gold band with two branching antlers `#746d66`, as wide together as her shoulders,
+    standing clear of the hair; long wet pale ropes of hair `#8d8375` to the waist; a flat gold collar to the shoulders' ends `#77674b` (light `#a28f6b`); a belt of small bones hung on a cord; a rotted sea-green gown `#1b1f1b` `#2e332d` `#40453d`,
+    sleeves torn open to the knee. To change: the hem pools on the floor (cut it where it touches, feet hidden: she could then glide, with no steps to draw) and the sleeves touch the skirt (they would fuse in a model made from the picture).
+    She is a fox to the code: her slam, embers and called "hollow young" need clips and a wind-up of their own.
+  - *Old Ember as a burnt vixen: the coat is right, the outline is not.* Rust fur `#63381f` `#885330` `#a87046` burnt away along the back and haunch to cracked black skin `#342925` `#524541`, black legs `#332c2a`, grey muzzle and chest, one torn ear.
+    With one tail she reads as a big ordinary fox, and every small fox in the game has a fan of them (the prompt's fault, not the picture's): keep the fan. T113b's rendered many-tailed fox (`render_chars.py`, draft 8, the art lead's PASS) could wear this coat.
 - Combat, after T18: knockback, ranged or charging monster attacks that
   use the tell (the hero's `Hit` clip is T78).
 - Quests: a "bring me N of an item" kind with the "Required" row in the

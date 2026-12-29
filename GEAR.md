@@ -32,6 +32,10 @@ bronze edges.
   Saltbinder is of the sea (sea-green, shell, bone, rope). Men and women both.
 - Pictures for Meshy: one figure, empty hands, no cape, arms off the body, plain grey ground; front, back and side as
   separate files. Weapons and capes are made apart, since they fuse to the body.
+- **The Hollow Deep's armour, the Sellsword's, first picture in** (owner, 2026-12-29; reference only, never committed; no yes given yet): overlapping plates of pitted iron (`#373535` to `#797778`) on chest, shoulders and upper
+  arms, a skirt of plates in three rows with a long one in front, all edged in worn gold (`#7b664b`), over a knee-length fur-side-out hide coat (`#2b2420` to `#6e5c4b`), one torn red sash hanging to the coat's hem (`#412324`), wrapped boots, bare head. The
+  pose is right for a model: arms and legs well apart, hands empty. Shrunk to the game's size on the Hollow Deep's floor it is far richer than today's armour, but the coat and boots sink into the ground and the red is faint, and
+  by its description it is close to the Veteran (dark iron, red sash, metal edges). Proposed: the same with a pale silver-grey sealskin coat, which would tell the two apart and show in the dark.
 - Next: the Veteran through Meshy on its free plan (the owner, screenshots, one from above). If he is good, a month of Pro,
   then him walking and fighting in the game before any other model. Free downloads are untextured and need a credit to Meshy.
 

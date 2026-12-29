@@ -298,3 +298,7 @@ Shared rules: [`group_seams.md`](plan/cards/group_seams.md)
 - [ ] **T190** The empty ground
 - [ ] **T191** The dungeons' seams
 - [ ] **GATE 19** the owner plays v0.1 from a new save after the seams pass
+
+### The ways out of Saltmere (owner, 2026-12-29; v0.2: held until the next map is added)
+
+- [ ] **T208** The two ways out: a forest and a mountain pass

@@ -150,6 +150,9 @@ Read at gates ("decided at a gate, not before"). Moved word for word from PLAN.m
 - The four big bridges (owner, Gate 17: "The small ones" come into v0.1, T178 and T179): the three-arch, the mended arch, the
   rope bridge and the viaduct (`tools/mockups/bridges.jpg`). The ravine and gorge ones need new relief and a near-rim edge
   piece. **Any card that touches a river, a bank, a gorge or a crossing names `.claude/rules/bridges.md` in its `Read:` line.**
+- **The two ways out of Saltmere** (owner, 2026-12-29): two short alley maps, a dense forest and a mountain pass, a couple of ambushes on
+  each by monsters much harder than Saltmere's, so nobody reaches the next area too early. The card is written and HELD
+  (`plan/cards/T208.md`): **whoever plans the next map opens it with that map's cards.**
 - A coastal road (owner, after Gate 6): the world follows a road along
   the coast, zone to zone (separate maps joined by edge portals, as the
   dungeons are, so phone memory stays flat). A larger, more built-up

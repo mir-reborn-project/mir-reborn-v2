@@ -23,7 +23,7 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request ("T189: the town's seams") has a green CI check, then merge it (never merge a red one). If only
+- **Before starting:** check that this session's pull request ("T189: the town's seams", #362) has a green CI check, then merge it (never merge a red one; run 802 was green, and only records came after it). If only
   `party_fight` is red, it is that test's chance (it plays each fight once): re-run the failed job, then merge on green.
 - **Model:** top model
 - **Paste this as the first message:**

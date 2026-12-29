@@ -41,6 +41,8 @@ PIECES = {
     "chapel_font": ("chapel", (86, 249), 1, 1, "#"),
     "chapel_pews_l": ("chapel", (86, 250), 2, 4, "########"),
     "chapel_pews_r": ("chapel", (88, 250), 4, 4, "..##" "..##" "####" "####"),
+    "chapel_dead_l": ("chapel", (86, 250), 2, 4, "########"),       # T207: on the pews' own tiles
+    "chapel_dead_r": ("chapel", (88, 250), 4, 4, "..##" "..##" "####" "####"),
     "chapel_front": ("chapel", (85, 246), 8, 9, "........" "........" ".......#" ".......#" ".......#" ".......#" ".......#" ".......#" "########"),
     "laid_graves": ("yard", (87, 238), 4, 7, ".#.." ".#.." "...." "...." "...." "...." "...."),
     "grave_a": ("yard", (88, 237), 1, 1, "#"),
@@ -895,21 +897,156 @@ def pew(k, x0, x1, y, z, seed, yaw=0.0, tilt=(0.0, 0.0), weeds=0, broken=False):
     k.root = keep
 
 
-def pews(k):
+def pew_places():
+    """The seven pews that stand in rows: (side, row) -> x0, x1, y, z, seed, yaw, tilt, weeds."""
     a, b = (-2.68, -1.12), (1.14, 2.66)
-    rows = [-0.53, -1.59, -2.66, -3.72]
-    k.on("chapel_pews_l")
-    for i, y in enumerate(rows):
-        x = -1.9
-        tl = ((0.0, 0.0), (0.015, 0.0), (-0.03, 0.05), (0.16, -0.10))[i]
-        pew(k, a[0], a[1], y, floor_z(x, y) - (0, 0, 0.02, 0.1)[i], 610 + i, yaw=(0.0, 0.02, -0.06, 0.13)[i], tilt=tl, weeds=(0, 1, 3, 4)[i])
-    k.on("chapel_pews_r")
-    for i, y in enumerate(rows):
-        if i == 2:
-            continue
-        pew(k, b[0], b[1], y + (0, 0.05, 0, -0.06)[i], floor_z(1.9, y) - (0, 0.02, 0, 0.13)[i], 620 + i, yaw=(-0.02, 0.07, 0, -0.24)[i],
-            tilt=((0.0, 0.0), (0.02, 0.035), (0, 0), (-0.2, 0.17))[i], weeds=(1, 2, 0, 4)[i])
+    out = {}
+    for i, y in enumerate([-0.53, -1.59, -2.66, -3.72]):
+        out["l", i] = (a[0], a[1], y, floor_z(-1.9, y) - (0, 0, 0.02, 0.1)[i], 610 + i, (0.0, 0.02, -0.06, 0.13)[i], ((0.0, 0.0), (0.015, 0.0), (-0.03, 0.05), (0.16, -0.10))[i], (0, 1, 3, 4)[i])
+        if i != 2:
+            out["r", i] = (b[0], b[1], y + (0, 0.05, 0, -0.06)[i], floor_z(1.9, y) - (0, 0.02, 0, 0.13)[i], 620 + i, (-0.02, 0.07, 0, -0.24)[i],
+                           ((0.0, 0.0), (0.02, 0.035), (0, 0), (-0.2, 0.17))[i], (1, 2, 0, 4)[i])
+    return out
+
+
+def pews(k):
+    for side in "lr":
+        k.on("chapel_pews_" + side)
+        for (s, _), (x0, x1, y, z, seed, yaw, tilt, weeds) in pew_places().items():
+            if s == side:
+                pew(k, x0, x1, y, z, seed, yaw=yaw, tilt=tilt, weeds=weeds)
     pew(k, -0.55, 1.0, -2.78, -0.42, 624, yaw=0.62, tilt=(-0.62, 0.10), weeds=2)               # the one afloat, across the aisle: as far as he can go
+
+
+# ------------------------------------------------------------------ T207: the drowned who sit in them by night
+
+SITTERS = ("chapel_dead_l", "chapel_dead_r")
+SWAY = 6                                                                  # px of their picture left clear round them: pew_ghosts.gdshader draws them that far aside
+
+
+def sitters(k):
+    """tools/pew_sitters.py's people in the pews. Built for their own pictures only: they cast no shade on the chapel's."""
+    import pew_sitters
+    for side in "lr":
+        k.on("chapel_dead_" + side)
+        rows = {}
+        for (s, row), (x0, x1, y, z, _, yaw, tilt, _) in pew_places().items():
+            if s == side:
+                root = k.P.sub_root("pew_seat", k.root, ((x0 + x1) / 2, y, z))
+                root.rotation_euler = (tilt[0], tilt[1], yaw)
+                rows[row] = (root, x1 - x0)
+        for o in pew_sitters.seat(k, side, rows):
+            for m in o.data.materials:
+                m["drowned"] = True                                       # (how they go from sight is in `clear`)
+
+
+def rails():
+    """Where each row's rail lies on the screen, for the sway: y - x * 2/3 from the scene's middle, px, which is one number all along a pew."""
+    import bpy  # noqa: F401 (mathutils comes with it)
+    from mathutils import Euler, Vector
+    out = [[], [], [], []]
+    for (_, row), (x0, x1, y, z, _, yaw, tilt, _) in pew_places().items():
+        for end in (-0.7, 0.0, 0.7):
+            p = Vector(((x0 + x1) / 2, y, z)) + Euler((tilt[0], tilt[1], yaw)).to_matrix() @ Vector((end, -0.23, 0.96))
+            sx, sy = (p.x + p.y) / T * 48, (p.x - p.y) / T * 32 - p.z * 48.1
+            out[row].append(round(sy - sx * 2 / 3, 1))
+    return out
+
+
+def clear(k):
+    """A material that shows, as light, how much of a sitter is there: all of his head and shoulders, less down his back, nothing at his feet;
+    and what is under water goes from sight as the pews do."""
+    m = k.bpy.data.materials.new("holdout_clear")
+    m.use_nodes = True
+    nt = m.node_tree
+    N, L = nt.nodes, nt.links
+    N.clear()
+    tc, geo = N.new("ShaderNodeTexCoord"), N.new("ShaderNodeNewGeometry")
+    zs = []
+    for src in (tc.outputs["Object"], geo.outputs["Position"]):
+        sp = N.new("ShaderNodeSeparateXYZ")
+        L.new(src, sp.inputs[0])
+        zs.append(sp.outputs["Z"])
+    up = N.new("ShaderNodeMapRange")
+    up.interpolation_type = "SMOOTHSTEP"
+    up.inputs["From Min"].default_value, up.inputs["From Max"].default_value = -0.10, 0.60
+    L.new(zs[0], up.inputs["Value"])
+
+    def math_(op, a, b):
+        n = N.new("ShaderNodeMath")
+        n.operation = op
+        for i, v in enumerate((a, b)):
+            if isinstance(v, (int, float)):
+                n.inputs[i].default_value = v
+            else:
+                L.new(v, n.inputs[i])
+        return n.outputs[0]
+    see = math_("POWER", math.e, math_("MULTIPLY", math_("MAXIMUM", math_("MULTIPLY", zs[1], -1.0), 0.0), -WATER_K))
+    em, out = N.new("ShaderNodeEmission"), N.new("ShaderNodeOutputMaterial")
+    rim = N.new("ShaderNodeLayerWeight")                                     # most of him at his edges, the least where one looks straight through
+    rim.inputs["Blend"].default_value = 0.42
+    thin = math_("ADD", math_("MULTIPLY", rim.outputs["Facing"], 0.52), 0.50)
+    L.new(math_("MULTIPLY", math_("MULTIPLY", up.outputs[0], see), math_("MINIMUM", thin, 1.0)), em.inputs["Strength"])
+    L.new(em.outputs[0], out.inputs["Surface"])
+    return m
+
+
+def picture_of_sitters(k, layer, tmp, samples=48):
+    """One side's sitters, a row at a time from the altar down (so whoever sits nearer covers the one before him, but shows him through where he
+    thins): their look, and how clear each part is. The pews, the floor and the shell cut them."""
+    import numpy as np
+    import render_device
+    from bpy_extras.object_utils import world_to_camera_view
+    from mathutils import Vector
+    from PIL import Image
+    sc = k.sc
+    r = sc.render
+    veil = clear(k)
+    whole = None
+    for o in sc.objects:
+        if o.type == "MESH" and o.get("layer") == "chapel_shell":
+            o.visible_shadow = False                                      # (the roof's shade left half of them black: they are lit as one company)
+    for row in range(4):
+        mine = [o for o in sc.objects if o.get("sitter") and o.get("layer") == layer and o["row"] == row]
+        if not mine:
+            continue
+        for o in sc.objects:
+            if o.type == "MESH":
+                hold = bool(o.get("lid")) or o.get("layer") in ("chapel_pews_l", "chapel_pews_r", "chapel_shell")
+                o.is_holdout = hold
+                o.visible_camera = (hold or o in mine) and not o.get("bounce")
+                o.hide_render = bool(o.get("sitter")) and o not in mine
+        at = [world_to_camera_view(sc, sc.camera, o.matrix_world @ Vector(c)) for o in mine for c in o.bound_box]
+        r.use_border, r.use_crop_to_border = True, False
+        r.border_min_x, r.border_max_x = min(p.x for p in at) - 0.005, max(p.x for p in at) + 0.005
+        r.border_min_y, r.border_max_y = min(p.y for p in at) - 0.005, max(p.y for p in at) + 0.005
+        shots = []
+        for veiled in (False, True):
+            sc.cycles.samples = 16 if veiled else render_device.samples(samples)
+            sc.cycles.use_denoising = not veiled
+            sc.view_settings.view_transform = "Raw" if veiled else "Standard"
+            k.bpy.context.view_layer.material_override = None
+            slots = [(sl, sl.material) for o in mine for sl in o.material_slots]
+            if veiled:
+                for sl, _ in slots:
+                    sl.material = veil
+            r.filepath = os.path.join(tmp, "sit.png")
+            k.bpy.ops.render.render(write_still=True)
+            if veiled:
+                for sl, m in slots:
+                    sl.material = m
+            shots.append(np.asarray(Image.open(r.filepath).convert("RGBA")).astype(float) / 255)
+        a = shots[0][..., 3] * np.clip(shots[1][..., 0], 0, 1)
+        c = shots[0][..., :3]
+        if whole is None:
+            whole = np.zeros((*a.shape, 4))
+        under = whole[..., 3] * (1 - a)
+        t = a + under
+        whole[..., :3] = np.where(t[..., None] > 0, (c * a[..., None] + whole[..., :3] * under[..., None]) / np.maximum(t, 1e-6)[..., None], c)
+        whole[..., 3] = t
+    r.use_border = False
+    sc.view_settings.view_transform = "Standard"
+    return Image.fromarray((np.clip(whole, 0, 1) * 255 + 0.5).astype("uint8"))
 
 
 def front(k):
@@ -1081,18 +1218,21 @@ def nave_floor(k):
     froth(k, "swell", -4.3, 4.9, -6.6, 1.2, swell, z=0.014, step=0.07)
 
 
-def chapel(k):
-    k.on("laid_chapel")
-    nave_floor(k)
+def chapel(k, dead=False):
+    if not dead:
+        k.on("laid_chapel")
+        nave_floor(k)
+        k.on("chapel_altar")
+        altar(k)
+        k.on("chapel_font")
+        font(k)
+        k.on("chapel_front")
+        front(k)
     k.on("chapel_shell")
     shell(k)
-    k.on("chapel_altar")
-    altar(k)
-    k.on("chapel_font")
-    font(k)
     pews(k)
-    k.on("chapel_front")
-    front(k)
+    if dead:                                                       # (only what cuts them, and the ground sheet below)
+        sitters(k)
     k.tag()
     n = 72                                                         # the floor again, the sand and the deep round it, as one plain sheet: it cuts what stands below them
     V = [(x, y, floor_z(x, y) - 0.02 if abs(x) < IN_X and Y_E < y < Y_G else (0.0 if y > 1.8 else -1.4)) for x in [i * 0.25 - 9 for i in range(n + 1)] for y in [j * 0.25 - 9 for j in range(n + 1)]]
@@ -1407,7 +1547,11 @@ def render(scene, layers, work):
     import numpy as np
     from PIL import Image, ImageDraw
     k = Kit(scene)
-    {"chapel": chapel, "yard": yard, "wall": wall}[scene](k)
+    if scene == "chapel" and set(layers) & set(SITTERS):
+        assert not set(layers) - set(SITTERS), "the sitters' pictures by themselves: they would shade the others"
+        chapel(k, True)
+    else:
+        {"chapel": chapel, "yard": yard, "wall": wall}[scene](k)
     os.makedirs(work, exist_ok=True)
     w, h, gx, gy = SCENES[scene]["canvas"]
     with tempfile.TemporaryDirectory() as tmp:
@@ -1415,7 +1559,7 @@ def render(scene, layers, work):
             if name == "shadow":
                 shadow(k, tmp, work, scene)
                 continue
-            img = k.picture(name, tmp)
+            img = picture_of_sitters(k, name, tmp) if name in SITTERS else k.picture(name, tmp)
             if name in ("chapel_altar", "chapel_font"):            # what slips past the floor's holdout beside the piece: off
                 a = np.asarray(img).copy()
                 on = Image.fromarray(((a[..., 3] > 5) * 255).astype(np.uint8)).copy()
@@ -1424,7 +1568,8 @@ def render(scene, layers, work):
                 a[(np.asarray(on) == 255)] = 0
                 img = Image.fromarray(a)
             box = img.getchannel("A").point(lambda a: 255 if a > 5 else 0).getbbox()
-            box = (max(0, box[0] - 1), max(0, box[1] - 1), min(img.width, box[2] + 1), min(img.height, box[3] + 1))
+            m = SWAY + 2 if name in SITTERS else 1
+            box = (max(0, box[0] - m), max(0, box[1] - m), min(img.width, box[2] + m), min(img.height, box[3] + m))
             img.crop(box).save(os.path.join(work, name + ".png"))
             _, at, fw, fd, _ = PIECES[name]
             cx, cy = at[0] + (fw - 1) / 2 - SCENES[scene]["at"][0], at[1] + (fd - 1) / 2 - SCENES[scene]["at"][1]
@@ -1470,9 +1615,32 @@ def file_work(work):
     import render_props3d as P3
     from PIL import Image, ImageFilter
     anchors, out, up = P3.load_data(), os.path.normpath(OUT), []
+
+    def cuts_of(name, width):
+        """Where world.gd's add_building cuts a piece's picture into columns: it hangs on the footprint and the anchor only, not on where the piece stands."""
+        (_, at, fw, fd, _), (ax, _, k) = PIECES[name], anchors["saltmere/rock_" + name]
+        step = round(48 * k)
+        left = math.floor(((at[0] + (fw - 1) / 2) - (at[1] + (fd - 1) / 2)) * 48 * k - ax + 0.5)
+        return [0] + list(range(-left % step or step, width, step)) + [width]
+
+    def from_sheet(name):
+        """T207: a piece not rendered this time, put together again from its columns on the sheet as it is."""
+        cell = anchors.get("saltmere/rockcell_rock_" + name)
+        if cell is None:
+            return None
+        im = Image.new("RGBA", (cell[1], cell[2]), (0, 0, 0, 0))
+        cuts = cuts_of(name, cell[1])
+        for (x, y, top, h), x0, x1 in zip(cell[3], cuts, cuts[1:]):
+            if h:
+                im.paste(old.crop((x, y, x + x1 - x0, y + h)), (x0, top))
+        return im
+    old = Image.open(os.path.join(out, "rocksheet_chapel.png")).convert("RGBA")
     for name, (scene, at, fw, fd, mask) in PIECES.items():
         src = os.path.join(work, name + ".png")
         if not os.path.exists(src):
+            im = None if name in LAID else from_sheet(name)
+            if im is not None:
+                up.append((name, im))
             continue
         if name in LAID:
             im = Image.open(src).convert("RGBA")
@@ -1492,28 +1660,32 @@ def file_work(work):
             anchors["saltmere/rocklantern_" + name] = json.load(open(glass))
     # The standing pieces on one sheet (a picture each broke the game's batches), each cut into the columns world.gd's add_building
     # draws it in and every column cut to what is painted in it: whole, 77% of the sheet was air, 15 MB of it in the browser build.
-    # Where the columns fall hangs on the footprint and the anchor only, not on where the piece stands.
-    strips, GUT, BINS = [], 2, 26
+    # T207: the sitters' columns lie under all the others, with more of their neighbours round each (SWAY): the shader reads that far aside.
+    strips, sat = [], []
     for name, im in up:
-        (_, at, fw, fd, _), (ax, _, k) = PIECES[name], anchors["saltmere/rock_" + name]
-        step = round(48 * k)
-        left = math.floor(((at[0] + (fw - 1) / 2) - (at[1] + (fd - 1) / 2)) * 48 * k - ax + 0.5)
-        cuts = [0] + list(range(-left % step or step, im.width, step)) + [im.width]
+        GUT = SWAY if name in SITTERS else 2
+        cuts = cuts_of(name, im.width)
         alpha, cols = im.getchannel("A"), [[0, 0, 0, 0] for _ in cuts[1:]]
         anchors["saltmere/rockcell_rock_" + name] = ["rocksheet_chapel", im.width, im.height, cols]
         for i, (x0, x1) in enumerate(zip(cuts, cuts[1:])):
             box = alpha.crop((x0, 0, x1, im.height)).getbbox()
             if box:                                                      # (with two pixels of its neighbours round it, for the filter)
-                strips.append((im.crop((x0 - GUT, box[1] - GUT, x1 + GUT, box[3] + GUT)), cols[i], box[1]))
-    strips.sort(key=lambda q: -q[0].height)
-    tall = [0] * BINS
-    for im, col, top in strips:
-        b = tall.index(min(tall))
-        col[:] = [b * 76 + GUT, tall[b] + GUT, top, im.height - 2 * GUT]
-        tall[b] += (im.height + 3) // 4 * 4
-    sheet_ = Image.new("RGBA", (76 * BINS, max(tall)), (0, 0, 0, 0))
-    for im, col, _ in strips:
-        sheet_.paste(im, (col[0] - GUT, col[1] - GUT))
+                (sat if name in SITTERS else strips).append((im.crop((x0 - GUT, box[1] - GUT, x1 + GUT, box[3] + GUT)), cols[i], box[1]))
+    foot = 0
+    for some, wide, bins, GUT in ((strips, 76, 26, 2), (sat, 84, 23, SWAY)):
+        some.sort(key=lambda q: -q[0].height)
+        tall = [foot] * bins
+        for im, col, top in some:
+            b = tall.index(min(tall))
+            col[:] = [b * wide + GUT, tall[b] + GUT, top, im.height - 2 * GUT]
+            tall[b] += (im.height + 3) // 4 * 4
+        foot = max(tall)
+    sheet_ = Image.new("RGBA", (76 * 26, foot), (0, 0, 0, 0))
+    for some, GUT in ((strips, 2), (sat, SWAY)):
+        for im, col, _ in some:
+            sheet_.paste(im, (col[0] - GUT, col[1] - GUT))
+    if sat:                                                              # where each row's rail lies on the screen (pew_ghosts.gd)
+        anchors["saltmere/pewrails_chapel"] = [round(sum(r) / len(r), 1) for r in rails()]
     sheet_.save(os.path.join(out, "rocksheet_chapel.png"), optimize=True)
     print("sheet", sheet_.size)
     for scene, carrier in (("chapel", "chapel_shell"), ("yard", "grave_a"), ("wall", "stone_wall_n")):
@@ -1539,7 +1711,7 @@ def main():
     work = a[a.index("--work") + 1]
     a = a[:a.index("--work")]
     scene = a[0]
-    render(scene, a[1:] or [p for p in PIECES if PIECES[p][0] == scene] + ["shadow"], work)
+    render(scene, a[1:] or [p for p in PIECES if PIECES[p][0] == scene and p not in SITTERS] + ["shadow"], work)
 
 
 if __name__ == "__main__":

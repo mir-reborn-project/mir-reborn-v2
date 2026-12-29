@@ -133,6 +133,10 @@ here, not to CLAUDE.md.
   columns (`world.gd` `add_building(..., on_sheet)`), each packed by itself: whole, 77% of the sheet was air and the browser build, whose textures are raw, went over its 230 MB; `laid_*` pieces lie flat. A single stone wears `PLAIN`, never the wall's photo (a whole coursed wall: brickwork in miniature). `shallows.gd` is the wading. The faith is ours: a ship's rib and a holed stone, never a cross. All that is dug there is the game's own `sand.png` (owner:
   "sandy and not random earth"). The wall comes out of the sea, leaves the way along the shore open at (92,243) and (92,244), meets the palisade, and goes on from it into the cliff (owner, 2026-12-28). East of about x 90 the palisade's
   bank hides whatever stands on the yard.
+- The drowned in its pews (T207; the owner: "ethereal drowned like figures sit in the pews at night"; twenty, then "Fewer of them": thirteen): `tools/pew_sitters.py` dresses seven people and says who sits where (`ROWS`; run it
+  first, `<who ...>` side by side), `chapel.py chapel chapel_dead_l chapel_dead_r --work <dir>` renders them (`clear`: how much of each is there), and `--file <dir>` keeps every piece not in the folder as it is on the sheet.
+  `pew_ghosts.gd` hangs them among `game.lamp_glows`, so `fade_glows` brings them and takes them; the sway and the faintness are `pew_ghosts.gdshader`'s, worn by the whole chapel sheet. **A sprite whose `self_modulate` or
+  `modulate` is not white draws by itself**: with the faintness there they cost 18 draw calls all night, now none (18 only while they fade at dusk and dawn). Hair must stay lighter than the black water, or they are headless.
 - The mill (T116, at T115's site; `gen_world.py` `MILL`): the kit one-off `mill` (`render_buildings.py --kit mill`, preset
   `village_mill`, 7x8 at (220, 47) since T166 (below the Millburn's fall), door (223, 54) on the yard): two storeys and a loft, the ground storey `stone_ground` in rubble
   (`rubble`: `castle_wall_slates`, the well's and the town wall's photo), the rest T194's (`tools/mill_house.py`, after the owner's photograph; its daub and

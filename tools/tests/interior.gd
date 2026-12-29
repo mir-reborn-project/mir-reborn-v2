@@ -235,7 +235,7 @@ func tap_from(tile: Vector2i, at: Vector2) -> Vector2i:
 	return g.target
 
 
-# T90: Saltmere has five door lamps (T116 the mill's the fourth, T129b the barracks' the fifth), each within 150 px of its house's door tile; at midnight with the hero on
+# T90: Saltmere has five door lamps (T116 the mill's the fourth, T129b the barracks' the fifth), each within 150 px of its house's door tile, and one lamp more, T205's candles on the salt chapel's altar; at midnight with the hero on
 # Chandler's step update_lights sends a light at Chandler's lamp (within 2 px of its screen point), at noon none.
 func door_lamp_checks() -> bool:
 	g.load_map("saltmere", "S")
@@ -244,6 +244,7 @@ func door_lamp_checks() -> bool:
 	var chandler := Vector2.ZERO
 	var door_tile := Vector2i(-1, -1)
 	var houses := 0
+	var candles := 0
 	for lamp: Vector2 in g.door_lamps:
 		var best := 1e9
 		var bt := Vector2i.ZERO
@@ -260,6 +261,11 @@ func door_lamp_checks() -> bool:
 		if gate < best and gate <= 150.0:     # T98: a rampart gate's lantern, not a house's
 			print("gate lamp at %s: %.0f px from its gate" % [lamp, gate])
 			continue
+		var altar: float = g.grid_to_screen(Vector2(g.markers["chapel"])).distance_to(lamp)
+		if altar < best and altar <= 200.0:     # T205: the salt chapel's candles, over the altar he wakes at
+			print("the chapel's candles at %s: %.0f px from where he wakes" % [lamp, altar])
+			candles += 1
+			continue
 		houses += 1
 		print("door lamp at %s: nearest door tile %s, %.0f px" % [lamp, bt, best])
 		if best <= 150.0:
@@ -267,7 +273,7 @@ func door_lamp_checks() -> bool:
 		if absi(bt.x - 8 - TOWN.x) <= 8 and absi(bt.y - 45 - TOWN.y) <= 8:
 			chandler = lamp
 			door_tile = bt
-	var count_ok: bool = houses == 5 and near == 5 and door_tile.x >= 0
+	var count_ok: bool = houses == 5 and near == 5 and candles == 1 and door_tile.x >= 0
 	if not count_ok:
 		return false
 	g.daynight.paused = true

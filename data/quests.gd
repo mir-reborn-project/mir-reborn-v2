@@ -16,7 +16,7 @@ const CHAINS := {
 			"text": "Foxes are raiding the fields. Kill three and I'll pay you.",
 			"done_text": "Good work. The farmers sleep easier.", "gold": 30, "xp": 20},
 		{"title": "Into the Warrens", "kind": "reach", "target": "warrens", "n": 1, "objective": "Foxfire Warrens entered",
-			"text": "The beasts nest in the Foxfire Warrens, in the cave to the north. Go in and see for yourself.",
+			"text": "The beasts nest in the Foxfire Warrens, in the cave to the north. No one goes in alone and comes out. Ask Marta at the Tarred Gull for company first.",
 			"done_text": "You went in and came back. Few do. Take this stone: set it in a ring and it feeds you.", "gold": 50, "xp": 30, "item": "bloodstone_rough"},
 		{"title": "The Old Ember", "kind": "boss", "target": "ember", "n": 1, "objective": "Old Ember slain",
 			"text": "Their leader, Old Ember, burns in the deepest chamber. End it.",
@@ -36,7 +36,7 @@ const CHAINS := {
 	]},
 	"tolvar": {"giver": "Tolvar the Gravedigger", "farewell": "The dead rest. So do I. Go well.", "quests": [
 		{"title": "Cold Lights", "kind": "reach", "target": "hollow", "n": 1, "objective": "Hollow Deep entered",
-			"text": "Cold lights burn under the north-west hills. The dead are restless. Go down and look.",
+			"text": "Cold lights burn under the north-west hills. The dead are restless. Ask Marta at the Tarred Gull who will go with you, then go down and look.",
 			"done_text": "You saw them too. Then I am not mad. Here, a cold stone for cold work.", "gold": 60, "xp": 40, "item": "rime_pearl_rough"},
 		{"title": "Restless Barrows", "kind": "kill", "target": "barrow", "n": 4, "objective": "Barrow dwellers slain",
 			"text": "The barrow dwellers walk again. Put four back in the ground.",

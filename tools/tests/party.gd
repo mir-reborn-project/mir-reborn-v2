@@ -2,6 +2,7 @@
 # word outlives a death, a salt and the game closed, and ends with the boss dead and the hero home, or with the other dungeon asked for; they
 # never leave a dungeon; every floor of both dungeons is walked with them and nobody is left behind or stands on a stair; a hero they
 # shut in gets through; they wake nothing, strike his foe first, fall and stay down; an old save has no party; the HUD's bars.
+# T203: a hero who goes in alone is told once at the first stair; the quests into both dungeons send him to Marta.
 # T204 (run_back.gd): both roads walked again; one dies on the third floor with the way clear, and with it full; leaving while one runs; the hero
 # dies first, last and alone; what a wipe costs with much gold, little and none; a boss nobody fights is whole; the game closed while one runs.
 # T202 (party_fight.gd): each ability used and what it does; the foes turn to whoever shouted, else to the nearest of the four; the hurt are mended,
@@ -128,6 +129,19 @@ func asking() -> void:
 	check(g.party.sent_to() == "" and g.party.bars().is_empty(), "nobody comes unasked")
 	g.load_map("warrens", "S")
 	check(mates().is_empty() and g.party.sheets.is_empty(), "and nobody waits in the Warrens")
+	# T203: one who goes in alone is told so, once in each dungeon, and the word is kept
+	var told := func() -> int: return g.chat_ui.labels.filter(func(l): return l.get_parsed_text().contains(Party.ALONE[1])).size()
+	check(told.call() == 1 and g.inv.told == ["warrens"], "alone at the first stair he is told to go in four")
+	g.load_map("saltmere", "S")
+	g.load_map("warrens", "S")
+	check(told.call() == 1 and SaveFile.read("user://save.json").get("told") == ["warrens"], "once, and it is in the save")
+	g.load_map("saltmere", "S")
+	for chain: String in ["hale", "tolvar"]:      # and both quests send him to Marta, in as many lines as their window has
+		var sent: Array = g.quests.list(chain).filter(func(q): return q["kind"] == "reach" and q["text"].contains("Marta"))
+		check(sent.size() == 1, "%s sends him to Marta first" % chain)
+		var l: Label = g.quest_ui.text_label
+		l.text = sent[0]["text"] if not sent.is_empty() else ""
+		check(l.get_line_count() * l.get_line_height() <= l.size.y, "and it fits the window: %d lines of %d px in %d" % [l.get_line_count(), l.get_line_height(), l.size.y])
 	g.load_map("inn", "S")
 	var marta: Dictionary = g.npcs.filter(func(x): return x["kind"] == "innkeeper")[0]
 	tapped(g.grid_to_screen(Vector2(marta["pos"])))
@@ -799,7 +813,7 @@ func marks() -> void:
 			var c: Dictionary = boss["cast"]
 			g.mobs.resolve_cast(boss, c)
 			var lost: Array = mates().map(func(x): return x["hp_max"] - x["hp"])
-			check(lost.size() == 3 and lost.all(func(l): return l == (20 if on else 0)) and (g.hero_hp < g.max_hp()) == on, "%s: a slam strikes %s (the hero %d, they %s)" % [FLOORS[d][-1], "each of the four who stands in it" if on else "nobody out of it", g.max_hp() - g.hero_hp, lost])
+			check(lost.size() == 3 and lost.all(func(l): return l == (int(boss["slam"]) if on else 0)) and (g.hero_hp < g.max_hp()) == on, "%s: a slam strikes %s (the hero %d, they %s)" % [FLOORS[d][-1], "each of the four who stands in it" if on else "nobody out of it", g.max_hp() - g.hero_hp, lost])
 			check(mates().all(func(x): return x.get("flinch", false) == on), "and throws them" if on else "nor thrown")
 		g.god_mode = true
 		# the embers: on each as often
@@ -988,6 +1002,7 @@ func words() -> void:
 		for what: String in Chatter.PARTY:
 			for l: String in Chatter.PARTY[what]:
 				said.append([Party.MATES[id]["name"], l])
+	said.append(Party.ALONE)      # T203
 	var priest: Dictionary = Chatter.PRIEST
 	for l: String in priest["alone"] + [priest["paid"] % 200, priest["short"] % [200, 199], priest["poor"]]:
 		said.append([priest["name"], l])
@@ -1285,8 +1300,11 @@ func boss_whole() -> void:
 		check(boss["cast"] == null or boss["called_cubs"] == false, "nor is he struck again")
 		for x: Dictionary in mates():
 			die(x)
-		await wait(20)
-		check(not boss["engaged"] and boss["hp"] == boss["maxhp"], "%s: all four dead, it is whole again" % room)
+		for i in 60:      # (a bite it has begun it finishes first)
+			await wait(1)
+			if not boss["engaged"] and i > 18:
+				break
+		check(not boss["engaged"] and boss["hp"] == boss["maxhp"], "%s: all four dead, it is whole again (%s, %d of %d)" % [room, "awake" if boss["engaged"] else "at rest", boss["hp"], boss["maxhp"]])
 		g.respawn_hero()
 	g.inv.gold = 0
 	g.load_map("saltmere", "S")
@@ -1338,6 +1356,9 @@ func walked(d: String, alone := "") -> void:
 				g.target = down
 				for x: Dictionary in mates():
 					x["hp"] = x["hp_max"]
+				for m: Dictionary in g.monsters:      # T203: how they follow, not how long a foe can hold them: each has its kind's own health here, as when this was measured
+					if m["engaged"]:
+						m["hp"] = mini(m["hp"], int(g.MonsterTypes.TYPES[m["type"]]["hp"]))
 			await process_frame
 			frames += 1
 			if g.map_id != id:

@@ -1,5 +1,5 @@
 # Economy check: reads only data files and inventory/talents functions (no map).
-# Prints gold and XP per kill, the gold earned per level, and checks three targets.
+# Prints gold and XP per kill, the gold earned per level, and checks four targets.
 #   godot --headless --path . -s tools/tests/economy.gd
 extends SceneTree
 const Inventory := preload("res://inventory.gd")
@@ -9,6 +9,7 @@ const Maps := preload("res://data/maps.gd")
 const Dungeons := preload("res://data/dungeons.gd")   # T133: the first floors are generated
 const Quests := preload("res://data/quests.gd")
 const Talents := preload("res://talents.gd")
+const Party := preload("res://data/party.gd")
 
 # Quest gold a hero has banked on reaching this level (Hale's chain by 5, Tolvar's by 9).
 const QUEST_BY_LEVEL := {5: ["hale"], 9: ["tolvar"]}
@@ -102,7 +103,7 @@ func _initialize() -> void:
 	quit(0 if fails.is_empty() else 1)
 
 
-# Prints the gold earned a level and checks the three targets for these tiers.
+# Prints the gold earned a level and checks the four targets for these tiers.
 func targets(tiers: Dictionary, fails: Array[String]) -> void:
 	# earned[L] = total gold when the hero reaches level L
 	var earned := {1: 0.0}
@@ -135,3 +136,9 @@ func targets(tiers: Dictionary, fails: Array[String]) -> void:
 	print("reset at 10 = %.0f%% of gold earned 9 to 10 (target 5-25%%)" % (share3 * 100.0))
 	if share3 < 0.05 or share3 > 0.25:
 		fails.append("reset price")
+	# Target 4 (T203): a wipe's rite costs something and ruins nobody: 5-40% of the gold of the level he is at, where the dungeons' hard fights are
+	for lv: int in [5, 8, 9]:
+		var share4: float = float(Party.RITE * lv) / maxf(1.0, earned[lv + 1] - earned[lv])
+		print("a wipe at %d = %.0f%% of the gold of that level (target 5-40%%)" % [lv, share4 * 100.0])
+		if share4 < 0.05 or share4 > 0.40:
+			fails.append("a wipe's price at %d" % lv)

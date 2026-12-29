@@ -99,18 +99,27 @@ Anyone can wear any of them; a class's own is only what that class finds (`Items
 but sets that unlock a talent tree ability": 2 pieces a bonus, 3 slightly more, the full set a "quirky character defining buff". Sets came late in Mir, from bosses "way to hard for the hero to kill alone. Guild runs
 and generous friend". "An exercise in nostalgia with a modern twist"; "very carefully calibrated and thought through".
 
-**How hard the bosses are** (measured in the game, `tools/boss_try.gd`: the bot stands still, dodges nothing, drinks nothing; four fights each, three builds, one a class)
+**How hard the bosses are** (T203, 2026-12-28; `tools/boss_table.py`, twenty fights a class; the hero with Marta's three, who wear blue from his level 5 whatever he wears; the whole table is in `plan/cards/T203.md`)
 
-| Gear | Old Ember, level 6 | Vael, level 12 |
-|---|---|---|
-| None at all | 8 to 15 s, 14 to 51% of health lost | 7 to 11 s, 10 to 36% |
-| White | 7 to 12 s, 11 to 40% | 6 to 9 s, 6 to 16% |
-| Blue | 6 to 11 s, 10 to 36% | 7 to 9 s, 5 to 16% |
-| Orange | 5 to 9 s, 4 to 11% | 5 to 8 s, 5 to 9% |
+| Where, level | Who | Hero's gear | How | Sellsword | Ashcaller | Saltbinder | Won |
+|---|---|---|---|---|---|---|---|
+| Old Ember, 8 | party | white | well | 8, 222 s | 12, 131 s | 12, 127 s | 53% |
+| Old Ember, 8 | party | white | still | 0 | 0 | 1, 391 s | 2% |
+| Old Ember, 8 | party | blue | well | 13, 171 s | 8, 121 s | 13, 87 s | 57% |
+| Old Ember, 8 | party | blue | still | 0 | 0 | 1, 179 s | 2% |
+| Old Ember, 8 | party | orange | well | 20, 70 s | 19, 66 s | 20, 77 s | 98% |
+| Old Ember, 8 | party | orange | still | 2, 228 s | 3, 308 s | 11, 126 s | 27% |
+| Vael, 13 | party | white | well | 12, 197 s | 3, 301 s | 5, 100 s | 33% |
+| Vael, 13 | party | white | still | 2, 391 s | 0 | 0 | 3% |
+| Vael, 13 | party | blue | well | 18, 156 s | 11, 200 s | 10, 118 s | 65% |
+| Vael, 13 | party | blue | still | 2, 387 s | 0 | 4, 94 s | 10% |
+| Vael, 13 | party | orange | well | 20, 71 s | 17, 114 s | 19, 71 s | 93% |
+| Vael, 13 | party | orange | still | 4, 327 s | 0 | 11, 74 s | 25% |
 
-- No hero with his abilities died, gear or none. With the Strike alone, only the Ashcaller with no gear did.
-- **So no loot system can matter yet:** the last boss falls to a naked hero in 11 seconds. Hard dungeons come first (T203), then loot is weighed against them. For blue gear to take a minute, Vael needs about eight times her health (a sum, not a test).
-- A target to calibrate to (proposed), at the boss's own level: white, nearly hopeless; blue, a minute or more, won by dodging and drinking, lost by standing still; orange or a set begun, comfortable.
+- Before T203 every boss fell to one hero alone, gear or none, in 5 to 15 s.
+- **White and blue are nearly the same gear:** a blue weapon and vest are 1 more damage and 10 more health than white ones, so a boss can hardly tell them apart (the target was 1 in 5 against 2 in 3). Orange is felt. **For the loot card:** the
+  step from white to blue is what is missing, not a harder boss.
+- The target it was weighed against (the card's): white, 1 in 5; blue, 2 in 3, a minute or two, lost by standing still; orange, nearly always.
 
 **Sets, a proposal**
 - *They are truly Mir's.* One set was five pieces (blade, helmet, necklace, ring, bracelet) for damage, speed and never breaking; another was four and let its leader call the whole group to him

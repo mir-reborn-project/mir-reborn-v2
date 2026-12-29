@@ -57,6 +57,7 @@ const LATE_ODDS := 0.17
 const TITLE := "The Gull's regulars"
 const ASK := "Going below, are you, belly rumble? Not by yourself, you're not. These three have eaten my stew all winter and owe me for every bowl. Say where."
 const ASK_CARRY := "You're in luck, belly rumble. %s is in tonight, and has been deeper than any of you. Stay close, touch nothing, and say where."
+const ALONE := ["Chalked by the stair", "Go in four. Ask Marta at the Gull."]      # T203: what a hero who comes without them reads, once in each dungeon (one row of chat)
 const WORD := "You have my word, mud muncher. They'll be waiting at the bottom of the first stair."
 const WAITING := "They're in %s already, stinky, sat by the first stair with my good lamp. Don't keep them. Or do you want them somewhere else?"
 const HELLO := ["There you are. Took your time.", "Marta said you'd come. Lead on.", "Mind your feet, it's foul down here."]

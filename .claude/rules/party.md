@@ -44,7 +44,7 @@ words: `Chatter.PARTY` (each fits one chat row: `words()` in the test measures t
 - **Whom a foe goes for** (`crew.aim_for`): whoever shouted last (`taunt_t`, `taunt_by`; the hero's Iron Call `called_t`), else the nearest of the four, with `STICKS` 0.7 tiles for the one it is on; what it has begun to strike at it strikes at. The
   Captain's crew stand as before: only beside it with the hero out of reach.
 - **A boss's marks** strike the hero and whoever of the three stands there, and throw them (`crew.struck` `hard`); embers fall on one of the four, each as likely, and a boss goes on casting over a dead hero. Each of the three sees a mark after 0.35 to 0.8 s, one time in six
-  after 1.25 to 1.5 (too late: of 72 in a slam 66 got off). The Captain's crew are not struck: they cannot step off, and the Drowned Lord's balance holds.
+  after 1.25 to 1.5 (too late: of 72 in a slam 66 got off). The Captain and his sailors are struck too since T203 (`resolve_cast`): unhurt, he drew the boss's bites and a Saltbinder alone won every other fight.
 - **Fainter than his**: `fx.by = n` puts what is made next into layers of `FAINT` 0.6 (added light `FAINT_GLOW` 0.42, for it piles up past white); set it back to null, and set it again inside a `later`. Their numbers on one foe add up into one small grey one; no banners.
 - One line in 10 s, in the chat alone (over a head it ran across the fight).
 - In a fight he wears more of the rim (`CROWD["fight"]`).
@@ -70,7 +70,17 @@ words: `Chatter.PARTY` (each fits one chat row: `words()` in the test measures t
   neither a boss he had already killed nor what was in the chests.
 - **The Lookout** (one screen, `SCENES=party_back` in `screen_shots.gd`): 6, REVISE, then 7, PASS: a bare "33 s" read as a cooldown, so it is "back in 33 s" in gold, and the chat's rows stand inside its frame. For another card: a faint dark track under
   the bars, so that a hurt one can be told from a short line.
-- The dungeons are still too easy with four until T203.
+
+## Dungeons made for four (T203, 2026-12-28)
+
+- **Where the numbers are:** the bosses' in their rows of `data/monster_types.gd` (`hp`, `dmg`, `slam`, `embers`, `xp`); every other foe's on a dungeon's map is its kind's times `FOR_FOUR[map]` (`monsters.gd` `grown`), so the province's foxes and
+  Bones stay as they were. Experience goes by the kind's row, never by the grown health: a boss needs its `xp` written down.
+- **Weighing them:** `python3 tools/boss_table.py [bosses] [white] [floors] [stairs] [alone] [--fights 20]` (20 fights a cell: a quarter of an hour for the bosses, the same again for the rest; 6 fights show a trend). It runs
+  `tools/boss_try.gd` (one case; `TUNE=hp:1.2,dmg:0.9,...` tries numbers without writing them) with the bot in `tools/fight_bot.gd`. The tables, before and after: `plan/cards/T203.md`. `tools/tests/party_fight.gd` is the short watch over them.
+- **What was learned:** a wide roll (24 to 60 a bite) makes a fight luck, a narrow one (39 to 52) makes it gear and play. White and blue gear are nearly the same thing in the numbers (`data/items.gd`: 1 more damage, 10 more health), so no
+  boss can tell them apart as the target asks; orange it can. Builds differ more than classes do: of the nine, the Anvil and the Reaper win most with a party, the Battle-mage least.
+- **Packs were not made bigger:** a floor has some forty packs of 1 to 5 and 8 to 12 at the stair down, which is the floor's hard fight; health and blows were enough.
+- One who goes in alone reads `Data.ALONE` once a dungeon, at the first stair (`party.gd` `arrive`; `inv.told`, saved).
 
 ## Measured (2026-12-28, `perf_render.gd`'s three `party` areas: 8 s of a fight with eight awake, the most of it, 1280x720)
 
@@ -85,7 +95,7 @@ The fight goes differently each time, so both runs are here: this session's, the
 - Godot's count is a third too high for every picture without mipmaps (`tests.md`), so on a 2400x1080 phone (+21 MB of screen) the worst, 89 MB, is about 94 and not the ~110 `budget.py` prints as OVER: just under the card's 95. What grows in a longer
   fight is no longer the party's: the foes', the crew's and the hero's own blows stay 30 s (`SHEET_KEEP`); that is the next thing to shorten.
 - The draw calls were the walls', not theirs: a fight alone in the Warrens was 335, the Captain's crew alone 457. The dungeons' walls are now one picture (`dungeons.md`, `tools/pack_dwalls.py`).
-- **Left behind** (mended 2026-12-27): `party.gd` `walked` runs the hero to every stair without a stop: nobody may be over 10 tiles behind for 60 frames. 63 walks: 55 once (three foes in turn shut one in), 36 or less otherwise. If
+- **Left behind** (mended 2026-12-27): `party.gd` `walked` runs the hero to every stair without a stop: nobody may be over 10 tiles behind for 60 frames. (Since T203 the walk gives the foes their kinds' own health. With the dungeons' three and four times that, a hero who runs past every foe can have one of the three shut in behind him for 0.7 to 1.1 s in the Ossuary, once 3.7 s in the Barrow Passage; then they catch up.) 63 walks: 55 once (three foes in turn shut one in), 36 or less otherwise. If
   it goes over, look first whether foes held him.
 - **The Lookout:** 4/10, then 6/10 after one send-back: the hero is found at a glance in all four screens. What holds it under 7: how dark the dungeons are (not the party's), numbers and bars piled up in a fight of nine, the greeting's
   line across the hero's head, the rim a hairline over a dark ally.

@@ -247,7 +247,8 @@ BACK = 3
 FLATS = [(166, 60, 188, 90, 75), (110, 4, 132, 25, 14.5), (215, 30, 234, 63, 75)]     # one level (x0, y0, x1, y1), the base's at row
 #   y (T192: the mill's is the Warrens', so the Ember scarp's foot is level from one to the other), eased out over 22 tiles, right
 #   across the steps behind: the Warrens' hill, the Hollow Deep's, the mill with its pond, yard and falls (each one pad)
-SWELLS = [(102, 150, 1.0, 15.0)]             # low rises by hand (x, y, metres, tiles across to nothing): the Lone Oak's
+SWELLS = [(102, 150, 1.0, 15.0),             # low rises by hand (x, y, metres, tiles across to nothing): the Lone Oak's
+          (219.5, 121.5, 1.5, 14.0)]         # T190: and the lone barrow's on the south-east heath (tools/waymarks.py)
 TARN = (32, 48, 6.5)                         # the moor's tarn (the West Burn's source): centre, radius
 CREEKS = [[(179, 236), (185, 233), (190, 235), (197, 231), (204, 233)], [(176, 214), (183, 211), (191, 214), (199, 210)],
           [(190, 235), (194, 241)], [(183, 211), (187, 204)], [(197, 231), (203, 224), (211, 222)]]   # tidal, into the Salt

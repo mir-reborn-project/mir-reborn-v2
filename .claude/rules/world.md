@@ -156,6 +156,10 @@ here, not to CLAUDE.md.
 
 - T205, the chapel's cove: `coast.py`'s `COVE` (x -> its last dry row) is the sand `gen_world.py` lays in front of the pushed-back cliff at x 71-85; a chain's `dry` flag says how many faces have sand, not sea, at their
   foot. The cave there (`tall_cave`) is a mouth only, with nothing behind it.
+- T190, waymarks: `tools/waymarks.py` holds by hand what a walker heads for on the empty ground (tracks, the ruined fold, a barrow, hedges, oaks, the pass's rocks), laid last of all in
+  `gen_world.py` so no spawn or river rock re-rolls; it refuses a piece on a track, on water or on a slope. A dirt track over heath needs 2.4 tiles or more: at 1.6-2 the loose border eats it. The
+  kit has no low field wall: a pen reads as one by hurdles (`p`, `t`) in line with its stones. A tree's picture comes from its tile (`tile_rand`), so an oak is chosen by where it stands. A
+  `hedge_end_s` ends in a round of turf with a hard rim: stand a bush at its foot.
 - T176, light and high ground. A mesh keeps vertex colours as bytes cut at 1.0, so until T176 no slope was ever brighter than flat ground:
   on a map with heights the ground's vertex colour is now data (`elevation.gd` `packed`): r the light / `BYTE_K` 1.7, g the height of this side
   of a cut / `TOP_M` 40.8 m, a the face's side; `ground.gdshader` unpacks it when `heights_on` (flat maps: the old path, pixel for pixel).

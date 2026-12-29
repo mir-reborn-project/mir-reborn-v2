@@ -157,6 +157,7 @@ var crew = Crew.new(self)   # crew.gd
 var run_back = preload("res://run_back.gd").new(self)   # T204: death, and the way back from the chapel
 var party = preload("res://party.gd").new(self)   # T201: the Tarred Gull's regulars, in a dungeon
 var guard_yard = preload("res://guard_yard.gd").new(self)   # T129c: the barracks' yard, shut until leave
+var shallows = preload("res://shallows.gd").new(self)   # T205: whoever wades, drawn as deep as the floor
 var trade_road = preload("res://trade_road.gd").new(self)   # trade_road.gd (T129a): the traders and the patrol
 var stones = Stones.new(self)   # stones.gd (T124)
 var landmarks = preload("res://landmarks.gd").new(self)   # landmarks.gd (T137): the landmark rooms' lore and chests
@@ -2319,6 +2320,7 @@ func _process(delta: float) -> void:
 	world.update_sectors()     # T60: blocks, props and shadows only round the hero
 	update_hero(delta)
 	sync_actor_shadows()
+	shallows.tick()
 	release_sheets(delta)
 	update_ui(delta)
 	fx.tick(delta)

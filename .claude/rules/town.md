@@ -1,6 +1,8 @@
 ---
 paths:
   - "tools/town.py"
+  - "tools/chapel.py"
+  - "shallows.gd"
   - "tools/render_buildings.py"
   - "data/interiors.gd"
   - "boat.gd"
@@ -126,6 +128,11 @@ here, not to CLAUDE.md.
   across: owner, "Lens bigger") on its middle tile with a map light and a glow, the hatch (`build_hatch`, a decal drawn with
   a holdout floor) as portal `D` down to `Q` beside the stair's foot. Drafts: `tools/mockups/lighthouse_draft*.png`.
 
+- The salt chapel (T205), on the beach west of the palisade: `tools/chapel.py` builds it, its graves and the stone wall (three scenes; `PIECES` their tiles; `chapel|yard|wall [layer ...] --work <dir>`,
+  then `--file <dir>`; `CHAPEL_K=1.5`, `RENDER_DRAFT=1` 8 samples), and `gen_world.py` lays it last of all. The standing pieces share one sheet, `rocksheet_chapel.png` (a picture each cost 190 draw calls), cut in half-tile
+  columns (`world.gd` `add_building(..., on_sheet)`), each packed by itself: whole, 77% of the sheet was air and the browser build, whose textures are raw, went over its 230 MB; `laid_*` pieces lie flat. A single stone wears `PLAIN`, never the wall's photo (a whole coursed wall: brickwork in miniature). `shallows.gd` is the wading. The faith is ours: a ship's rib and a holed stone, never a cross. All that is dug there is the game's own `sand.png` (owner:
+  "sandy and not random earth"). The wall comes out of the sea, leaves the way along the shore open at (92,243) and (92,244), meets the palisade, and goes on from it into the cliff (owner, 2026-12-28). East of about x 90 the palisade's
+  bank hides whatever stands on the yard.
 - The mill (T116, at T115's site; `gen_world.py` `MILL`): the kit one-off `mill` (`render_buildings.py --kit mill`, preset
   `village_mill`, 7x8 at (220, 47) since T166 (below the Millburn's fall), door (223, 54) on the yard): two storeys and a loft, the ground storey `stone_ground` in rubble
   (`rubble`: `castle_wall_slates`, the well's and the town wall's photo), the rest T194's (`tools/mill_house.py`, after the owner's photograph; its daub and

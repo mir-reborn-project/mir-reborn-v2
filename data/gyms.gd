@@ -93,6 +93,7 @@ const GYMS := {
 			"9": "pedlar", "0": "carrier",   # T129a
 			"+": "guard_captain",   # T129c
 			"&": "mate"},   # T201
+		"folk": [{"kind": "salt_priest", "tile": Vector2i(22, 3), "face": "180"}],   # T205: by tile, as on Saltmere's own map
 		# one of every MonsterTypes.TYPES monster
 		"spawns": {"f": "fox", "g": "bramble", "s": "skeleton", "z": "drowned", "u": "cub", "a": "ashen",
 			"e": "ember", "h": "gloom", "w": "barrow", "p": "pup", "H": "hollow_mother",

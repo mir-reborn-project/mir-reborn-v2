@@ -1601,6 +1601,18 @@
   "note": "T105: art lead PASS on draft 2 (t105_draft2.png); owner: Yes, render all",
   "verdict": "PASS"
  },
+ "tiles/saltmere/rock_laid_chapel.png": {
+  "date": "2026-12-29",
+  "hash": "bd570bd531ad",
+  "note": "T205: 5/10, then 6/10 on the 8-sample draft; its points (bone, salt, holed stone, floor, wall ends) were worked into the full renders, which the owner had approved to go ahead and Weatherby has not seen",
+  "verdict": "REVISE"
+ },
+ "tiles/saltmere/rock_laid_graves.png": {
+  "date": "2026-12-29",
+  "hash": "ac692c0bca17",
+  "note": "T205: 5/10, then 6/10 on the 8-sample draft; its points (bone, salt, holed stone, floor, wall ends) were worked into the full renders, which the owner had approved to go ahead and Weatherby has not seen",
+  "verdict": "REVISE"
+ },
  "tiles/saltmere/rock_launder.png": {
   "date": "2026-12-25",
   "hash": "39fea3323a64",

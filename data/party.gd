@@ -74,9 +74,9 @@ const FLOORS := {
 	"hollow": ["hollow", "hollow_2", "hollow_3", "hollow_4", "hollow_chamber"],
 }
 
-# Tiles of road from the salt chapel to each mouth, by the way the hero can really go (61 and 68 s at his pace). tools/tests/party.gd walks
+# Tiles of road from the salt chapel to each mouth, by the way the hero can really go (63 and 70 s at his pace; T205: from the foot of the altar steps). tools/tests/party.gd walks
 # it again and fails if either is a tenth out: then put here what it says (or tools/road_length.gd).
-const ROAD := {"warrens": 218.0, "hollow": 244.0}
+const ROAD := {"warrens": 224.0, "hollow": 251.0}
 
 const RITE := 10      # gold a level of the hero's, for the rite over all four after a wipe
 

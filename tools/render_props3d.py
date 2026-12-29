@@ -642,12 +642,13 @@ def build(variant):
                     top if part["on"] else 0.0, part["keep"], part["sink"])
 
 
-def render_passes(sc, tmp, samples=32, ao_floor=0.06, ground_z=0.0, model_z=None, catcher=None, soft=0.0):
+def render_passes(sc, tmp, samples=32, ao_floor=0.06, ground_z=0.0, model_z=None, catcher=None, soft=0.0, shade=1.0):
     """Renders what is in the scene three times: the models alone (lit with the
     ground's bounce and occlusion, ground unseen), then only their sun shadow on
     the ground, then only their contact darkening (ao_floor: how much of its
     faint outer halo to drop; big things have wide halos). `catcher`: land the
-    shadows fall on in the plane's place (T180). Returns (RGBA image,
+    shadows fall on in the plane's place (T180). shade: the shadow passes' share
+    of the samples (T206: a ninth for one kept at a third of its size). Returns (RGBA image,
     shadow alpha as a float array)."""
     import render_device
     samples = render_device.samples(samples)          # 8 for a draft (RENDER_DRAFT=1)
@@ -682,13 +683,14 @@ def render_passes(sc, tmp, samples=32, ao_floor=0.06, ground_z=0.0, model_z=None
             o.hide_render = True
     background = sc.world.node_tree.nodes["Background"]
     background.inputs["Strength"].default_value = 0.0
+    sc.cycles.samples = max(4, int(samples * shade))
     bpy.ops.render.render(write_still=True)
     a_sun = np.asarray(Image.open(path).convert("RGBA"), dtype=np.float32)[..., 3] / 255.0
 
     bpy.data.objects["sun"].data.energy = 0.0
     background.inputs["Color"].default_value = (1, 1, 1, 1)
     background.inputs["Strength"].default_value = 1.0
-    sc.cycles.samples = samples * 2
+    sc.cycles.samples = max(4, int(samples * 2 * shade))
     bpy.ops.render.render(write_still=True)
     a_ao = np.asarray(Image.open(path).convert("RGBA"), dtype=np.float32)[..., 3] / 255.0
     a_ao = np.clip((a_ao - ao_floor) / (1 - ao_floor), 0, 1)     # drop the faint wide halo, firm up the contact

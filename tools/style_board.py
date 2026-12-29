@@ -50,7 +50,8 @@ NO_TOO=[  # passed at Gate 12; replace (owner, 2026-12-03)
     ('stall awning',NB+'prop_stall3x1_0.png'),('stall awning',NB+'prop_stall1x3_1.png')]
 def path(fn): return fn if '/' in fn else T+fn+'.png'
 # Off the Yes row (owner, 2026-12-28): a piece stands on it for what it looks like, never because it was passed. The town's wall
-# is up to 42% black and the art lead gave it 5 and 4 of 10 unnamed. T206 makes it again; it may come back when that is done.
+# is up to 42% black and the art lead gave it 5 and 4 of 10 unnamed. T206 made it again: the Joiner 8, the
+# art lead 6, so it stays off until both give it 7.
 OFF={'rampart'}
 YES=[y for y in YES if y[0] not in OFF]
 

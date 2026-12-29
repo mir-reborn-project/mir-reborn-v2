@@ -23,15 +23,10 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge the wall's plan (the pull request "The town's wall, and passes that run out"; no game files of its own), after T187's, which
-  its session merges on green at your word (2026-12-28). The wall comes next (owner, 2026-12-28); the salt chapel (T205) and T188 take their turns after
-  it: all three rewrite the same files, so never two at once.
+- **Before starting:** check that this session's pull request ("T206: the town's wall, made again") has a green CI check, then merge it (never merge a
+  red one). The salt chapel (T205) comes next, then T188 (your order, 2026-12-28): both rewrite files the wall did, so never two at once.
 - **Model:** top model
 - **Paste this as the first message:**
-
-  > Read PLAN.md and do the next task: T206 The town's wall, made again (the wall round Saltmere made again: timber you can see in the shade, a real earth ditch, an uneven bank, nothing that repeats). One task, then open a pull request and stop.
-
-- **When T206 is merged**, model top model:
 
   > Read PLAN.md and do the side card T205 The salt chapel on the tide line (a half-drowned old chapel on the beach by Saltmere, one wall open to the sea, where a salt priest keeps watch over the dead). One task, then open a pull request and stop.
 
@@ -40,11 +35,9 @@ and the mechanical steps became a script):
   > Read PLAN.md and do the next task: T188 Ground edges and shadows (grounds that grow into each other instead of cut paper, and shadows that lie on the land as it is). One task, then open a pull request and stop.
 
 - **Side card that may start now** ("Side by side", `plan/sessions.md`), in a session of its own:
-  - T202, model top model:
+  - T203, model top model:
 
-    > Read PLAN.md and do the side card T202 The party knows its trade (the Sellsword draws the foes, the Ashcaller burns from afar, the Saltbinder mends you, and the bosses threaten all four). One task, then open a pull request and stop.
-
-- **Not now:** T198 (the weapons) is under way on its own branch and waits for your word on its renders.
+    > Read PLAN.md and do the side card T203 Dungeons made for four (both dungeons and their bosses made hard enough for a party of four, and the quests send you to Marta first). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -282,7 +275,7 @@ Shared rules: [`group_feel.md`](plan/cards/group_feel.md)
 - [x] **T196** The whole phone, and the hero in sight
 - [x] **T197** True wind-ups for the rest
 - [x] **T199** The recoil's last faults
-- [ ] **T198** New weapons, and the swords the right way round
+- [x] **T198** New weapons, and the swords the right way round
 
 ### The party (owner, 2026-12-27; side cards, in turn)
 
@@ -290,7 +283,7 @@ Shared rules: [`group_party.md`](plan/cards/group_party.md)
 
 - [x] **T201** A party from the Tarred Gull
 - [x] **T204** Death, and the run back
-- [ ] **T202** The party knows its trade
+- [x] **T202** The party knows its trade
 - [ ] **T203** Dungeons made for four
 
 ### The salt chapel (owner, 2026-12-27; a side card on its own: it waits for nothing)
@@ -307,7 +300,7 @@ Shared rules: [`group_party.md`](plan/cards/group_party.md)
 Shared rules: [`group_seams.md`](plan/cards/group_seams.md)
 
 - [x] **T187** Trees off their discs, litter and mounds
-- [ ] **T206** The town's wall, made again
+- [x] **T206** The town's wall, made again
 - [ ] **T188** Ground edges and shadows
 - [ ] **T189** The town's seams
 - [ ] **T190** The empty ground

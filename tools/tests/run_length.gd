@@ -6,7 +6,8 @@
 # Saves and results go to $LEN_DIR (default user://run_length); `-- report` prints the table from them. To rerun
 # parts side by side, give each its own XDG_DATA_HOME and a shared LEN_DIR that already holds the saves.
 # A place where the hero dies three times is finished on god mode (the game's own kill times and XP, "worked out"),
-# and so is a walk that sticks (carried at STEP_TIME a tile). Hesketh's bounties and the stones are not played.
+# and so is a walk that sticks (carried at STEP_TIME a tile). T203: before each dungeon he has Marta's word (the walk to the Gull is not timed, her window
+# is), so he goes down as one of four. Hesketh's bounties and the stones are not played.
 extends SceneTree
 
 # A person reads what the bot does not: added per panel opened (each quest handed in or taken counts), in seconds.
@@ -14,6 +15,7 @@ const READ_SHOP := 15.0
 const READ_TRAINER := 20.0
 const READ_QUEST := 20.0
 const READ_TALENT := 15.0
+const READ_MARTA := 25.0      # and the way to her bar and back
 const PERSON := 1.5            # a person is not a bot: the total is also given at this multiple
 
 const PARTS := ["province", "warrens", "hollow"]
@@ -118,6 +120,11 @@ func _dungeon(chain: String, mouth: String, marker: String, title: String) -> vo
 		if g.map_id == "saltmere":
 			await _town_if_due()
 			_open("Walk to the %s" % title, row.get("name", "") != "Walk to the %s" % title)
+			if g.party.sent_to() != mouth:
+				g.party.meet()
+				g.inv.party["to"] = mouth
+				g.inv.party["done"] = false
+				row["read"] += READ_MARTA
 			await _walk_into(g.markers[marker], mouth)
 			continue
 		if not g.map_id.begins_with(mouth):

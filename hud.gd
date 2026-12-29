@@ -383,7 +383,7 @@ func refresh() -> void:
 			var mt: Dictionary = g.MonsterTypes.TYPES[m["type"]]
 			boss_box.visible = true
 			boss_name.text = mt["name"] + ("  (enraged)" if m["enraged"] else "")
-			boss_fill.size.x = (BOSS_W - 28.0) * clampf(float(m["hp"]) / float(mt["hp"]), 0.0, 1.0)
+			boss_fill.size.x = (BOSS_W - 28.0) * clampf(float(m["hp"]) / float(m["maxhp"]), 0.0, 1.0)
 
 
 # ---------------------------------------------------------------- helpers

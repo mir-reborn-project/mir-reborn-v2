@@ -10,6 +10,7 @@
 #   arms                 T131: which of ARMS this kind carries; each spawn takes one by its tile
 #   level                monster level, scales XP (XP_LEVEL)
 #   xp                   experience for a kill (default: hp / 2)
+#   slam, embers         a boss's marked tiles: what each takes from whoever still stands there (monsters.gd resolve_cast)
 #   boss                 uses the boss logic in main.gd (phases + telegraphed attacks)
 #   blob                 px, the dark under it, for a body broader than the common 26 (main.gd foot_shade)
 #   skid                 px its body slides back in each of its Hit frames (tools/flinch.py), for that dark to follow
@@ -72,6 +73,21 @@ const BITES := {
 	"drowned": {"gather": 9, "land": 12, "home": 0.5, "reach": 72, "keyed": true},
 }
 
+# T203: a dungeon is made for four (plan/cards/group_party.md): on these maps a foe has so many times its kind's health and strikes so much harder. The
+# kinds stay as they are in the province (the Ashen Fox, the Gloomfox and Barrow Bones live in both), and pay the experience they always did. The bosses'
+# own numbers are in their rows. Weighed with tools/boss_table.py; the tables are in plan/cards/T203.md.
+const FOR_FOUR := {
+	"warrens": {"hp": 3.0, "dmg": 2.6},      # one alone in blue still gets through this one, with care
+	"warrens_2": {"hp": 3.0, "dmg": 4.5},
+	"warrens_3": {"hp": 3.0, "dmg": 4.5},
+	"warrens_den": {"hp": 3.0, "dmg": 5.0},
+	"hollow": {"hp": 4.0, "dmg": 5.0},
+	"hollow_2": {"hp": 4.0, "dmg": 3.4},
+	"hollow_3": {"hp": 3.0, "dmg": 3.2},
+	"hollow_4": {"hp": 3.0, "dmg": 2.8},
+	"hollow_chamber": {"hp": 3.0, "dmg": 2.5},
+}
+
 const TYPES := {
 	"fox": {
 		"level": 1, "name": "Fox", "hp": 30, "dmg": [2, 5], "move": 0.55, "attack": 1.3,
@@ -102,7 +118,7 @@ const TYPES := {
 		"resist": {"scorch": 0.5, "chill_time": 1.5},
 	},
 	"ember": {
-		"level": 6, "name": "Old Ember, the Den Mother", "hp": 300, "dmg": [2, 5], "move": 0.7, "attack": 1.6,
+		"level": 6, "name": "Old Ember, the Den Mother", "hp": 5200, "dmg": [39, 52], "slam": 55, "embers": 44, "move": 0.7, "attack": 1.6, "xp": 150,
 		"aggro": 6, "respawn": -1.0, "scale": 1.8, "tint": Color(1.0, 0.5, 0.35), "boss": true,
 		"resist": {"scorch": 0.5, "chill_time": 1.5, "chill": 0.5, "freeze": 0.0},
 	},
@@ -149,7 +165,7 @@ const TYPES := {
 		"resist": {"poison": 0.5},
 	},
 	"hollow_mother": {
-		"level": 12, "name": "Vael, the Hollow Mother", "hp": 450, "dmg": [3, 8], "move": 0.7, "attack": 1.6, "xp": 400,
+		"level": 12, "name": "Vael, the Hollow Mother", "hp": 7300, "dmg": [53, 67], "slam": 65, "embers": 52, "move": 0.7, "attack": 1.6, "xp": 400,
 		"aggro": 6, "respawn": -1.0, "scale": 1.8, "tint": Color(0.35, 0.85, 0.8), "boss": true,
 		"resist": {"chill": 0.5, "freeze": 0.0},
 	},

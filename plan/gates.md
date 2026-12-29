@@ -109,51 +109,53 @@ be as much like Mir as possible"); no new zones.
 
 ## Length
 
-T186, 2026-12-23: `tools/tests/run_length.gd`, a new Sellsword, no Dev menu, the game's own gold, drops, potions and lessons.
-**About 32 minutes on the game's clock, 48 at x1.5** (four runs: 30 to 34 minutes; 0 or 1 death each; nothing had to be worked
-out). Level 14 at the end. Read it as a floor, not a player's time: the bot knows the way to every stair, fights only what
-comes at it (and the quest's kills), opens no chest, sees no landmark room, plays no bounty and sets no stone, and x1.5 does
-not cover finding the way across floors of 150×150.
+T203, 2026-12-28 (it was T186, 2026-12-23): `tools/tests/run_length.gd`, a new Sellsword, no Dev menu, the game's own gold, drops, potions and lessons, with Marta's three in both dungeons since T203.
+**About 84 minutes on the game's clock, 2 hours 5 at x1.5** (one run, 6 deaths; it was 32 and 48 for one alone before the dungeons were made for four). Level 15 at the end; both bosses fall. Read it as a floor, not a
+player's time: the bot knows the way to every stair, fights only what comes at it (and the quest's kills), opens no chest, sees no landmark room, plays no bounty and sets no stone, and x1.5 does not cover finding the
+way across floors of 150×150.
 
-- **Drags:** trips home for lessons. A floor's monsters and the walk come back, so each lesson due mid-dungeon (levels 8, 10
-  and 12, all met in the Hollow Deep or just before it) costs the walk from town again: in the run below, about 7 of the
-  Hollow's 18 minutes (town panels and "again" rows). Walking is over a third of the whole (11:44 of 32:00).
-- **Too strong:** the bosses. Old Ember falls in 11 to 16 s of fighting, Vael in 6 to 10 s.
-- **Too weak:** nowhere badly. The few deaths are in the Cinder Galleries (level 8) and the Ossuary (level 10).
+- **Drags:** the way back. The bot dies in the Cinder Galleries' last crowd three times, for it comes to it hurt and with two to five potions, and each death or lesson costs the walk through every floor again: the
+  "again" rows are 40 of the 84 minutes, walking 36 in all. One who rests before a stair's crowd and carries ten potions gets through it three times in four (`plan/cards/T203.md`).
+- **Bosses:** a minute of blows for him at each; with him dead the three may fight on for minutes (the 5:38 of waiting), unless he takes the button to wake.
+- **Worked out:** the third death in the Cinder Galleries, so its last time through is on god mode.
+- **Level and gold:** the levels come at the places they did (5, 7 and 8 down the Warrens, 12 to 14 down the Hollow), a level or so further on by the walking. 1,447 gold at the end (547 before): potions, lessons and the wipes' rites are paid and more is left.
 
-One run's table (times are minutes:seconds; "again" is a floor or a walk taken a second time after a trip home):
+The run's table (times are minutes:seconds; "again" is a floor or a walk taken a second time after a trip home):
 
 | Stage | Time | walk | fight | wait | read | Level | Foes' level | Deaths | Gold |
 |---|---|---|---|---|---|---|---|---|---|
-| Hale and the foxes | 1:15 | 0:11 | 0:08 | 0:01 | 0:55 | 1→2 | 1 | 0 | 30 |
-| **province** | **1:15** |  |  |  |  |  |  |  |  |
-| Walk to the Warrens | 0:53 | 0:25 | 0:25 | 0:02 | 0:00 | 2→4 | 2-3 | 0 | 74 |
-| Warrens: The Upper Runs | 1:21 | 0:30 | 0:47 | 0:03 | 0:00 | 4→6 | 3 | 0 | 102 |
-| Warrens: The Deep Runs | 2:27 | 0:29 | 1:30 | 0:26 | 0:00 | 6→7 | 3-4 | 0 | 250 |
-| Warrens: The Cinder Galleries | 1:47 | 0:28 | 1:01 | 0:17 | 0:00 | 7→8 | 4-5 | 1 | 11 |
-| Town: sell, buy, learn (trips: 1) | 0:51 | 0:01 | 0:00 | 0:00 | 0:50 | 8→8 | - | 0 | 11 |
-| Walk to the Warrens (again) | 0:42 | 0:24 | 0:16 | 0:02 | 0:00 | 8→8 | 2-3 | 0 | 46 |
-| Warrens: The Upper Runs (again) | 0:36 | 0:33 | 0:00 | 0:03 | 0:00 | 8→8 | - | 0 | 46 |
-| Warrens: The Deep Runs (again) | 0:36 | 0:33 | 0:00 | 0:03 | 0:00 | 8→8 | - | 0 | 46 |
-| Warrens: The Cinder Galleries (again) | 0:58 | 0:29 | 0:13 | 0:15 | 0:00 | 8→8 | 4-5 | 0 | 66 |
-| Warrens: Old Ember's Den | 0:14 | 0:02 | 0:11 | 0:00 | 0:00 | 8→8 | 3-6 | 0 | 159 |
-| Home from the Warrens | 2:12 | 0:26 | 0:12 | 0:02 | 1:30 | 8→9 | 3 | 0 | 181 |
-| **warrens** | **12:43** |  |  |  |  |  |  |  |  |
-| Tolvar, in town | 0:21 | 0:01 | 0:00 | 0:00 | 0:20 | 9→9 | - | 0 | 13 |
-| Town: sell, buy, learn (trips: 3) | 2:20 | 0:04 | 0:00 | 0:00 | 2:15 | 9→12 | - | 0 | 13 |
-| Walk to the Hollow | 1:14 | 0:33 | 0:37 | 0:03 | 0:00 | 9→10 | 1-10 | 0 | 185 |
-| Hollow: The Barrow Passage | 1:14 | 0:42 | 0:26 | 0:06 | 0:00 | 10→10 | 7-9 | 0 | 35 |
-| Walk to the Hollow (again) | 2:18 | 1:07 | 1:04 | 0:07 | 0:00 | 10→12 | 1-10 | 0 | 159 |
-| Hollow: The Barrow Passage (again) | 1:43 | 1:33 | 0:00 | 0:09 | 0:00 | 11→12 | - | 0 | 159 |
-| Hollow: The Ossuary | 1:27 | 0:41 | 0:39 | 0:06 | 0:00 | 11→12 | 10 | 0 | 13 |
-| Hollow: The Ossuary (again) | 0:48 | 0:44 | 0:00 | 0:04 | 0:00 | 12→12 | - | 0 | 159 |
-| Hollow: The Drowned Crypts | 1:15 | 0:33 | 0:38 | 0:03 | 0:00 | 12→13 | 11-12 | 0 | 327 |
-| Hollow: The Sunken Nave | 2:01 | 0:26 | 1:02 | 0:31 | 0:00 | 13→14 | 11-12 | 0 | 509 |
-| Hollow: Vael's Chamber | 0:10 | 0:01 | 0:08 | 0:00 | 0:00 | 14→14 | 10-12 | 0 | 647 |
-| Home from the Hollow | 3:04 | 0:37 | 0:33 | 0:03 | 1:50 | 14→14 | 1-10 | 0 | 547 |
-| **hollow** | **18:01** |  |  |  |  |  |  |  |  |
+| Hale and the foxes | 1:26 | 0:21 | 0:09 | 0:01 | 0:55 | 1→2 | 1 | 0 | 34 |
+| **province** | **1:26** |  |  |  |  |  |  |  |  |
+| Walk to the Warrens | 1:27 | 0:49 | 0:10 | 0:02 | 0:25 | 2→2 | 2-3 | 0 | 34 |
+| Warrens: The Upper Runs | 2:16 | 0:54 | 1:12 | 0:08 | 0:00 | 2→5 | 3 | 0 | 56 |
+| Warrens: The Deep Runs | 3:01 | 0:55 | 1:46 | 0:19 | 0:00 | 5→7 | 3-4 | 0 | 241 |
+| Warrens: The Cinder Galleries | 2:08 | 0:45 | 0:59 | 0:22 | 0:00 | 7→8 | 4-5 | 1 | 22 |
+| Town: sell, buy, learn (trips: 4) | 3:21 | 0:29 | 0:00 | 0:01 | 2:50 | 8→9 | - | 0 | 34 |
+| Walk to the Warrens (again) | 5:03 | 4:02 | 0:47 | 0:13 | 0:00 | 8→9 | 1-3 | 0 | 43 |
+| Warrens: The Upper Runs (again) | 5:54 | 4:49 | 0:46 | 0:18 | 0:00 | 8→9 | 3 | 0 | 45 |
+| Warrens: The Deep Runs (again) | 6:27 | 3:43 | 2:06 | 0:38 | 0:00 | 8→9 | 3-4 | 0 | 68 |
+| Warrens: The Cinder Galleries (again) (worked out) | 4:30 | 2:28 | 1:23 | 0:39 | 0:00 | 8→9 | 4-5 | 2 | 84 |
+| Warrens: Old Ember's Den | 2:37 | 0:01 | 0:57 | 1:38 | 0:00 | 9→9 | 6 | 1 | 152 |
+| Home from the Warrens | 1:11 | 0:15 | 0:00 | 0:00 | 0:55 | 9→9 | - | 0 | 178 |
+| **warrens** | **38:00** |  |  |  |  |  |  |  |  |
+| Tolvar, in town | 0:22 | 0:02 | 0:00 | 0:00 | 0:20 | 9→9 | - | 0 | 178 |
+| Walk to the Hollow | 3:50 | 1:59 | 1:16 | 0:09 | 0:25 | 9→12 | 1-10 | 0 | 221 |
+| Town: sell, buy, learn (trips: 4) | 2:58 | 0:17 | 0:00 | 0:00 | 2:40 | 11→14 | - | 0 | 349 |
+| Hollow: The Barrow Passage | 2:09 | 1:10 | 0:47 | 0:11 | 0:00 | 12→12 | 7-9 | 0 | 285 |
+| Hollow: The Ossuary | 3:06 | 1:11 | 1:22 | 0:32 | 0:00 | 12→12 | 10 | 0 | 33 |
+| Walk to the Hollow (again) | 4:40 | 2:58 | 1:29 | 0:12 | 0:00 | 12→14 | 1-10 | 0 | 656 |
+| Hollow: The Barrow Passage (again) | 3:15 | 2:29 | 0:37 | 0:09 | 0:00 | 13→14 | 7-9 | 0 | 754 |
+| Hollow: The Ossuary (again) | 4:06 | 2:29 | 1:27 | 0:09 | 0:00 | 13→14 | 10 | 0 | 999 |
+| Hollow: The Drowned Crypts | 2:04 | 0:57 | 1:03 | 0:03 | 0:00 | 13→13 | 11-12 | 0 | 773 |
+| Hollow: The Sunken Nave | 2:56 | 0:48 | 2:05 | 0:02 | 0:00 | 13→14 | 11-12 | 0 | 1029 |
+| Hollow: Vael's Chamber | 6:18 | 0:00 | 0:39 | 5:38 | 0:00 | 14→14 | 10-12 | 1 | 349 |
+| Hollow: The Drowned Crypts (again) | 1:47 | 0:59 | 0:43 | 0:03 | 0:00 | 14→14 | 11-12 | 0 | 1131 |
+| Hollow: The Sunken Nave (again) | 2:04 | 0:48 | 1:13 | 0:02 | 0:00 | 14→15 | 11-12 | 0 | 1357 |
+| Hollow: Vael's Chamber (again) | 2:38 | 0:00 | 1:03 | 1:33 | 0:00 | 15→15 | 10-12 | 1 | 1537 |
+| Home from the Hollow | 1:45 | 0:15 | 0:00 | 0:00 | 1:30 | 15→15 | - | 0 | 1447 |
+| **hollow** | **44:05** |  |  |  |  |  |  |  |  |
 
-Total x1.0 32:00, x1.5 48:00 (walk 11:44, fight 9:58, wait 2:37, read 7:40, deaths 1)
+Total x1.0 83:33, x1.5 125:19 (walk 36:06, fight 24:09, wait 13:17, read 10:00, deaths 6)
 
 ## The slice (approved by the owner at Gate 8)
 

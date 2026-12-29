@@ -32,6 +32,7 @@ var salts := {"salt_home": 0, "salt_day": 0, "salt_drift": 0}   # T69: counts on
 var saved_map := ""                 # T69: where the save was made (set by `where`, read by main.resume_position)
 var saved_tile := Vector2i.ZERO
 var where: Callable                 # returns [map id, tile]; main sets it
+var told: Array = []      # T203: the dungeons whose first stair has told him not to come alone (party.gd arrive)
 var boss_kills := {}     # T70: map id -> floor_clock() of its boss's death (a chamber's "boss_respawn" runs from it)
 var party := {"to": "", "done": false, "levels": {}}   # T201: Marta's word: the dungeon they wait in, whether its boss is dead, how far each is from his level (party.gd)
 var palette := 0         # T94 dev-menu test: 0 off, 1 one 256-colour palette, 2 with dither (saved)
@@ -347,7 +348,7 @@ func save() -> void:
 		var w: Array = where.call()
 		saved_map = str(w[0])
 		saved_tile = w[1]
-	SaveFile.write(SAVE_PATH, {"map": saved_map, "tile": [saved_tile.x, saved_tile.y], "salts": salts, "hero_class": hero_class, "hero_gender": hero_gender, "level": level, "xp": xp, "gold": gold, "potions": potions, "tonics": tonics, "palette": palette, "light_picture": light_picture, "picture_by_hand": picture_by_hand, "boss_kills": boss_kills, "party": party, "bag": bag, "counts": counts, "equipped": equipped})
+	SaveFile.write(SAVE_PATH, {"map": saved_map, "tile": [saved_tile.x, saved_tile.y], "salts": salts, "hero_class": hero_class, "hero_gender": hero_gender, "level": level, "xp": xp, "gold": gold, "potions": potions, "tonics": tonics, "palette": palette, "light_picture": light_picture, "picture_by_hand": picture_by_hand, "boss_kills": boss_kills, "told": told, "party": party, "bag": bag, "counts": counts, "equipped": equipped})
 
 
 func load_save() -> void:
@@ -357,6 +358,8 @@ func load_save() -> void:
 	hero_class = str(data.get("hero_class", ""))
 	var bk = data.get("boss_kills", {})
 	boss_kills = bk if bk is Dictionary else {}
+	var tl = data.get("told", [])
+	told = tl if tl is Array else []
 	var pt = data.get("party", {})     # an old save has none
 	var to: String = str(pt.get("to", "")) if pt is Dictionary else ""
 	var goes := Party.DUNGEONS.has(to)

@@ -64,7 +64,7 @@ Read at gates ("decided at a gate, not before"). Moved word for word from PLAN.m
   first class gear in the starting area"; later tiers should differ in
   shape (other outfit packs, or paid art), not only in dye.
 - **The two bosses' own looks** (Claude's suggestion, the owner's pictures of 2026-12-29; not a card, no yes given yet). Both bosses are the ordinary fox's sheet, tinted and at 1.8 (`data/monster_types.gd`, `ember` and `hollow_mother`).
-  The pictures are reference only, never committed; both were shrunk to the game's size on their own floors:
+  The pictures are `vael-front-1.jpg`, `vael-side-1.jpg` and `old-ember-side-1.jpg` (`plan/pictures.md` says where); both bosses were shrunk to the game's size on their own floors:
   - *Vael as `STORY.md`'s barrow queen: reads at once*, by the antlers, the pale face and the gold. A gaunt woman, grey-white skin `#827a77`; a gold band with two branching antlers `#746d66`, as wide together as her shoulders,
     standing clear of the hair; long wet pale ropes of hair `#8d8375` to the waist; a flat gold collar to the shoulders' ends `#77674b` (light `#a28f6b`); a belt of small bones hung on a cord; a rotted sea-green gown `#1b1f1b` `#2e332d` `#40453d`,
     sleeves torn open to the knee. To change: the hem pools on the floor (cut it where it touches, feet hidden: she could then glide, with no steps to draw) and the sleeves touch the skirt (they would fuse in a model made from the picture).

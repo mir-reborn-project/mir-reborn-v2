@@ -22,7 +22,7 @@ class After extends Node:
 
 
 func _initialize() -> void:
-	shots = (OS.get_environment("SHOTS") if OS.get_environment("SHOTS") != "" else "small,large,sizes,red,bones,pups").split(",")
+	shots = (OS.get_environment("SHOTS") if OS.get_environment("SHOTS") != "" else "small,large,sizes,rage,bones,pups").split(",")
 	g = load("res://main.tscn").instantiate()
 	root.add_child(g)
 	var a := After.new()
@@ -39,7 +39,7 @@ func dress() -> void:
 
 
 # A foe of the game held still; with `size`, its own picture gone and hers in its place (its shadow stays).
-func put(kind: String, at: Vector2i, face: String, size := "", red := 0.0) -> void:
+func put(kind: String, at: Vector2i, face: String, size := "", neg := 0.0) -> void:
 	var m: Dictionary = g.spawn_monster(kind, at, false, false, false, 0.0)
 	m["stun_t"] = 999.0
 	m["face"] = face
@@ -49,7 +49,10 @@ func put(kind: String, at: Vector2i, face: String, size := "", red := 0.0) -> vo
 	s.texture = ImageTexture.create_from_image(Image.load_from_file(OS.get_environment("VAEL_DIR").path_join("%s/vael_%s.png" % [size, face])))
 	s.centered = false
 	s.offset = -FRAME
-	s.modulate = Color.WHITE.lerp(g.MonsterTypes.ENRAGED["col"], red)
+	if neg > 0.0:
+		s.material = ShaderMaterial.new()
+		s.material.shader = load("res://negative.gdshader")
+		s.material.set_shader_parameter("much", neg)
 	(m["spr"] as Node).get_parent().add_child(s)
 	mine.append([s, m["spr"]])
 
@@ -87,11 +90,12 @@ func _process(delta: float) -> bool:
 		put("hollow_mother", spot + Vector2i(-2, 2), "135", "small")
 		put("hollow_mother", spot + Vector2i(2, -2), "135", "large")
 		put("hollow_mother", spot + Vector2i(-2, -2), "135")
-	elif what == "red":      # enraged: as the game reddens a boss today (ENRAGED), and half of it
-		put("hollow_mother", spot + Vector2i(-1, 1), "135", "small", float(g.MonsterTypes.ENRAGED["much"]))
-		put("hollow_mother", spot + Vector2i(1, -1), "180", "small", 0.28)
+	elif what == "rage":      # as she is, and enraged: her colours turned over (negative.gdshader)
+		put("hollow_mother", spot + Vector2i(-2, 2), "135", "large")
+		put("hollow_mother", spot + Vector2i(0, -1), "180", "large", 1.0)
+		put("hollow_mother", spot + Vector2i(3, -3), "000", "large", 1.0)
 	else:
-		put("hollow_mother", spot + Vector2i(-2, 0), "135", "small", 0.28)
+		put("hollow_mother", spot + Vector2i(-2, 0), "135", "large", 1.0)
 		var kind := "barrow" if what == "bones" else "pup"
 		for at: Array in [[Vector2i(-1, 2), "045"], [Vector2i(0, -2), "225"], [Vector2i(2, 0), "315"]]:
 			put(kind, spot + at[0], at[1])

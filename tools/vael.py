@@ -483,7 +483,7 @@ def belt(f, bone, gold, tree):
 
 
 def hair(f, tree):
-    """Long wet ropes: a mass down her back to the thighs, thin ones before the shoulders to the belt, over the collar."""
+    """Long and lank: limp wet strings down her back to the thighs, thin ropes before the shoulders to the belt, over the collar."""
     f.bvh = tree
     m = hair_mat()
     ey = float((f.eye_l[1] + f.eye_r[1]) / 2)
@@ -497,10 +497,18 @@ def hair(f, tree):
         return np.stack([-np.sign(q[:, 0]) * 0.55 * gather, 1.15 * f_ - 0.14 * (q[:, 2] < 1.42), 0 * f_], 1)
     B, NB = P[~lock], N[~lock]
     dirs = NB * 0.45 + np.stack([B[:, 0] * 2.0, np.full(len(B), 1.2), np.full(len(B), 0.10)], 1)
-    f.strands(B, dirs, 1.08, m, grav=0.50, spread=0.07, steps=36, wave=0.09, vary=0.34, hug=0.012, comb=fall, kids=30, r=0.00125, tuft=0.0080, close=0.72, seed=5)
-    under = np.where(B[:, 2] - f.eye_l[2] < 0.035)[0]                                               # from below the crown, or they bury it
-    pick = np.random.default_rng(12).permutation(under)[:54]                                       # over the mass, thick ropes of all lengths
-    f.strands(B[pick], dirs[pick] + NB[pick] * 0.25, 1.16, m, grav=0.48, spread=0.10, steps=36, wave=0.17, vary=0.55, hug=0.026, comb=fall, kids=190, r=0.00125, tuft=0.0130, close=0.66, seed=15)
+    # Lank (the owner on the panel: "lanker hair"): a thin wet cap to the shoulders, then limp, nearly straight strings, each
+    # closed on its own tip, with the gown between them.
+    f.strands(B, dirs, 0.46, m, grav=0.62, spread=0.045, steps=24, wave=0.02, vary=0.45, hug=0.008, comb=fall, kids=26, r=0.00115, tuft=0.0062, close=0.86, seed=5)
+    rnd = np.random.default_rng(12)
+    pick = rnd.permutation(np.where(B[:, 2] - f.eye_l[2] < 0.075)[0])[:44]
+    pick = pick[np.argsort(B[pick, 0])]
+    lane = np.linspace(-0.165, 0.165, len(pick)) + rnd.normal(0, 0.011, len(pick))      # where each string hangs across her back
+    def hang(q, t):
+        g = fall(q, t)
+        g[:, 0] = np.clip((lane - q[:, 0]) * 5.0, -0.5, 0.5) * np.clip((1.62 - q[:, 2]) / 0.12, 0, 1)
+        return g
+    f.strands(B[pick], dirs[pick], 1.24, m, grav=0.66, spread=0.05, steps=36, wave=0.03, vary=0.50, hug=0.014, comb=hang, kids=80, r=0.00115, tuft=0.0078, close=0.86, seed=15)
     A, NA, sa = P[lock], N[lock], s[lock]
     def fore(q, t):                     # before the shoulder and down over the collar, clear of the face
         cheek = np.clip((0.082 - np.abs(q[:, 0])) / 0.03, 0, 1) * (q[:, 2] > 1.50)

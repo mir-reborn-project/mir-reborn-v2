@@ -23,12 +23,12 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** check that this session's pull request ("T189: the town's seams", #362) has a green CI check, then merge it (never merge a red one; run 802 was green, and only records came after it). If only
-  `party_fight` is red, it is that test's chance (it plays each fight once): re-run the failed job, then merge on green.
+- **Before starting:** T190's land is already in (#364, merged; its CI run 804 was green). Merge this session's second pull request ("T190: the records", #367) too: it holds only
+  the ticked card, the Log row and the budget, so it has no CI check. Without it the next session is told to do T190 again.
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T190 The empty ground (something to walk towards on the south-east heath and in the bare meadows, from pieces the game has). One task, then open a pull request and stop.
+  > Read PLAN.md and do the next task: T191 The dungeons' seams (the floors' known seams closed, the boss chambers lit like the floors, and a way out you can see). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -295,7 +295,7 @@ Shared rules: [`group_seams.md`](plan/cards/group_seams.md)
 - [x] **T206** The town's wall, made again
 - [x] **T188** Ground edges and shadows
 - [x] **T189** The town's seams
-- [ ] **T190** The empty ground
+- [x] **T190** The empty ground
 - [ ] **T191** The dungeons' seams
 - [ ] **GATE 19** the owner plays v0.1 from a new save after the seams pass
 

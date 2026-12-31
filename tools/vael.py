@@ -31,7 +31,7 @@ FRAME, FEET = 512, 400          # px of a frame at the larger size (her clips' o
 
 # She stands straight, the arms a little out from the gown, the forearms and the long hands held a little forward (the side view).
 QUEEN = {"aim": {"pelvis": (0, 0.0, 1), "spine_01": (0, 0.02, 1), "spine_02": (0, 0.03, 1), "spine_03": (0, 0.02, 1),
-                 "neck_01": (0, -0.10, 1), "head": (0, 0.20, 1),
+                 "neck_01": (0, -0.04, 1), "head": (0, 0.36, 1),
                  "thigh_l": (0.05, -0.02, -1), "calf_l": (0.0, 0.05, -1), "thigh_r": (-0.05, -0.02, -1), "calf_r": (0.0, 0.05, -1),
                  "foot_l": (0.1, -0.85, -0.42), "foot_r": (-0.1, -0.85, -0.42),
                  "upperarm_l": (0.40, 0.08, -1), "lowerarm_l": (0.26, -0.46, -1), "hand_l": (0.10, -0.30, -1),
@@ -40,12 +40,12 @@ QUEEN = {"aim": {"pelvis": (0, 0.0, 1), "spine_01": (0, 0.02, 1), "spine_02": (0
 
 # Paler than the owner's pictures (gown #1b1f1b to #40453d, hair #8d8375, gold #77674b): her chamber's light brings them down to those.
 SKIN = (0.78, 0.74, 0.69)
-HAIR = (0.80, 0.765, 0.695)
-GOLD = (0.80, 0.675, 0.435)
+HAIR = (0.90, 0.865, 0.79)
+GOLD = (0.76, 0.655, 0.445)
 SEA = (0.335, 0.385, 0.340)
 MOSS = (0.500, 0.490, 0.380)
 RUST = (0.430, 0.345, 0.265)
-ANTLER = (0.80, 0.72, 0.58)
+ANTLER = (0.90, 0.83, 0.70)
 BONE = (0.76, 0.69, 0.55)
 
 
@@ -60,7 +60,7 @@ def gown_mat():
     run = k.n("TexNoise", {"Vector": tall, "Scale": 9.0, "Detail": 6.0, "Roughness": 0.65})
     broad = k.n("TexNoise", {"Vector": tall, "Scale": 3.2, "Detail": 4.0, "Roughness": 0.6})
     nap = k.noise(75.0, 7, 0.8)
-    col = k.mix(k.math("MULTIPLY", k.step(run, 0.42, 0.66), 0.75), K.lin(SEA), K.lin(tuple(c * 0.66 for c in SEA)))
+    col = k.mix(k.math("MULTIPLY", k.step(run, 0.40, 0.60), 0.9), K.lin(SEA), K.lin(tuple(c * 0.66 for c in SEA)))
     col = k.mix(k.math("MULTIPLY", k.step(nap, 0.42, 0.66), 0.55), col, K.lin(MOSS))
     col = k.mix(k.math("MULTIPLY", k.step(broad, 0.48, 0.63), 0.80), col, K.lin(RUST))
     fold = k.n("NewGeometry", out=7)
@@ -86,7 +86,8 @@ def gold_mat(pat="scroll", size=0.10):
     fine, soot = k.noise(55.0, 7, 0.7), k.noise(13.0, 6, 0.7)
     col = k.mix(k.math("MULTIPLY", fine, 0.55), K.lin(GOLD), K.lin(tuple(c * 0.6 for c in GOLD)))
     col = k.mix(k.math("MULTIPLY", k.step(p, 0.5, 0.08), 0.72), col, K.lin((0.33, 0.245, 0.13)))
-    col = k.mix(k.math("MULTIPLY", k.step(soot, 0.5, 0.72), 0.55), col, K.lin((0.36, 0.28, 0.16)))
+    col = k.mix(k.math("MULTIPLY", k.step(soot, 0.44, 0.66), 0.78), col, K.lin((0.34, 0.285, 0.185)))
+    col = k.mix(k.math("MULTIPLY", k.step(k.noise(21.0, 5, 0.7), 0.58, 0.72), 0.5), col, K.lin((0.33, 0.37, 0.29)))      # green in its hollows
     lie = k.n("VectorMath", {0: k.n("NewGeometry", out=1), 1: k.n("Bevel", {"Radius": 0.006}, samples=2)}, out=1, operation="DOT_PRODUCT")
     col = k.mix(k.math("MULTIPLY", k.step(lie, 0.995, 0.93), 0.8), col, K.lin((1.0, 0.90, 0.64)))
     ao = k.n("AmbientOcclusion", {"Distance": 0.03}, out=1, samples=3)
@@ -123,7 +124,8 @@ def rag(x, seed, big=1.0):
     a = max(0.0, pnoise(Vector((x * 2.3, seed * 7.1, 0.3))) * 1.6 + 0.10)
     b = abs(pnoise(Vector((x * 8.0, seed * 3.7, 1.9))))
     c = max(0.0, 1 - 7 * abs(pnoise(Vector((x * 5.5, seed * 5.3, 4.1)))))         # a rent: narrow and deep
-    return big * a * 0.6 + b * 0.75 + big * c * 0.9
+    bad = min(1.0, max(0.12, 0.42 + 1.9 * pnoise(Vector((x * 1.25, seed * 9.7, 6.2)))))       # some of it is nearly whole
+    return big * a * 0.8 + bad * (b * 0.8 + big * c * 1.5) + 0.12 * b
 
 
 WAIST = 1.125
@@ -269,7 +271,7 @@ def skirt(f, mat):
         for j in range(cols):
             th = 2 * math.pi * j / cols - math.pi
             r0 = np.linalg.norm(f.sup(max(z, 0.62), th, axis=middle(f, z))[:2] - middle(f, z)) + (0.008 if t < 0.03 else 0.018)
-            wide = 0.095 + 0.205 * t ** 0.75
+            wide = 0.095 + 0.222 * t ** 0.75
             fold = math.sin(12 * th + ph[0] + 1.1 * math.sin(2 * th + ph[1])) + 0.5 * math.sin(19 * th + ph[2] + t) + 0.35 * math.sin(5 * th + ph[3])
             r = max(r0 if t < 0.45 else 0, wide) + (0.003 + 0.027 * min(1, t * 1.7) ** 0.8) * fold
             V.append([c[0] + math.sin(th) * r, c[1] - math.cos(th) * r, z])
@@ -326,10 +328,10 @@ def sleeve(f, mat, s):
     V, L = [], np.linalg.norm(B - A)
     for i in range(rows + 1):
         t = i / rows
-        c = A + d * L * (0.02 + 1.10 * t) + np.array([0, 0.045, -0.24 * L * 2]) * max(0, t - 0.55) / 0.45
+        c = A + d * L * (0.02 + 1.12 * t) + np.array([0, 0.07, -0.34 * L * 2]) * max(0, t - 0.50) / 0.50
         for j in range(cols):
             p = 2 * math.pi * j / cols
-            r = 0.056 + 0.068 * t ** 0.9 + (0.014 * t) * math.sin(6 * p + 1.3 * sg) + 0.008 * t * math.sin(11 * p + 2)
+            r = 0.056 + 0.092 * t ** 0.9 + (0.014 * t) * math.sin(6 * p + 1.3 * sg) + 0.008 * t * math.sin(11 * p + 2)
             V.append(c + (e * math.cos(p) + g * math.sin(p)) * r)
     V, F = np.array(V), grid(rows, cols)
     pin = np.repeat(np.clip(1.5 - np.arange(rows + 1) / 2.0, 0, 1), cols)
@@ -337,7 +339,7 @@ def sleeve(f, mat, s):
     V, R, Cc = finer(V, rows, cols, 3, 3)
     back = np.array([0.35 * sg, 1.0, 0])
     lean = np.array([float(unit((V.reshape(R + 1, Cc, 3)[R, j] - V.reshape(R + 1, Cc, 3)[R].mean(0))) @ unit(back)) for j in range(Cc)])
-    q, uv = torn(V, R, Cc, lambda a, r: 0.02 + (0.13 - 0.13 * lean[int(a * Cc) % Cc]) + 0.30 * r * (0.8 - 0.3 * lean[int(a * Cc) % Cc]), 5 if s == "l" else 9, 0.6, L * 1.2)
+    q, uv = torn(V, R, Cc, lambda a, r: 0.02 + (0.16 - 0.16 * lean[int(a * Cc) % Cc]) + 0.26 * r * (0.8 - 0.3 * lean[int(a * Cc) % Cc]), 5 if s == "l" else 9, 0.6, L * 1.2)
     o = K.mesh("sleeve", q["pos"], q["faces"], mat, uv=uv, thick=0.005, sub=0)
     f.worn.append(o)
     edge = frayed(o, q["pos"], q["faces"], 0.05)                                  # threads and strips from the torn edge
@@ -391,9 +393,9 @@ def collar(f, gold, tree):
         K.tube(K.relax_loop(V[lp], 3), 0.0075, plain, closed=True, name="rim")
     N = normals(V, p["faces"])
     N = N if (N @ np.array([0, 0, 1.0])).mean() > 0 else -N
-    for a in (0, 36, -36, 78, -78, 118, -118, 152, -152):               # round bosses, a ring and a knob
+    for a, q in ((0, 1.25), (38, 0.86), (-35, 0.95), (80, 1.12), (-76, 1.04), (121, 0.80), (152, 0.92), (-150, 0.84)):      # round bosses, a ring and a knob; one is lost
         i = int(np.argmin(np.abs(np.angle(np.exp(1j * (th - math.radians(a))))) * 0.2 + np.abs(d - (0.088 + R) / 2 - 0.006)))
-        K.lathe([(0.0, 0.017), (0.010, 0.015), (0.014, 0.006), (0.024, 0.006), (0.028, 0.013), (0.033, 0.013), (0.037, 0.0)], plain, at=V[i] + N[i] * 0.004, axis=N[i], seg=22)
+        K.lathe([(u * q, v) for u, v in ((0.0, 0.017), (0.010, 0.015), (0.014, 0.006), (0.024, 0.006), (0.028, 0.013), (0.033, 0.013), (0.037, 0.0))], plain, at=V[i] + N[i] * 0.004, axis=N[i], seg=22)
     f.hard.append(o)
     return o
 
@@ -404,7 +406,7 @@ def crown(f, gold, antler):
     z0 = c[2] + 0.044
     tilt = -0.10                         # lower behind
     n, V, uv = 180, [], []
-    rx, ry = h[0] + 0.011, h[1] + 0.012
+    rx, ry = h[0] + 0.018, h[1] + 0.020
     def leaf(th):
         x = (th / (2 * math.pi) * 11) % 1.0
         front = math.exp(-(th / 0.28) ** 2)
@@ -430,14 +432,14 @@ def crown(f, gold, antler):
             o.visible_shadow = False
     for sg in (1, -1):
         at = np.array([c[0], c[1] + 0.004, z0 + 0.024])
-        P = lambda x, y, z: at + np.array([sg * x, y, z]) * 1.16
+        P = lambda x, y, z: at + np.array([sg * x, y, z]) * 1.20
         w = 1 + 0.04 * sg                # never the same both sides
-        beam = [P(0.066, 0, 0.0), P(0.105, 0.006, 0.030), P(0.160 * w, 0.014, 0.060), P(0.200 * w, 0.010, 0.120), P(0.197 * w, -0.006, 0.190), P(0.160 * w, -0.020, 0.262 * w)]
-        K.horn(beam, 0.0195, antler, n=34, tip=0.30)
-        for pts, r in (([(0.092, 0.002, 0.020), (0.088, -0.020, 0.070), (0.064, -0.034, 0.124)], 0.0125),         # the brow tine
-                       ([(0.172 * w, 0.014, 0.074), (0.150, 0.020, 0.130), (0.112, 0.020, 0.200)], 0.0130),
-                       ([(0.196 * w, 0.010, 0.108), (0.232, 0.018, 0.140), (0.244 * w, 0.014, 0.196)], 0.0115),
-                       ([(0.199 * w, -0.002, 0.168), (0.222, -0.018, 0.205), (0.224, -0.028, 0.246)], 0.0090)):
+        beam = [P(0.066, 0, 0.0), P(0.105, 0.022, 0.030), P(0.160 * w, 0.058, 0.060), P(0.200 * w, 0.070, 0.120), P(0.197 * w, 0.040, 0.190), P(0.160 * w, -0.012, 0.262 * w)]
+        K.horn(beam, 0.0275, antler, n=34, tip=0.34)
+        for pts, r in (([(0.092, 0.012, 0.020), (0.092, -0.040, 0.062), (0.074, -0.086, 0.122)], 0.0190),         # the brow tine
+                       ([(0.172 * w, 0.062, 0.074), (0.150, 0.098, 0.130), (0.112, 0.112, 0.200)], 0.0190),
+                       ([(0.196 * w, 0.068, 0.108), (0.236, 0.046, 0.140), (0.250 * w, 0.006, 0.196)], 0.0170),
+                       ([(0.199 * w, 0.052, 0.168), (0.218, 0.082, 0.205), (0.216, 0.100, 0.250)], 0.0140)):
             K.horn([P(*p) for p in pts], r, antler, n=16, tip=0.22)
         K.lathe([(0.018, -0.006), (0.031, 0.0), (0.034, 0.007), (0.028, 0.014), (0.019, 0.018)], plain, at=P(0.066, 0, 0.0), axis=beam[1] - beam[0], seg=18)
     return c, h
@@ -464,19 +466,20 @@ def belt(f, bone, gold, tree):
         for e, m in ((p, 1.0), (q, 1.15)):
             for s in (1, -1):
                 K.ball(e + sd * s * r * 0.75, r * 0.92 * m, bone, seg=12)
-    for i, a in enumerate(np.radians([-80, -57, -44, -24, -12, 4, 21, 40, 49, 74])):
-        L = (0.12, 0.09, 0.21, 0.10, 0.17, 0.085, 0.22, 0.11, 0.16, 0.10)[i]
-        r = 0.0090 + 0.018 * L
+    for i, a in enumerate(np.radians([-82, -61, -54, -31, -14, -8, 13, 19, 43, 56, 63, 81])):
+        L = (0.10, 0.15, 0.065, 0.23, 0.08, 0.13, 0.27, 0.095, 0.07, 0.19, 0.11, 0.06)[i]
+        r = 0.0085 + 0.022 * L * rnd.uniform(0.75, 1.25)
         top = at(a, z - 0.030, 0.014)
-        low = at(a + rnd.uniform(-0.09, 0.09), z - 0.030 - L, 0.020)
+        low = at(a + rnd.uniform(-0.20, 0.20), z - 0.030 - L, 0.020)
         K.tube([ring[int((a + math.pi) / (2 * math.pi) * 160) % 160], (top + ring[int((a + math.pi) / (2 * math.pi) * 160) % 160]) / 2 + [0, 0, 0.002], top], 0.0030, cord, name="tie")
         knuckle(top, low, r)
     for i in range(9):                  # and laid along the cord
         a = math.radians(-74 + i * 18.5 + rnd.uniform(-4, 4))
         knuckle(at(a - 0.15, z + rnd.uniform(-0.016, 0.006), 0.022), at(a + 0.15, z + rnd.uniform(-0.016, 0.006), 0.022), 0.0085)
-    end = [at(math.radians(-128 + 6 * t), z - 0.02 - 0.34 * t, 0.012) for t in np.linspace(0, 1, 14)]
+    a0, b0 = at(math.radians(-128), z - 0.02, 0.014), at(math.radians(-124), z - 0.33, 0.022)
+    end = [a0 + (b0 - a0) * t + np.array([-0.012, 0.010, 0]) * math.sin(math.pi * t) for t in np.linspace(0, 1, 14)]
     for k in range(2):
-        K.tube([p + np.array([0.005 * math.sin(16 * t + 3.1 * k), 0.005 * math.cos(16 * t + 3.1 * k), 0]) for p, t in zip(end, np.linspace(0, 1, 14))], 0.0062, gold, name="plait")
+        K.tube([p + np.array([0.005 * math.sin(16 * t + 3.1 * k), 0.005 * math.cos(16 * t + 3.1 * k), 0]) for p, t in zip(end, np.linspace(0, 1, 14))], 0.0070, cord if k else gold, name="plait")
 
 
 def hair(f, tree):
@@ -487,7 +490,7 @@ def hair(f, tree):
     P, N = f.scalp(620, f.crown_zone, seed=4)
     y, z = P[:, 1] - ey, P[:, 2] - f.eye_l[2]
     s = np.sign(P[:, 0] + 1e-6)
-    lock = (y < 0.050) & (np.abs(P[:, 0]) > 0.030) & (z < 0.085)          # two thin falls from the temples; the rest goes back
+    lock = (y < 0.062) & (np.abs(P[:, 0]) > 0.026) & (z < 0.095)          # falls from the temples; the rest goes back
     def fall(q, t):                     # back past the ears, then in, so it lies as one mass half her shoulders' width
         f_ = np.clip((ey + 0.115 - q[:, 1]) / 0.05, 0, 1) * (q[:, 2] > 1.46)
         gather = np.clip((np.abs(q[:, 0]) - 0.030) / 0.10, 0, 1) * np.clip((1.66 - q[:, 2]) / 0.12, 0, 1)
@@ -495,12 +498,18 @@ def hair(f, tree):
     B, NB = P[~lock], N[~lock]
     dirs = NB * 0.45 + np.stack([B[:, 0] * 2.0, np.full(len(B), 1.2), np.full(len(B), 0.10)], 1)
     f.strands(B, dirs, 1.08, m, grav=0.50, spread=0.07, steps=36, wave=0.09, vary=0.34, hug=0.012, comb=fall, kids=30, r=0.00125, tuft=0.0080, close=0.72, seed=5)
+    under = np.where(B[:, 2] - f.eye_l[2] < 0.035)[0]                                               # from below the crown, or they bury it
+    pick = np.random.default_rng(12).permutation(under)[:54]                                       # over the mass, thick ropes of all lengths
+    f.strands(B[pick], dirs[pick] + NB[pick] * 0.25, 1.16, m, grav=0.48, spread=0.10, steps=36, wave=0.17, vary=0.55, hug=0.026, comb=fall, kids=190, r=0.00125, tuft=0.0130, close=0.66, seed=15)
     A, NA, sa = P[lock], N[lock], s[lock]
     def fore(q, t):                     # before the shoulder and down over the collar, clear of the face
         cheek = np.clip((0.082 - np.abs(q[:, 0])) / 0.03, 0, 1) * (q[:, 2] > 1.50)
         near = np.clip((np.abs(q[:, 0]) - 0.105) / 0.05, 0, 1)
         return np.stack([np.sign(q[:, 0]) * (0.45 * cheek - 0.55 * near), -0.05 * (q[:, 2] < 1.60), 0 * cheek], 1)
     lk = f.strands(A, NA * 0.35 + np.stack([sa * 0.6, np.full(len(A), -0.05), np.full(len(A), -0.2)], 1), 0.72, m, grav=0.62, spread=0.05, steps=26, wave=0.12, vary=0.5, hug=0.010, comb=fore, kids=22, r=0.00115, tuft=0.0050, close=0.80, seed=6)
+    pick = np.random.default_rng(3).permutation(len(A))[:22]
+    l2 = f.strands(A[pick], NA[pick] * 0.5 + np.stack([sa[pick] * 0.8, np.full(22, -0.05), np.full(22, -0.1)], 1), 0.86, m, grav=0.58, spread=0.10, steps=28, wave=0.20, vary=0.55, hug=0.022, comb=fore, kids=150, r=0.0012, tuft=0.0105, close=0.68, seed=16)
+    l2.visible_shadow = False
     lk.visible_shadow = False           # nor the crown (`crown`): her face, 15 px of it, is what the eye looks for
     print("hair", len(B), "back,", len(A), "before", flush=True)
 
@@ -550,10 +559,10 @@ def look(out, dirs):
     cam, ims = sc.camera, []
     cam.data.sensor_fit = "VERTICAL"
     for pitch in (RC.ELEV, math.radians(8)):
-        cam.data.ortho_scale, cam.data.shift_x, cam.data.shift_y = 2.35 if pitch > 0.5 else 2.15, 0, 0
+        cam.data.ortho_scale, cam.data.shift_x, cam.data.shift_y = 2.35, 0, 0
         cam.rotation_euler = (math.pi / 2 - pitch, 0, 0)
         up = Vector((0, math.sin(pitch), math.cos(pitch)))
-        cam.location = Vector((0, -math.cos(pitch), math.sin(pitch))) * 20 + up * (1.05 * math.cos(pitch))
+        cam.location = Vector((0, -math.cos(pitch), math.sin(pitch))) * 20 + up * (1.10 * math.cos(pitch))
         for d in dirs:
             turn(d)
             sc.render.filepath = os.path.join(OUT, "look_%d.png" % os.getpid())      # several may run side by side

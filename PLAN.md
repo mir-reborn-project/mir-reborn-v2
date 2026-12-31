@@ -292,6 +292,16 @@ Shared rules: [`group_party.md`](plan/cards/group_party.md)
 - [ ] **T209** Vael, the barrow queen
 - [ ] **T210** Old Ember, the burnt vixen
 
+### Light and crystals (owner, 2026-12-31; side cards, T212 to T214 in turn)
+
+Shared rules: [`group_crystals.md`](plan/cards/group_crystals.md)
+
+- [ ] **T211** The light he carries
+- [ ] **T212** The great crystal in the salt chapel
+- [ ] **T213** Crystals in the rocks at the dungeons' mouths
+- [ ] **T214** Crystals down the floors
+- [ ] **T215** The Hollow Deep's armour, with its own light
+
 ### The seams pass (owner, Gates 16b and 17)
 
 Shared rules: [`group_seams.md`](plan/cards/group_seams.md)

@@ -453,7 +453,7 @@ func start_tell(m: Dictionary, d: Vector2i) -> void:
 func show_tell(m: Dictionary) -> void:
 	var T: Dictionary = MonsterTypes.TELL
 	var keyed: bool = (m.get("bite", {}) as Dictionary).get("keyed", false)
-	var glow: Color = MonsterTypes.ENRAGED["glow"] if m.get("enraged", false) else T["faint"] if keyed else T["strong"]
+	var glow: Color = MonsterTypes.TYPES[m["type"]].get("rage_glow", MonsterTypes.ENRAGED["glow"]) if m.get("enraged", false) else T["faint"] if keyed else T["strong"]
 	game.feedback.tell(m["spr"], 1.0 - float(m["tell_t"]) / float(m["tell_for"]), monster_tint(m), glow, float(m["scale"]), float(T["scale"]))
 
 

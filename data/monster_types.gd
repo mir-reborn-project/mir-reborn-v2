@@ -74,7 +74,7 @@ const BITES := {
 	"mudeater": {"gather": 8, "land": 11, "home": 0.35, "reach": 79, "keyed": true},
 	"drowned": {"gather": 9, "land": 12, "home": 0.5, "reach": 72, "keyed": true},
 	# T209 (tools/vael.py CLIPS): her claw; and `cast`, a boss's slam and fall in a clip of their own (without it they are played with the Attack's)
-	"vael": {"gather": 7, "land": 10, "home": 0.4, "reach": 122, "keyed": true, "cast": {"clip": "Cast", "gather": 9, "land": 12, "keyed": true, "held": 2}},
+	"vael": {"gather": 7, "land": 10, "home": 0.4, "reach": 114, "keyed": true, "cast": {"clip": "Cast", "gather": 9, "land": 12, "keyed": true, "held": 2}},
 }
 
 # T209 (the owner: "in waves, some pairs of powerful elites, others low health but flood the room subject to fps"): what a boss with `waves` in its row
@@ -197,9 +197,9 @@ const TYPES := {
 		"level": 12, "name": "Vael, the Hollow Mother", "hp": 4900, "dmg": [50, 63], "slam": 90, "embers": 72, "move": 0.7, "attack": 1.6, "xp": 400,
 		"aggro": 6, "respawn": -1.0, "set": "vael", "scale": 1.0, "tint": Color(1, 1, 1), "boss": true, "blob": 42.0, "tap": 2.0, "tall": 225.0,
 		"resist": {"chill": 0.5, "freeze": 0.0},
-		# T209: a finger finds her as it did the fox drawn at 1.8 (`tap`), and the numbers rise from over her head (`tall`, px); she glides (her Idle is her walk too), at her own pace; enraged, her colours turn over (negative.gdshader) in place of ENRAGED's red;
+		# T209: a finger finds her as it did the fox drawn at 1.8 (`tap`), and the numbers rise from over her head (`tall`, px); she glides (her Idle is her walk too), at her own pace; enraged, her colours turn over (negative.gdshader) in place of ENRAGED's red, and her warning is a deeper orange (`rage_glow`: ENRAGED's own came out green on her);
 		# whom she calls; what her fall does to the hero is pale, for it is cold; and her words (placeholders)
-		"glides": true, "pace": {"Idle": 0.7, "Death": 0.6}, "negative": true, "waves": [[0.85, "flood"], [0.65, "pair"], [0.45, "flood"], [0.2, "pair"]], "burn": Color(0.72, 0.92, 1.0),
+		"glides": true, "pace": {"Idle": 0.7, "Death": 0.6}, "negative": true, "rage_glow": Color(2.1, 0.8, 0.3), "waves": [[0.85, "flood"], [0.65, "pair"], [0.45, "flood"], [0.2, "pair"]], "burn": Color(0.72, 0.92, 1.0),
 		"says": {"flood": "Vael calls up her dead!", "pair": "Vael calls her guard!", "slam": "Vael lifts her hands — get clear!", "firefall": "Grave cold falls — move!"},
 	},
 }

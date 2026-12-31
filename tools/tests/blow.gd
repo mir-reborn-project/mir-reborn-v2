@@ -438,7 +438,7 @@ func warned() -> void:
 				m["arms"] = "axe"
 			var own: Color = g.mobs.monster_tint(m)
 			var keyed: bool = (g.arms_of(m) if m.has("arms") else MonsterTypes.BITES[MonsterTypes.TYPES[type].get("set", "fox")]).get("keyed", false)
-			var glow: Color = own * (MonsterTypes.ENRAGED["glow"] if how == "enraged" else T["faint"] if keyed else T["strong"])
+			var glow: Color = own * (MonsterTypes.TYPES[type].get("rage_glow", MonsterTypes.ENRAGED["glow"]) if how == "enraged" else T["faint"] if keyed else T["strong"])
 			spr.modulate = own
 			await process_frame
 			g.mobs.start_tell(m, Vector2i(-1, 1))

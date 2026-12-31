@@ -186,7 +186,7 @@ here, not to CLAUDE.md.
   In the game (`monster_types.gd` `hollow_mother`): `glides` (her Idle is her walk), `pace` (a clip's speed), `says`, `burn`, `tap`, `tall`, `waves`; `BITES`
   `"vael"` `"cast"` is a boss's own clip for the slam and the fall (Old Ember has none, so the Attack's plays: T210); `held`: how many frames she sways through while the arms are up.
   Her dead come in waves (the owner, 2026-12-31; `monster_types.gd` `WAVES`, `monsters.gd` `tick_waves`): a flood of weak ones or a pair of elite guards, by how much of her health
-  is left. The flood stands 12 at once (354 draw calls with party and crew, limit 400; 0.04 ms of logic each), fewer below 50 pictures a second (`room_for`). They fall with her and pay almost nothing. Enraged she is her own negative
+  is left. The flood stands 12 at once (356 draw calls with party and crew, limit 400; 0.04 ms of logic each), fewer below 50 pictures a second (`room_for`). They fall with her and pay almost nothing. Enraged she is her own negative
   (`negative.gdshader`, `monsters.gd` `turn_over`; the owner: "goes into negative colour"), not red; the sprite keeps the shader as its `mat`, and the hero's
   window is inside it, for one sprite wears one shader (`painter.gd` `see_past_boss`). `meta.json` `"room"`: px kept clear round each frame for its glow.
   Shots: `tools/tests/t209_shots.gd`; clips: `tools/tests/t209_film.gd` (neither in `run_all.sh`).

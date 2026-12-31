@@ -101,6 +101,8 @@ func see_past_boss(body: Vector2, feet: float) -> void:
 	var covers := false
 	for m: Dictionary in game.monsters:
 		var spr: Sprite2D = m["spr"]
+		if m["boss"] and spr.has_meta(&"mat"):      # T209: Vael enraged has the window in her own shader, shut until she stands over him
+			(spr.get_meta(&"mat") as ShaderMaterial).set_shader_parameter("min_alpha", 1.0)
 		if not m["boss"] or not spr.visible or spr.position.y <= feet:
 			continue
 		over.append(spr)
@@ -122,6 +124,10 @@ func see_past_boss(body: Vector2, feet: float) -> void:
 	boss_mat.set_shader_parameter("centre", body)
 	boss_mat.set_shader_parameter("min_alpha", lerpf(1.0, SEE_BOSS["min_alpha"], boss_veil))
 	for spr: Sprite2D in over:
+		if spr.has_meta(&"mat"):
+			for key: String in ["centre", "min_alpha", "inner", "outer", "tall"]:
+				(spr.get_meta(&"mat") as ShaderMaterial).set_shader_parameter(key, boss_mat.get_shader_parameter(key))
+			continue
 		spr.material = boss_mat
 		game.faded.append(spr)
 

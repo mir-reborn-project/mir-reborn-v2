@@ -1172,7 +1172,7 @@ func tap_world(p: Vector2) -> void:
 	for m: Dictionary in monsters:
 		if not m["alive"]:
 			continue
-		var sc: float = m["scale"]
+		var sc := float(MonsterTypes.TYPES[m["type"]].get("tap", m["scale"]))
 		var c := grid_to_screen(m["draw"]) + Vector2(0, -40 * sc)
 		var d := c.distance_to(p)
 		if d < 55.0 * sc and d < best:

@@ -5,6 +5,7 @@ with gear_kit.py, from the owner's three pictures (plan/pictures.md; plan/later.
     python3 tools/vael.py build                     # her model, once: tools/.cache/vael/vael.blend (~1-2 min; the cloth is cached)
     python3 tools/vael.py look <out.png> [180,90]   # large, the game's camera and one from eye height
     python3 tools/vael.py stand <dir> <zoom> [dirs] # sprites at the game's size, 2x and shrunk as every set
+    python3 tools/vael.py clips <dir> <zoom> Idle,Attack [dirs]     # her clips as raw strips for pack_sprites.py (FRAMES=0,8 for some; SAMPLES)
     python3 tools/vael.py panel <dir> <out> [pic..] # the target panel, from <dir>'s looks and tools/tests/t209_shots.gd's shots; with the owner's
                                                     # pictures it is for the owner only, never committed (plan/pictures.md)
 
@@ -22,7 +23,7 @@ from mathutils import Vector  # noqa: E402
 from mathutils.noise import noise as pnoise  # noqa: E402
 
 import gear_kit as K  # noqa: E402
-from gear_body import Body, clip, loops, normals, relax, unit  # noqa: E402
+from gear_body import Body, align, clip, loops, normals, relax, rot, unit  # noqa: E402
 
 OUT = os.path.join(HERE, ".cache", "vael")
 BLEND = os.path.join(OUT, "vael.blend")
@@ -533,14 +534,21 @@ def build():
     flesh(f, b)
     gown, gold = gown_mat(), gold_mat()
     f.shirt(gown, hem=1.09, sleeve=0.62, collar=1.52, ease=0.013, grow=0.07)
-    skirt(f, gown)
-    sleeve(f, gown, "l")
-    sleeve(f, gown, "r")
-    rents(f, gown, f.tree(f.worn))
-    collar(f, gold, f.tree(f.worn))
-    belt(f, bone_mat(BONE), gold_mat(None), f.tree(f.worn))
-    crown(f, gold_mat("band", 0.07), bone_mat(ANTLER, True))
-    hair(f, f.tree([f.coll] + f.worn + f.hard))
+    known = set(bpy.data.objects)
+    def part(name, what, *a):           # each piece told which part of her it is, for the rig (`Rig.pose`)
+        what(*a)
+        for o in set(bpy.data.objects) - known:
+            o["part"] = name
+            known.add(o)
+    part("skirt", skirt, f, gown)
+    # the rags and the belt before the sleeves: laid over a sleeve, they stood off her hips when the arm rose
+    part("skirt", rents, f, gown, f.tree(f.worn))
+    part("belt", belt, f, bone_mat(BONE), gold_mat(None), f.tree(f.worn))
+    part("sleeve_l", sleeve, f, gown, "l")
+    part("sleeve_r", sleeve, f, gown, "r")
+    part("collar", collar, f, gold, f.tree(f.worn))
+    part("crown", crown, f, gold_mat("band", 0.07), bone_mat(ANTLER, True))
+    part("hair", hair, f, f.tree([f.coll] + f.worn + f.hard))
     root = bpy.data.objects.new("root", None)
     bpy.context.scene.collection.objects.link(root)
     for o in bpy.data.objects:
@@ -604,6 +612,337 @@ def stand(out, zoom, dirs):
         print(d, im.getbbox(), flush=True)
 
 
+# ---- her bones and her clips ----------------------------------------------------------------------------------------------------
+# Posed in numpy, not with an armature: her body's own skeleton (gear_body.py) turned from the QUEEN stand it was dressed in, and each part
+# carried its own way: the skin and the bodice by the bones' weights, the collar on the breast, the crown on the head, the sleeves hung from the
+# arm (raised, they fall toward the shoulder), the skirt from the hips with its hem on the floor, the hair from the head down to the hips.
+def _mix(a, b, t):
+    return a + (b - a) * t
+
+
+def _s(x, a=0.0, b=1.0):
+    x = np.clip((np.asarray(x, float) - a) / (b - a), 0, 1)
+    return x * x * (3 - 2 * x)
+
+
+def _both(up, low, hand):               # the same for both arms, given for her left
+    m = lambda v: (-v[0], v[1], v[2])
+    return {"upperarm_l": up, "lowerarm_l": low, "hand_l": hand, "upperarm_r": m(up), "lowerarm_r": m(low), "hand_r": m(hand)}
+
+
+# Key poses: `aim` the way a bone points, `twist` degrees about itself (+ to her left), `curl` degrees more in each finger joint, `move` the whole of her
+# (m), `trail` how far the hem hangs behind the hips and `lag` the hair (m, the way they lean: x, y). What a pose does not name is the stand's.
+STANDS = {}
+DRAWN = {"aim": {"spine_01": (0, 0.05, 1), "spine_02": (-0.05, 0.10, 1), "spine_03": (-0.10, 0.12, 1), "neck_01": (0.02, -0.10, 1), "head": (0.02, 0.22, 1),
+                 "upperarm_r": (-0.80, 0.42, 0.52), "lowerarm_r": (-0.22, 0.05, 1.0), "hand_r": (-0.05, -0.45, 0.9),
+                 "upperarm_l": (0.52, -0.42, -0.85), "lowerarm_l": (0.10, -0.95, -0.25), "hand_l": (0.02, -0.80, -0.60)},
+         "twist": {"spine_01": -9, "spine_02": -13, "spine_03": -14, "neck_01": 12, "head": 20}, "curl": {"r": 12, "l": 8}, "move": (0, 0.05, 0), "trail": (0, -0.02), "lag": (-0.02, 0.02)}
+OVER = {"aim": {"spine_01": (0, -0.02, 1), "spine_02": (0, -0.08, 1), "spine_03": (0, -0.12, 1), "neck_01": (0, -0.16, 1), "head": (0, 0.20, 1),
+                "upperarm_r": (-0.62, -0.42, 0.66), "lowerarm_r": (-0.20, -0.62, 0.76), "hand_r": (0.0, -0.90, 0.40),
+                "upperarm_l": (0.50, -0.10, -0.95), "lowerarm_l": (0.22, -0.75, -0.6), "hand_l": (0.10, -0.60, -0.8)},
+        "twist": {"spine_01": 2, "spine_02": 4, "spine_03": 5, "neck_01": -2, "head": -4}, "curl": {"r": 4, "l": 8}, "move": (0, -0.03, 0), "trail": (0, 0.04), "lag": (0.0, 0.07)}
+RAKED = {"aim": {"spine_01": (0, -0.08, 1), "spine_02": (0.03, -0.22, 1), "spine_03": (0.05, -0.34, 1), "neck_01": (0, -0.30, 1), "head": (0, 0.12, 1),
+                 "upperarm_r": (-0.18, -0.95, -0.22), "lowerarm_r": (0.10, -0.95, -0.38), "hand_r": (0.18, -0.85, -0.55),
+                 "upperarm_l": (0.55, 0.25, -0.9), "lowerarm_l": (0.35, -0.45, -0.9), "hand_l": (0.15, -0.35, -1)},
+         "twist": {"spine_01": 8, "spine_02": 13, "spine_03": 14, "neck_01": -10, "head": -18}, "curl": {"r": 22, "l": 10}, "move": (0, -0.10, 0), "trail": (0, 0.09), "lag": (0.03, 0.10)}
+ACROSS = {"aim": {"spine_01": (0, -0.08, 1), "spine_02": (0.06, -0.22, 1), "spine_03": (0.10, -0.32, 1), "neck_01": (0, -0.28, 1), "head": (0, 0.14, 1),
+                  "upperarm_r": (0.30, -0.80, -0.62), "lowerarm_r": (0.72, -0.48, -0.62), "hand_r": (0.70, -0.15, -0.80),
+                  "upperarm_l": (0.58, 0.32, -0.9), "lowerarm_l": (0.38, -0.35, -0.9), "hand_l": (0.15, -0.30, -1)},
+          "twist": {"spine_01": 10, "spine_02": 16, "spine_03": 17, "neck_01": -12, "head": -22}, "curl": {"r": 26, "l": 10}, "move": (0, -0.10, 0), "trail": (0, 0.05), "lag": (0.05, 0.04)}
+OPEN = {"aim": {"spine_02": (0, 0.03, 1), "spine_03": (0, 0.05, 1), "head": (0, 0.30, 1), **_both((0.95, -0.22, -0.30), (0.62, -0.72, 0.02), (0.45, -0.88, 0.12))},
+        "curl": {"r": -2, "l": -2}, "trail": (0, 0.0), "lag": (0, 0.01)}
+RAISED = {"aim": {"spine_01": (0, 0.05, 1), "spine_02": (0, 0.09, 1), "spine_03": (0, 0.12, 1), "neck_01": (0, 0.06, 1), "head": (0, 0.56, 1), **_both((0.78, -0.12, 0.62), (0.26, -0.20, 1.0), (0.20, -0.42, 0.90))},
+          "curl": {"r": 3, "l": 3}, "move": (0, 0.03, 0.015), "trail": (0, -0.01), "lag": (0, -0.02)}
+DOWN = {"aim": {"spine_01": (0, -0.08, 1), "spine_02": (0, -0.24, 1), "spine_03": (0, -0.36, 1), "neck_01": (0, -0.34, 1), "head": (0, 0.04, 1), **_both((0.34, -0.84, -0.42), (0.10, -0.80, -0.60), (0.06, -0.62, -0.78))},
+        "curl": {"r": 6, "l": 6}, "move": (0, -0.07, -0.02), "trail": (0, 0.06), "lag": (0, 0.09)}
+FAILS = {"aim": {"spine_02": (0.02, 0.10, 1), "spine_03": (0.04, 0.16, 1), "neck_01": (0.05, 0.10, 1), "head": (0.10, 0.72, 1), **_both((0.60, -0.12, -0.80), (0.42, -0.60, -0.70), (0.30, -0.60, -0.75))},
+         "curl": {"r": -4, "l": -4}, "lag": (0, 0.02)}
+SLUMPS = {"aim": {"spine_02": (0, -0.12, 1), "spine_03": (0.02, -0.22, 1), "neck_01": (0.03, -0.45, 1), "head": (0.06, -0.10, 1), **_both((0.36, -0.05, -1), (0.16, -0.20, -1), (0.06, -0.15, -1))},
+          "curl": {"r": 4, "l": 4}, "lag": (0, 0.0)}
+
+# Each clip: how many frames, and its key poses by frame; between two keys she eases from one to the other ("in": gathering speed, "out": losing it).
+# data/monster_types.gd BITES has the frames the game plays by: Attack gathers to 7 and lands on 10, Cast to 9 and 12.
+CLIPS = {
+    "Idle": (16, [(0, STANDS, "")]),
+    "Attack": (14, [(0, STANDS, ""), (6, DRAWN, "both"), (7, DRAWN, ""), (8, OVER, "in"), (10, RAKED, "line"), (11, ACROSS, "out"), (14, STANDS, "both")]),
+    "Cast": (16, [(0, STANDS, ""), (3, OPEN, "both"), (7, RAISED, "both"), (9, RAISED, ""), (12, DOWN, "in"), (13, DOWN, ""), (16, STANDS, "both")]),
+    "Death": (16, [(0, STANDS, ""), (3, FAILS, "out"), (7, SLUMPS, "both"), (15, SLUMPS, "")]),
+}
+NECK = np.array([0.0, 0.01, 1.50])
+
+
+def key_at(clip, i):
+    n, K_ = CLIPS[clip]
+    a = max((k for k in K_ if k[0] <= i), key=lambda k: k[0])
+    b = min((k for k in K_ if k[0] > i), key=lambda k: k[0], default=a)
+    t = (i - a[0]) / max(1, b[0] - a[0])
+    t = {"both": float(_s(t)), "in": t ** 1.7, "out": 1 - (1 - t) ** 1.7}.get(b[2], t)
+    full = lambda p: {"aim": {**{k: v for k, v in QUEEN["aim"].items() if k.split("_")[0] in ("spine", "neck", "head", "upperarm", "lowerarm", "hand")}, **p.get("aim", {})}, **{k: v for k, v in p.items() if k != "aim"}}
+    A, B_ = full(a[1]), full(b[1])
+    out = {"aim": {k: _mix(unit(np.array(A["aim"][k], float)), unit(np.array(B_["aim"][k], float)), t) for k in A["aim"]}}
+    for g in ("twist", "curl"):
+        out[g] = {k: _mix(A.get(g, {}).get(k, 0), B_.get(g, {}).get(k, 0), t) for k in set(A.get(g, {})) | set(B_.get(g, {}))}
+    for g, z in (("move", (0, 0, 0)), ("trail", (0, 0.03)), ("lag", (0, 0))):
+        out[g] = _mix(np.array(A.get(g, z), float), np.array(B_.get(g, z), float), t)
+    return out
+
+
+class Rig:
+    def __init__(self):
+        from mathutils import kdtree
+        self.b = b = body()
+        self.G0, self.H0, self.Q0 = b.G, b.H, b.Q
+        self.parts = []
+        W = b.m["W"]
+        ids = np.unique(np.concatenate([np.array(f) for f in b.m["F"]["body"]]))
+        kd = kdtree.KDTree(len(ids))
+        for i in ids:
+            kd.insert(Vector(b.pos[i]), int(i))
+        kd.balance()
+        for o in bpy.data.objects:
+            if o.type not in ("MESH", "CURVE", "CURVES"):
+                continue
+            X, kind = self.read(o), o.get("part", o.name.split(".")[0])
+            it = {"o": o, "X": X, "part": kind}
+            if kind == "skin":
+                it["W"] = W[ids]
+                assert len(ids) == len(X), "her skin is not the body's"
+            elif kind == "shirt":
+                N = [kd.find_n(Vector(x), 5) for x in X]
+                w = np.array([[1 / (d + 0.004) for _, _, d in n] for n in N])
+                it["W"] = np.einsum("ij,ijk->ik", w / w.sum(1, keepdims=True), W[np.array([[i for _, i, _ in n] for n in N])])
+            elif kind == "hair":
+                it["n"] = len(X) // len(o.data.curves)
+                it["r"] = np.repeat(np.random.default_rng(7).random(len(X) // it["n"]), it["n"])
+                it["u"] = np.tile(np.linspace(0, 1, it["n"]), len(X) // it["n"])
+            self.parts.append(it)
+
+    @staticmethod
+    def read(o):
+        if o.type == "MESH":
+            v = np.empty(len(o.data.vertices) * 3, np.float32)
+            o.data.vertices.foreach_get("co", v)
+        elif o.type == "CURVES":
+            v = np.empty(len(o.data.points) * 3, np.float32)
+            o.data.attributes["position"].data.foreach_get("vector", v)
+        else:
+            v = np.array([list(p.co)[:3] for s in o.data.splines for p in (s.bezier_points if s.type == "BEZIER" else s.points)])
+        return v.reshape(-1, 3).astype(float)
+
+    @staticmethod
+    def write(o, X):
+        v = np.asarray(X, np.float32).reshape(-1)
+        if o.type == "MESH":
+            o.data.vertices.foreach_set("co", v)
+            o.data.update()
+        elif o.type == "CURVES":
+            o.data.attributes["position"].data.foreach_set("vector", v)
+            o.data.update_tag()
+        else:
+            i = 0
+            for s in o.data.splines:
+                for p in (s.bezier_points if s.type == "BEZIER" else s.points):
+                    if s.type == "BEZIER":
+                        d = Vector(X[i]) - p.co
+                        p.handle_left, p.handle_right, p.co = p.handle_left + d, p.handle_right + d, p.co + d
+                    else:
+                        p.co = (*X[i], p.co[3])
+                    i += 1
+
+    def bones(self, p):
+        """Every bone's turn and place, from the stand's."""
+        G, H, C, par = {}, {}, {}, self.b.m["rig"]
+        for n in self.b.names:
+            u = par[n]["parent"]
+            c = C[u] if u else np.eye(3)
+            H[n] = H[u] + c @ (self.H0[n] - self.H0[u]) if u else self.H0[n] + p["move"]
+            d = c @ (self.Q0[n] - self.H0[n])
+            if n in p["aim"]:
+                a = align(d, p["aim"][n])
+                c, d = a @ c, a @ d
+            if p["twist"].get(n):
+                c = rot(unit(d), math.radians(p["twist"][n])) @ c
+            f = n.split("_")[0]
+            if f in ("index", "middle", "ring", "pinky") and p["curl"].get(n[-1]):
+                q = self.b.palm[n[-1]]
+                c = rot(unit(c @ np.cross(unit(self.Q0[n] - self.H0[n]), q["normal"])), math.radians(p["curl"][n[-1]])) @ c
+            C[n], G[n] = c, c @ self.G0[n]
+        self.C, self.H = C, H
+
+    def on(self, n, X):
+        return (X - self.H0[n]) @ self.C[n].T + self.H[n]
+
+    def weighted(self, X, W):
+        P = np.zeros_like(X)
+        for i, n in enumerate(self.b.names):
+            w = W[:, i:i + 1]
+            u = w[:, 0] > 1e-4
+            if u.any():
+                P[u] += w[u] * self.on(n, X[u])
+        return P / np.maximum(W.sum(1, keepdims=True), 1e-6)
+
+    def hung(self, X, s):
+        """A sleeve: its top turns with the arm, what hangs off it hangs down, and with the arm raised it slides toward the shoulder."""
+        a, e = "upperarm_" + s, "lowerarm_" + s
+        A, B_, A1, B1 = self.H0[a], self.H0[e], self.H[a], self.H[e]
+        L, d0, d1 = np.linalg.norm(B_ - A), unit(B_ - A), unit(B1 - A1)
+        t = np.clip((X - A) @ d0 / L, 0, 1.12)[:, None]
+        o = X - (A + d0 * L * t)
+        up = float(np.clip((d1[2] + 0.55) / 1.1, 0, 1))
+        turned = float(np.clip(math.degrees(math.acos(float(np.clip(d0 @ d1, -1, 1)))) / 60, 0, 1))
+        r = np.linalg.norm(o, axis=1, keepdims=True)
+        w = o @ self.C[a].T / np.maximum(r, 1e-6)
+        rest = np.maximum(r - 0.055, 0)
+        way = w + turned * np.array([0, 0, -2.4])
+        way /= np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-6)
+        q = A1 + d1 * L * (t * (1 - 0.30 * up)) + w * np.minimum(r, 0.055) + way * rest
+        k = _s((X - A) @ d0 / L, -0.05, 0.30)[:, None]          # its top is sewn to the shoulder of the bodice
+        return self.on("spine_03", X) * (1 - k) + q * k
+
+    def skirts(self, X, p, ph, sway):
+        t = np.clip((WAIST - X[:, 2]) / WAIST, 0, 1)[:, None]
+        s = _s(t)
+        top = self.on("pelvis", X)
+        P = top * (1 - s) + (X + [p["move"][0] * 0.8, p["move"][1] * 0.8, 0]) * s
+        P[:, :2] += p["trail"] * t ** 1.7
+        th = np.arctan2(X[:, 0], -X[:, 1])
+        d = np.stack([np.sin(th), -np.cos(th)], 1)
+        P[:, :2] += d * (t[:, 0] ** 1.4 * sway * (0.017 * np.sin(ph + 2 * th) + 0.008 * np.sin(ph * 2 - 3 * th + 1.0)))[:, None]
+        P[:, 0] += t[:, 0] ** 1.6 * sway * 0.014 * math.sin(ph - 0.7)
+        return P
+
+    def locks(self, X, it, p, ph, sway):
+        z = X[:, 2]
+        h, c = _s(z, 1.36, 1.66)[:, None], _s(z, 0.95, 1.30)[:, None]
+        P = self.on("head", X) * h + (1 - h) * (self.on("spine_03", X) * c + self.on("pelvis", X) * (1 - c))
+        t = np.clip((1.62 - z) / 1.0, 0, 1)
+        P[:, :2] += p["lag"] * (t ** 1.3)[:, None]
+        P[:, 0] += t ** 1.4 * sway * 0.013 * np.sin(ph - 1.6 - 1.1 * t + 0.9 * it["r"])
+        P[:, 1] += t ** 1.4 * sway * 0.008 * np.maximum(0, np.sin(ph - 2.2 + 0.7 * it["r"]))
+        return P
+
+    def pose(self, clip, i):
+        n = CLIPS[clip][0]
+        p = key_at(clip, i)
+        ph = 2 * math.pi * i / 16
+        sway = 1.0
+        if clip == "Idle":              # she floats: a breath in the breast, the arms with it, the head still over it all
+            br = math.sin(ph)
+            p["move"] = np.array([0, 0, 0.007 * math.sin(ph - 0.5)])
+            for q in ("spine_02", "spine_03"):
+                p["aim"][q] = p["aim"][q] + [0, 0.014 * br, 0]
+            for q, sg in (("l", 1), ("r", -1)):
+                p["aim"]["upperarm_" + q] = p["aim"]["upperarm_" + q] + [0.028 * sg * math.sin(ph - 0.6), 0.02 * math.sin(ph - 0.6), 0]
+                p["aim"]["lowerarm_" + q] = p["aim"]["lowerarm_" + q] + [0.03 * sg * math.sin(ph - 1.2), 0.04 * math.sin(ph - 1.2), 0]
+                p["aim"]["hand_" + q] = p["aim"]["hand_" + q] + [0, 0.07 * math.sin(ph - 1.9), 0]
+                p["curl"][q] = 3.0 * math.sin(ph - 2.2)
+        if clip == "Cast" and 7 <= i <= 9:      # held, not frozen
+            p["curl"] = {q: 3 + 5 * (i - 7) for q in "lr"}
+            p["move"][2] += 0.006 * (i - 7)
+        self.bones(p)
+        fall = float(_s(i, 3.5, 13.5)) if clip == "Death" else 0.0
+        for it in self.parts:
+            o, X, k = it["o"], it["X"], it["part"]
+            if k in ("skin", "shirt"):
+                P = self.weighted(X, it["W"])
+            elif k == "eye" or k == "crown":
+                P = self.on("head", X)
+            elif k == "collar":
+                P = self.on("spine_03", X)
+            elif k.startswith("sleeve"):
+                P = self.hung(X, k[-1])
+            elif k == "hair":
+                P = self.locks(X, it, p, ph, sway)
+            else:
+                P = self.skirts(X, p, ph, sway)
+            if clip == "Death":
+                P = self.sunk(P, it, fall, i)
+            self.write(o, P)
+
+    def heap(self, P, lift=0.0):
+        """Where a point of the empty gown comes to lie."""
+        r = np.linalg.norm(P[:, :2], axis=1)
+        z = np.clip(P[:, 2], 0, 1.55)
+        no = np.array([[pnoise(Vector((x * 7 + 3.1 * z_, y * 7, z_ * 2.0))), pnoise(Vector((x * 6, y * 6 + 2.7 * z_, z_ * 2.4 + 9))), pnoise(Vector((x * 5.5, y * 5.5, z_ * 1.6 + 20)))] for x, y, z_ in P])
+        E = P.copy()
+        th = np.arctan2(P[:, 1], P[:, 0])
+        far = 1 + 0.42 * np.array([pnoise(Vector((math.cos(a) * 1.5, math.sin(a) * 1.5, 5.0))) for a in th]) - 0.30 * np.abs(no[:, 0])      # no ring of petals: long here, drawn in there
+        E[:, :2] = P[:, :2] * ((1.02 + 0.18 * _s(z, 0.9, 0.2)) * far)[:, None] + no[:, :2] * (0.05 + 0.10 * _s(z, 0.05, 0.6))[:, None] + [0.03, 0.02]
+        E[:, 2] = 0.012 + (0.19 * (z / 1.55) ** 0.55) * np.clip(1.05 - (r / 0.55) ** 2, 0.15, 1) + 0.075 * np.maximum(0, no[:, 2]) * _s(z, 0.0, 0.3) + lift
+        return E
+
+    def sunk(self, P, it, k, i):
+        """Death: she goes down into her gown until it lies empty, the crown on it. k 0 standing, 1 gone."""
+        o, part = it["o"], it["part"]
+        o.hide_render = part in ("skin", "eye", "hair") and k > (0.90 if part != "hair" else 0.97)
+        if k <= 0:
+            return P
+        belly = 1 + 0.16 * math.sin(math.pi * k)
+        if part == "crown":             # it rides her head down and is left on the breast of the gown, tipped to one side
+            c = self.on("head", np.array([[0, 0.02, 1.74]]))[0]
+            z = c[2] * (1 - k) + 0.27 * k
+            R = rot(np.array([1.0, 0, 0]), math.radians(-9) * _s(k, 0.55, 1)) @ rot(np.array([0, 1.0, 0]), math.radians(20) * _s(k, 0.6, 1))
+            return (P - c) @ R.T + [c[0] * (1 - k), c[1] * (1 - k) - 0.02 * k, z]
+        if part == "collar":
+            c = self.on("spine_03", NECK[None])[0]
+            return (P - c) @ rot(np.array([1.0, 0, 0]), math.radians(9) * k).T * [1, 1, 1 - 0.55 * k] + [c[0] * (1 - k), c[1] * (1 - k), c[2] * (1 - k) + 0.17 * k]
+        if part in ("skin", "eye"):
+            hd = _s(P[:, 2], 1.44, 1.54)[:, None]
+            low = P * [1 - 0.75 * k, 1 - 0.75 * k, 1 - k] + [0, 0, 0.01]
+            head = (P - [0, 0, 1.5]) * (1 - 0.35 * k) + [0, 0, 1.5 * (1 - k) - 0.34 * k]
+            return low * (1 - hd) + head * hd
+        if part == "belt":              # each bone and cord whole: it tips over and lies on the cloth
+            c = P.mean(0)
+            to = self.heap(c[None], 0.045)[0]
+            ax = unit(np.array([-c[1], c[0], 0]) + 1e-6)
+            long = float(np.ptp(P[:, 2])) > 0.04 and float(np.ptp(P[:, 0])) < 0.2
+            return (P - c) @ (rot(ax, math.radians(78) * k * (-1 if long else 0))).T * [1, 1, 1 if long else 1 - 0.8 * k] + _mix(c, to, k)
+        E = self.heap(P, 0.02 if part == "hair" else 0.0)
+        Q = _mix(P, E, k)
+        Q[:, :2] = Q[:, :2] * belly if part != "hair" else Q[:, :2]
+        if part == "hair":              # drawn after her through the neck of it
+            g = _s(k * 1.5 - 0.35 * it["r"] - 0.45 + 0.25 * (1 - it["u"]))[:, None]
+            Q = _mix(Q, np.array([0, 0.0, 1.5 * (1 - k) + 0.12 * k]), g)
+        return Q
+
+
+def clips(out, zoom, names, dirs, only=None, samples=16):
+    """Her clips as raw strips for pack_sprites.py: twice the size and shrunk, every direction of one frame after another."""
+    import json
+    from PIL import Image
+    import render_chars as RC
+    os.makedirs(out, exist_ok=True)
+    bpy.ops.wm.open_mainfile(filepath=BLEND)
+    sc = bpy.context.scene
+    RC.ZOOM[0] = zoom
+    RC.frame_size(FRAME, FEET)
+    r = sc.render
+    r.resolution_percentage, r.use_persistent_data = 200, True
+    r.use_border, r.use_crop_to_border = True, False
+    r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = 0.17, 0.83, 1 - 490 / FRAME, 1 - 60 / FRAME
+    sc.cycles.samples = samples
+    if os.environ.get("DENOISE") == "0":
+        sc.cycles.use_denoising = False
+    rig = Rig()
+    tmp = os.path.join(OUT, "clip_%d.png" % os.getpid())
+    for a in names:
+        n = CLIPS[a][0]
+        fr = [i for i in (only or range(n)) if i < n]
+        strips = {d: Image.new("RGBA", (FRAME * len(fr), FRAME)) for d in dirs}
+        for j, i in enumerate(fr):
+            rig.pose(a, i)
+            for d in dirs:
+                turn(d)
+                r.filepath = tmp
+                bpy.ops.render.render(write_still=True)
+                strips[d].paste(RC.shrink(Image.open(tmp), 2), (FRAME * j, 0))
+            print(a, i, flush=True)
+        for d in dirs:
+            strips[d].save(os.path.join(out, "%s_Body_%03d.png" % (a, d)))
+    os.remove(tmp)
+    json.dump({"frame": FRAME, "feet": FEET, "full": True, "room": 5}, open(os.path.join(out, "meta.json"), "w"))
+
+
 def panel(src, out, pics):
     """The target panel (plan/art.md, "Art cards"): the model large, both sizes in the game, enraged, and whom she calls."""
     from PIL import Image, ImageDraw, ImageFont
@@ -644,3 +983,7 @@ if __name__ == "__main__":
         panel(sys.argv[2], sys.argv[3], sys.argv[4:])
     elif what == "stand":
         stand(sys.argv[2], float(sys.argv[3]), [int(x) for x in (sys.argv[4] if len(sys.argv) > 4 else "180,135,90,0").split(",")])
+    elif what == "clips":
+        d_ = [int(x) for x in (sys.argv[5] if len(sys.argv) > 5 else "0,45,90,135,180,225,270,315").split(",")]
+        o_ = [int(x) for x in os.environ["FRAMES"].split(",")] if os.environ.get("FRAMES") else None
+        clips(sys.argv[2], float(sys.argv[3]), sys.argv[4].split(","), d_, o_, int(os.environ.get("SAMPLES", "16")))

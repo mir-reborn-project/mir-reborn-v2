@@ -71,6 +71,8 @@ const BITES := {
 	"limule": {"gather": 10, "land": 13, "home": 0.4, "reach": 62, "past": 20, "keyed": true},
 	"mudeater": {"gather": 8, "land": 11, "home": 0.35, "reach": 79, "keyed": true},
 	"drowned": {"gather": 9, "land": 12, "home": 0.5, "reach": 72, "keyed": true},
+	# T209 (tools/vael.py CLIPS): her claw; and `cast`, a boss's slam and fall in a clip of their own (without it they are played with the Attack's)
+	"vael": {"gather": 7, "land": 10, "home": 0.4, "reach": 88, "keyed": true, "cast": {"clip": "Cast", "gather": 9, "land": 12, "keyed": true}},
 }
 
 # T203: a dungeon is made for four (plan/cards/group_party.md): on these maps a foe has so many times its kind's health and strikes so much harder. The
@@ -147,6 +149,12 @@ const TYPES := {
 		"level": 7, "name": "Hollow Pup", "hp": 24, "dmg": [2, 3], "move": 0.4, "attack": 1.0, "xp": 20,
 		"aggro": 4, "respawn": -1.0, "scale": 0.75, "tint": Color(0.5, 0.85, 0.8),
 	},
+	# T209: whom Vael calls (the owner: "Her dead"), and one who stands in her chamber: the Restless Bones, with the pups' numbers, so the fight weighs the
+	# same; the sword's row in ARMS changes none of them
+	"her_dead": {
+		"level": 7, "name": "Restless Bones", "set": "skeleton", "arms": ["sword"], "hp": 24, "dmg": [2, 3], "move": 0.4, "attack": 1.0, "xp": 20,
+		"aggro": 4, "respawn": -1.0, "scale": 1.0, "tint": Color(0.75, 0.95, 0.95), "sound": "skeleton",
+	},
 	# T138: the Hollow Deep's own below the Barrow Passage (render_chars.py "squirrel", "limule", "mudeater", CC0).
 	"chitter": {           # the Ossuary
 		"level": 10, "name": "Marrow Chitter", "set": "squirrel", "elite_set": "squirrel_rare", "hp": 58, "dmg": [4, 8], "move": 0.45, "attack": 1.3, "xp": 45,
@@ -166,7 +174,11 @@ const TYPES := {
 	},
 	"hollow_mother": {
 		"level": 12, "name": "Vael, the Hollow Mother", "hp": 7300, "dmg": [53, 67], "slam": 65, "embers": 52, "move": 0.7, "attack": 1.6, "xp": 400,
-		"aggro": 6, "respawn": -1.0, "scale": 1.8, "tint": Color(0.35, 0.85, 0.8), "boss": true,
+		"aggro": 6, "respawn": -1.0, "set": "vael", "scale": 1.0, "tint": Color(1, 1, 1), "boss": true, "blob": 42.0, "tap": 2.0,
 		"resist": {"chill": 0.5, "freeze": 0.0},
+		# T209: a finger finds her as it did the fox drawn at 1.8 (`tap`); she glides (her Idle is her walk too), at her own pace; enraged, her colours turn over (negative.gdshader) in place of ENRAGED's red;
+		# whom she calls; what her fall does to the hero is pale, for it is cold; and her words (placeholders)
+		"glides": true, "pace": {"Idle": 0.7, "Death": 0.6}, "negative": true, "calls": "her_dead", "burn": Color(0.72, 0.92, 1.0),
+		"says": {"calls": "Vael calls up her dead!", "slam": "Vael lifts her hands — get clear!", "firefall": "Grave cold falls — move!"},
 	},
 }

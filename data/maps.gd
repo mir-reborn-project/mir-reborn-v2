@@ -418,7 +418,7 @@ const MAPS := {
 		"blocks": {"#": {"top": "wall_top", "void": true}},    # T135: the walls are rendered pieces (Dungeons.CHAMBER_ROCKS)
 		"rock_trim": true,
 		"lips": true,      # its near edges broken into the dark, and lit from under (crystals.gd)
-		"spawns": {"w": "barrow", "p": "pup", "B": "hollow_mother"},
+		"spawns": {"w": "barrow", "p": "her_dead", "B": "hollow_mother"},
 		"portals": {
 			"<": {"to": "hollow_4", "at": "v", "label": "Up", "color": Color(0.55, 0.75, 1.0), "stair": true, "down": false},
 			"X": {"to": "saltmere", "at": "E", "label": "Leave the Hollow Deep", "color": Color(0.5, 1.0, 0.9), "needs_clear": true},

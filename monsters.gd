@@ -22,6 +22,9 @@ const BOSS_CAST_TIME := 1.6
 const BOSS_FIRST_CAST := 5.0
 const BOSS_CAST_GAP := 9.0
 const BOSS_CAST_GAP_ENRAGED := 6.0
+const RAGE_TURN := 0.7       # T209: s in which Vael's colours turn over
+const RISEN := 0.9           # ... and her dead climb up (fx.gd raise_up)
+const NegativeShader := preload("res://negative.gdshader")
 const BOSS_ENRAGE_SPEED := 0.7  # attack interval multiplier when enraged
 var floor_memory := {}       # T70: map id -> {"t": when left, "mons": {spawn tile: the monster's state}}
 var floor_skew := 0.0        # T70: seconds added to the floors' clock (tests)
@@ -98,7 +101,7 @@ func roll_elite(m: Dictionary, force := false) -> void:
 # The tint a monster should rest at (elite tint, boss enrage glow).
 func monster_tint(m: Dictionary) -> Color:
 	var own: Color = m["tint"]
-	if m.get("enraged", false):
+	if m.get("enraged", false) and not MonsterTypes.TYPES[m["type"]].get("negative", false):
 		own = own.lerp(MonsterTypes.ENRAGED["col"], float(MonsterTypes.ENRAGED["much"]))   # T196: his own colour, reddened
 	return own * Color(0.7, 1.0, 0.6) if has_dot(m, "rot") else own
 
@@ -409,6 +412,7 @@ func disengage(m: Dictionary) -> void:
 		m["next_cast"] = "slam"
 		m["called_cubs"] = false
 		m["enraged"] = false
+		turn_over(m)
 		(m["spr"] as Sprite2D).modulate = MonsterTypes.TYPES[m["type"]]["tint"]
 		for c: Dictionary in game.monsters:
 			if c["summoned"]:
@@ -443,13 +447,34 @@ func show_tell(m: Dictionary) -> void:
 	game.feedback.tell(m["spr"], 1.0 - float(m["tell_t"]) / float(m["tell_for"]), monster_tint(m), glow, float(m["scale"]), float(T["scale"]))
 
 
+# T209: Vael enraged is her own negative (negative.gdshader), turned over in `RAGE_TURN` s and back at once. Her sprite keeps the shader (`mat`), which has
+# the hero's window in it (painter.gd see_past_boss).
+func turn_over(m: Dictionary) -> void:
+	var spr: Sprite2D = m["spr"]
+	if not MonsterTypes.TYPES[m["type"]].get("negative", false) or m["enraged"] == spr.has_meta(&"mat"):
+		return
+	if not m["enraged"]:
+		spr.remove_meta(&"mat")
+		spr.material = null
+		return
+	var mat := ShaderMaterial.new()
+	mat.shader = NegativeShader
+	mat.set_shader_parameter("much", 0.0)
+	spr.set_meta(&"mat", mat)
+	spr.material = mat
+	spr.create_tween().tween_method(func(u: float) -> void: mat.set_shader_parameter("much", u), 0.0, 1.0, RAGE_TURN)
+
+
 # A blow that lands in `time` seconds: how the foe's clip is to be played for it (BITES; the Bones' by their weapon's row in ARMS).
-func gather(m: Dictionary, time: float) -> void:
+# `cast`: a boss's slam or fall, which may have a clip of its own.
+func gather(m: Dictionary, time: float, cast := false) -> void:
 	var how: Dictionary = game.arms_of(m) if m.has("arms") else MonsterTypes.BITES.get(MonsterTypes.TYPES[m["type"]].get("set", "fox"), {})
+	if cast:
+		how = how.get("cast", how)
 	if not how.has("gather"):
 		m.erase("bite")
 	else:
-		m["bite"] = {"gather": float(how["gather"]), "land": float(how["land"]), "home": float(how["home"]), "time": time, "keyed": how.get("keyed", false)}
+		m["bite"] = {"clip": how.get("clip", "") if cast else "", "gather": float(how["gather"]), "land": float(how["land"]), "home": float(how.get("home", 0.4)), "time": time, "keyed": how.get("keyed", false)}
 
 
 # The frame of its clip a foe is at, `t` seconds after it began to gather: drawn back and held, then the strike, landing as it hurts.
@@ -701,13 +726,15 @@ func update_boss(m: Dictionary, delta: float) -> bool:
 	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
 	var frac := float(m["hp"]) / float(m["maxhp"])
 	var who := str(mt["name"]).get_slice(",", 0)   # T181: each boss's own name in its lines
+	var says: Dictionary = mt.get("says", {})      # T209: or lines of its own
 	if not m["called_cubs"] and frac <= 0.5:
 		m["called_cubs"] = true
 		summon_cubs(m)
-		game.show_banner("Vael calls the hollow young!" if m["type"] == "hollow_mother" else "%s calls her cubs!" % who, true)
+		game.show_banner(says.get("calls", "%s calls her cubs!" % who), true)
 	if not m["enraged"] and frac <= 0.25:
 		m["enraged"] = true
 		(m["spr"] as Sprite2D).modulate = monster_tint(m)
+		turn_over(m)
 		game.show_banner("%s is enraged!" % who, true)
 	if m["cast"] != null:
 		var c: Dictionary = m["cast"]
@@ -740,7 +767,7 @@ func start_cast(m: Dictionary) -> void:
 	m["bite_done"] = true  # play the attack animation without an extra bite
 	m["swing"] = 1.0
 	m["anim_t"] = 0.0
-	gather(m, BOSS_CAST_TIME)
+	gather(m, BOSS_CAST_TIME, true)
 	m["bite"]["home"] = 16.0 / game.ATTACK_FPS   # slow to rise from it
 	m["next_cast"] = "firefall" if kind == "slam" else "slam"
 	m["cast_cd"] = BOSS_CAST_GAP_ENRAGED if m["enraged"] else BOSS_CAST_GAP
@@ -748,7 +775,9 @@ func start_cast(m: Dictionary) -> void:
 	if d != Vector2i.ZERO:
 		m["face"] = game.dir_name(Vector2i(signi(d.x), signi(d.y)))
 	game.party.fight.on_cast(m)
-	game.show_banner("%s rears up — get clear!" % str(MonsterTypes.TYPES[m["type"]]["name"]).get_slice(",", 0) if kind == "slam" else "Embers rain down — move!", true)
+	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
+	var said := "%s rears up — get clear!" % str(mt["name"]).get_slice(",", 0) if kind == "slam" else "Embers rain down — move!"
+	game.show_banner((mt.get("says", {}) as Dictionary).get(kind, said), true)
 
 
 func resolve_cast(m: Dictionary, c: Dictionary) -> void:
@@ -757,7 +786,7 @@ func resolve_cast(m: Dictionary, c: Dictionary) -> void:
 	game.flashes.append({"tiles": tiles, "age": 0.0})
 	var dmg: int = m["slam"] if c["kind"] == "slam" else m["embers"]
 	if game.player in tiles:
-		game.damage_hero(dmg, Color(1.0, 0.55, 0.1), m["draw"])
+		game.damage_hero(dmg, MonsterTypes.TYPES[m["type"]].get("burn", Color(1.0, 0.55, 0.1)), m["draw"])
 	for w: Dictionary in game.run_back.standing():      # T202: and whoever of the party stands there
 		if w["npc"]["pos"] in tiles:
 			game.crew.hurt(w["npc"], dmg, m["draw"], true)
@@ -775,8 +804,12 @@ func summon_cubs(boss: Dictionary) -> void:
 					continue
 				var t: Vector2i = boss["pos"] + Vector2i(dx, dy)
 				if (dx + dy) % 2 == 0 and game.tile_free(t):
-					var cub := spawn_monster("pup" if boss["type"] == "hollow_mother" else "cub", t, true, true)
+					var cub := spawn_monster(MonsterTypes.TYPES[boss["type"]].get("calls", "cub"), t, true, true)
 					cub["engaged"] = true
+					if cub.has("arms"):      # T209: her dead climb out of the black water, as the Captain's drowned do, and strike once they are out
+						game.fx.rise(cub, false, false)
+						cub["atk_t"] = RISEN
+						cub["move_t"] = RISEN
 					placed += 1
 
 
@@ -785,7 +818,8 @@ func update_monster_anim(m: Dictionary, delta: float) -> void:
 	var a := "Idle"
 	var loop := true
 	var fps: float = game.IDLE_FPS
-	var going := (m["draw"] as Vector2).distance_to(Vector2(m["pos"])) > 0.05
+	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
+	var going := not mt.get("glides", false) and (m["draw"] as Vector2).distance_to(Vector2(m["pos"])) > 0.05
 	if not m["alive"]:
 		a = "Death"
 		loop = false
@@ -808,6 +842,7 @@ func update_monster_anim(m: Dictionary, delta: float) -> void:
 		a = "Run"
 		fps = game.RUN_FPS
 		m["flinch"] = false
+	fps *= float((mt.get("pace", {}) as Dictionary).get(a, 1.0))
 	if a != m["anim"]:
 		m["anim"] = a
 		m["anim_t"] = 0.0
@@ -822,6 +857,9 @@ func update_monster_anim(m: Dictionary, delta: float) -> void:
 		m["anim"] = a
 	var clip: String = game.arms_of(m).get("clip", a) if a == "Attack" else a   # T131: the greatsword's own swing
 	var at: float = m["anim_t"]
+	var own_cast: bool = a == "Attack" and m.has("bite") and m["bite"]["clip"] != ""      # T209: both arms raised, where she stands
+	if own_cast:
+		clip = m["bite"]["clip"]
 	if a == "Attack" and m.has("bite"):
 		var meta = game.sprite_meta(set_id, clip, m["face"])
 		at = (bite_frame(m["bite"], at, meta[2] if meta != null else 16) + 0.001) / fps
@@ -839,7 +877,7 @@ func update_monster_anim(m: Dictionary, delta: float) -> void:
 			monster_bite(m)
 		if prog >= 1.0:
 			m["biting"] = false
-	spr.position = game.grid_to_screen(m["draw"]) + Vector2(0, game.GROUND_DROP) + dart(m, m["type"], at * fps if a == "Attack" else -1.0, delta, m["alive"])
+	spr.position = game.grid_to_screen(m["draw"]) + Vector2(0, game.GROUND_DROP) + dart(m, m["type"], at * fps if a == "Attack" and not own_cast else -1.0, delta, m["alive"])
 	spr.rotation = bite_lean(m) if a == "Attack" and m.has("bite") else 0.0
 	if m.has("give"):   # give_way
 		ease_push(m, spr, delta, m["alive"])

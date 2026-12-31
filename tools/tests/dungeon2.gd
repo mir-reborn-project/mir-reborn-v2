@@ -12,7 +12,7 @@ const FLOORS := [
 	["hollow_2", ["chitter", "barrow"]],
 	["hollow_3", ["crawler", "grubber"]],
 	["hollow_4", ["grubber", "crawler"]],
-	["hollow_chamber", ["barrow", "pup", "hollow_mother"]],
+	["hollow_chamber", ["barrow", "her_dead", "hollow_mother"]],
 ]
 var fails: Array[String] = []
 
@@ -106,7 +106,7 @@ func _process(delta: float) -> bool:
 		nave_water += row.count("~")
 	check(float(nave["torch_chance"]) < float(crypts["torch_chance"]) and nave["ambient"].v < crypts["ambient"].v and nave_water > water,
 		"the Sunken Nave: darker than the Crypts and wetter (%d water tiles)" % nave_water)
-	# T181 (2.8): Vael's lines take her own name and she calls Hollow Pups
+	# T181 (2.8): Vael's lines take her own name and she calls her dead (T209)
 	g.load_map(FLOORS[FLOORS.size() - 1][0], "u")
 	g.god_mode = true
 	for m: Dictionary in g.monsters.duplicate():
@@ -117,14 +117,15 @@ func _process(delta: float) -> bool:
 		var n0: int = g.monsters.size()
 		g.mobs.update_boss(m, 0.01)
 		var young: Array = g.monsters.slice(n0)
-		check(g.banner.text == "Vael calls the hollow young!" and young.size() == 3 and young.all(func(c): return c["type"] == "pup"),
-			"Vael calls three Hollow Pups: %s, %s" % [g.banner.text, young.map(func(c): return c["type"])])
+		check(g.banner.text == "Vael calls up her dead!" and young.size() == 3 and young.all(func(c): return c["type"] == "her_dead"),
+			"Vael calls three of her dead (T209): %s, %s" % [g.banner.text, young.map(func(c): return c["type"])])
 		m["hp"] = int(m["maxhp"]) * 0.2
 		g.mobs.update_boss(m, 0.01)
 		check(g.banner.text == "Vael is enraged!", "her own name when enraged: %s" % g.banner.text)
+		check(m["spr"].material != null and m["spr"].material.shader == g.mobs.NegativeShader and g.mobs.monster_tint(m) == Color.WHITE, "and her colours turn over, not red")
 		m["next_cast"] = "slam"
 		g.mobs.start_cast(m)
-		check(g.banner.text == "Vael rears up — get clear!", "and when she rears up: %s" % g.banner.text)
+		check(g.banner.text == "Vael lifts her hands — get clear!", "and when she lifts her hands: %s" % g.banner.text)
 	print("PASS dungeon2" if fails.is_empty() else "FAIL dungeon2: %s" % [fails])
 	quit(0 if fails.is_empty() else 1)
 	return false

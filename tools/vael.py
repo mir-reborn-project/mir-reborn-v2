@@ -647,11 +647,11 @@ OVER = {"aim": {"spine_01": (0, -0.02, 1), "spine_02": (0, -0.08, 1), "spine_03"
         "twist": {"pelvis": 4, "spine_01": 2, "spine_02": 4, "spine_03": 5, "neck_01": -4, "head": -7}, "curl": {"r": 4, "l": 8}, "move": (0, -0.06, 0), "trail": (0, 0.10), "lag": (0.0, 0.09)}
 # He is half her height: she stoops, and the arm goes down to his breast, not out over his head.
 RAKED = {"aim": {"spine_01": (0, -0.18, 1), "spine_02": (0.03, -0.42, 1), "spine_03": (0.05, -0.62, 1), "neck_01": (0, -0.50, 1), "head": (0, 0.02, 1),
-                 "upperarm_r": (-0.12, -0.84, -0.54), "lowerarm_r": (0.06, -0.80, -0.60), "hand_r": (0.12, -0.70, -0.72),
+                 "upperarm_r": (-0.10, -0.80, -0.62), "lowerarm_r": (0.10, -0.62, -0.80), "hand_r": (0.16, -0.62, -0.80),
                  "upperarm_l": (0.55, 0.25, -0.9), "lowerarm_l": (0.35, -0.45, -0.9), "hand_l": (0.15, -0.35, -1)},
          "twist": {"pelvis": 13, "spine_01": 5, "spine_02": 11, "spine_03": 12, "neck_01": -12, "head": -23}, "curl": {"r": 22, "l": 10}, "move": (0, -0.17, -0.055), "trail": (-0.02, 0.17), "lag": (0.03, 0.09), "flare": 0.06}
 ACROSS = {"aim": {"spine_01": (0, -0.17, 1), "spine_02": (0.06, -0.38, 1), "spine_03": (0.10, -0.54, 1), "neck_01": (0, -0.44, 1), "head": (0, 0.05, 1),
-                  "upperarm_r": (0.26, -0.70, -0.76), "lowerarm_r": (0.62, -0.50, -0.80), "hand_r": (0.60, -0.15, -0.95),
+                  "upperarm_r": (0.10, -0.76, -0.70), "lowerarm_r": (0.36, -0.60, -0.82), "hand_r": (0.42, -0.45, -0.88),
                   "upperarm_l": (0.58, 0.32, -0.9), "lowerarm_l": (0.38, -0.35, -0.9), "hand_l": (0.15, -0.30, -1)},
           "twist": {"pelvis": 17, "spine_01": 7, "spine_02": 13, "spine_03": 14, "neck_01": -14, "head": -26}, "curl": {"r": 26, "l": 10}, "move": (0.03, -0.17, -0.06), "trail": (-0.05, 0.11), "lag": (0.06, 0.05), "flare": 0.08}
 # ... and up from it, the hem swinging on past her hips and the hair after it
@@ -665,8 +665,9 @@ RAISED = {"aim": {"spine_01": (0, 0.05, 1), "spine_02": (0, 0.09, 1), "spine_03"
           "curl": {"r": 3, "l": 3}, "move": (0, 0.06, 0.03), "trail": (0, -0.06), "lag": (0, -0.03), "flare": -0.05}
 HELD = {**RAISED, "aim": {**RAISED["aim"], "spine_03": (0, 0.17, 1), "head": (0, 0.66, 1), **_both((0.86, -0.02, 0.70), (0.34, -0.10, 1.0), (0.24, -0.28, 0.95))},
         "curl": {"r": 20, "l": 20}, "move": (0, 0.075, 0.055), "trail": (0, -0.05), "flare": -0.07}
-DOWN = {"aim": {"spine_01": (0, -0.18, 1), "spine_02": (0, -0.42, 1), "spine_03": (0, -0.60, 1), "neck_01": (0, -0.50, 1), "head": (0, 0.0, 1), **_both((0.30, -0.62, -0.74), (0.12, -0.62, -0.78), (0.08, -0.80, -0.50))},
-        "curl": {"r": 6, "l": 6}, "move": (0, -0.14, -0.075), "trail": (0, 0.14), "lag": (0, 0.07), "flare": 0.13}
+DOWN = {"aim": {"spine_01": (0, -0.62, 1), "spine_02": (0, -1.0, 0.62), "spine_03": (0, -1.0, 0.36), "neck_01": (0, -1.0, 0.62), "head": (0, -0.42, 1), **_both((0.26, -0.52, -0.82), (0.06, -0.26, -1.0), (0.10, -0.85, -0.52))},
+        "curl": {"r": -4, "l": -4}, "move": (0, -0.16, -0.43), "trail": (0, 0.10), "lag": (0, 0.05), "flare": 0.30}
+SETTLED = {**DOWN, "curl": {"r": 12, "l": 12}, "move": (0, -0.17, -0.46), "trail": (0, 0.04), "lag": (0, -0.02), "flare": 0.36}      # her weight comes down after her hands
 REBOUNDS = {"aim": {"spine_01": (0, -0.08, 1), "spine_02": (0, -0.18, 1), "spine_03": (0, -0.24, 1), "neck_01": (0, -0.24, 1), "head": (0, 0.16, 1), **_both((0.38, -0.28, -0.95), (0.24, -0.62, -0.80), (0.12, -0.60, -0.80))},
             "curl": {"r": 4, "l": 4}, "move": (0, -0.05, -0.01), "trail": (0, -0.06), "lag": (0, -0.05), "flare": 0.05}
 FAILS = {"aim": {"spine_02": (0.02, 0.10, 1), "spine_03": (0.04, 0.16, 1), "neck_01": (0.05, 0.10, 1), "head": (0.10, 0.72, 1), **_both((0.60, -0.12, -0.80), (0.42, -0.60, -0.70), (0.30, -0.60, -0.75))},
@@ -678,8 +679,8 @@ SLUMPS = {"aim": {"spine_02": (0, -0.12, 1), "spine_03": (0.02, -0.22, 1), "neck
 # data/monster_types.gd BITES has the frames the game plays by: Attack gathers to 7 and lands on 10, Cast to 9 and 12.
 CLIPS = {
     "Idle": (16, [(0, STANDS, "")]),
-    "Attack": (16, [(0, STANDS, ""), (5, DRAWN, "both"), (7, COILED, "both"), (8, OVER, "in"), (10, RAKED, "line"), (11, ACROSS, "out"), (13, RISES, "both"), (16, STANDS, "both")]),
-    "Cast": (16, [(0, STANDS, ""), (3, OPEN, "both"), (7, RAISED, "both"), (9, HELD, "both"), (12, DOWN, "in"), (14, REBOUNDS, "both"), (16, STANDS, "both")]),
+    "Attack": (16, [(0, STANDS, ""), (5, DRAWN, "both"), (7, COILED, "both"), (8, OVER, "in"), (10, RAKED, "out"), (12, ACROSS, "out"), (14, RISES, "both"), (16, STANDS, "both")]),
+    "Cast": (20, [(0, STANDS, ""), (3, OPEN, "both"), (7, RAISED, "both"), (9, HELD, "both"), (12, DOWN, "in"), (14, SETTLED, "out"), (18, REBOUNDS, "both"), (20, STANDS, "both")]),
     "Death": (16, [(0, STANDS, ""), (3, FAILS, "out"), (7, SLUMPS, "both"), (15, SLUMPS, "")]),
 }
 NECK = np.array([0.0, 0.01, 1.50])

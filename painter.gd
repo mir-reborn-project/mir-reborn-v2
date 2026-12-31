@@ -198,7 +198,7 @@ func update_floaters(delta: float) -> void:
 
 
 func update_lights() -> void:
-	var amb: Color = game.daynight.ambient() if game.map_def.get("day_night", false) else game.map_def.get("ambient", Color.WHITE)
+	var amb: Color = game.daynight.ambient() if game.map_def.get("day_night", false) else game.crystals.air(game.map_def.get("ambient", Color.WHITE))
 	var grade: Dictionary = game.map_def.get("grade", {})
 	game.light_mat.set_shader_parameter("saturation", grade.get("saturation", 1.0))
 	game.light_mat.set_shader_parameter("contrast", grade.get("contrast", 1.0))
@@ -218,12 +218,13 @@ func update_lights() -> void:
 	var add := func(world: Vector2, radius: float, strength: float, col: Color) -> void:
 		var p: Vector2 = xf * world
 		radius *= game.camera.zoom.x     # T128: the still is taken zoomed out
-		if daylight or ls.size() >= MAX_LIGHTS or p.x < -radius or p.y < -radius or p.x > vs.x + radius or p.y > vs.y + radius:
+		var high := radius / 1.5         # (the shader squashes a light to this: one past it lights nothing on the screen, and took a place)
+		if daylight or ls.size() >= MAX_LIGHTS or p.x < -radius or p.y < -high or p.x > vs.x + radius or p.y > vs.y + high:
 			return
 		ls.append(Vector4(p.x, p.y, radius, strength))
 		cs.append(Vector4(col.r, col.g, col.b, pool[0]))
 	# The hero's light first so it is never dropped.
-	add.call(game.grid_to_screen(game.draw_grid) + Vector2(0, -20), 360.0, 1.0, Color(1.0, 0.88, 0.7))
+	add.call(game.grid_to_screen(game.draw_grid) + Vector2(0, -20), 360.0, 1.0 if game.crystals.look.is_empty() else game.crystals.HERO, Color(1.0, 0.88, 0.7))
 	game.fx.add_lights(add)
 	for m: Dictionary in game.monsters:
 		if m["cast"] != null:
@@ -256,6 +257,13 @@ func update_lights() -> void:
 				pool[0] = 0.0
 	var tl: Array = game.map_def.get("torch_light", [Color(1.0, 0.7, 0.4), 280.0, 0.95])   # T136: a floor's own torchlight
 	for tc: Dictionary in game.torches:
+		if tc.has("light"):      # crystals.gd: a steady light, slowly breathing: [radius, strength, colour, pool]
+			var cl: Array = tc["light"]
+			var br: float = game.crystals.breath(tc["pos"], now)
+			pool[0] = float(cl[3]) * br
+			add.call(tc["pos"], float(cl[0]), float(cl[1]) * br, cl[2])
+			pool[0] = 0.0
+			continue
 		var tf := 0.85 + 0.1 * sin(now * 13.0 + tc["phase"]) + 0.05 * sin(now * 7.3 + tc["phase"] * 2.0)
 		pool[0] = float(game.map_def.get("torch_pool", 0.0)) * tf   # T146: the stone round the sconce lit warm
 		add.call(tc["pos"], float(tl[1]), float(tl[2]) * tf, tl[0])

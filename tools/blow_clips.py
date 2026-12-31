@@ -28,7 +28,9 @@ def pictures(d, film):
     at = [p for p in at if int(p.stem) >= START]
     if not at:
         sys.exit(f"{d}/{film}: no pictures. Film it under xvfb-run, not --headless")
-    return [Image.open(p).convert("RGB").crop(BOX) for p in at], None if blow is None else (blow + 1 - START) // 2
+    tall = Image.open(at[0]).height - 330      # a tall foe's film (fight_film.gd TALLER)
+    box = BOX if tall <= 0 else (BOX[0], 12, BOX[2], BOX[3] + tall)
+    return [Image.open(p).convert("RGB").crop(box) for p in at], None if blow is None else (blow + 1 - START) // 2
 
 
 def light(p):
@@ -38,11 +40,14 @@ def light(p):
 def make(old, new, out, fights, ask):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    rows = []
+    rows, size = [], None
     for n, (film, name) in enumerate(fights, 1):
         (was, hit0), (now, hit1) = pictures(old, film), pictures(new, film)
         if abs(light(was[0]) - light(now[0])) > 10:
             sys.exit(f"{film}: one of the two is far brighter than the other (T197: a film once held only a white glow). Look at them, film again")
+        size = size or was[0].size
+        if {was[0].size, now[0].size} != {size}:
+            sys.exit(f"{film}: its pictures are not of the others' size; a tall foe's fights go on a page of their own")
         count, letter = min(len(was), len(now)), secrets.choice("ab")
         for l in "ab":
             w, h = was[0].size
@@ -52,7 +57,7 @@ def make(old, new, out, fights, ask):
             sheet.save(out / f"{n}-{l}.webp", quality=86, method=6)
         rows.append({"id": str(n), "name": name, "n": count, "new": letter})
         print(f"{name}: {count} pictures, the blow in {hit0} (old) and {hit1} (new)" + ("" if hit0 == hit1 else ": NOT in step"))
-    data = json.dumps({"fights": rows, "cols": COLS, "w": BOX[2] - BOX[0], "h": BOX[3] - BOX[1], "store": "blow-clips-" + secrets.token_hex(4)})
+    data = json.dumps({"fights": rows, "cols": COLS, "w": size[0], "h": size[1], "store": "blow-clips-" + secrets.token_hex(4)})
     page = PAGE.replace("@DATA@", data.replace("<", "\\u003c")).replace("@ASK@", ask.replace("&", "&amp;").replace("<", "&lt;"))
     (out / "index.html").write_text(page)
 

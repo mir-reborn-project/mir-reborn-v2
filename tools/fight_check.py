@@ -56,7 +56,7 @@ def bitten(f, hurt):
     tips, at = {}, None
     for i in range(lead + 1, len(fr)):
         name, x, y = fr[i]["foe"][:3]
-        if not name.startswith(("Attack_", "Swing_", "Cut_")):
+        if not name.startswith(("Attack_", "Swing_", "Cut_", "Cast_")):      # (Cast: Vael's slam, T209)
             continue
         if not tips:
             clip, d = name.split("_")
@@ -179,6 +179,9 @@ def strip(d, film, out, late=0, cols=5, count=20, box=(55, 45, 345, 285), z=1.4)
     lead = f["lead"] + (30 if f["kind"] == "crew" else 0)      # past most of the foe's wind-up
     step = 2 if late or f["kind"] in ("strike", "spell", "crew") else 4
     lead += late
+    tall = Image.open(sorted((Path(d) / film).glob("*.png"))[0]).height - 330      # fight_film.gd TALLER
+    if tall > 0:
+        box = (box[0], 10, box[2], box[3] + tall)
     w, h = int((box[2] - box[0]) * z), int((box[3] - box[1]) * z)
     sheet = Image.new("RGB", (cols * (w + 6), ((count + cols - 1) // cols) * (h + 6)), (20, 20, 20))
     for k in range(count):

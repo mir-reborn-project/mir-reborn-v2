@@ -72,7 +72,7 @@ const BITES := {
 	"mudeater": {"gather": 8, "land": 11, "home": 0.35, "reach": 79, "keyed": true},
 	"drowned": {"gather": 9, "land": 12, "home": 0.5, "reach": 72, "keyed": true},
 	# T209 (tools/vael.py CLIPS): her claw; and `cast`, a boss's slam and fall in a clip of their own (without it they are played with the Attack's)
-	"vael": {"gather": 7, "land": 10, "home": 0.4, "reach": 88, "keyed": true, "cast": {"clip": "Cast", "gather": 9, "land": 12, "keyed": true}},
+	"vael": {"gather": 7, "land": 10, "home": 0.4, "reach": 115, "keyed": true, "cast": {"clip": "Cast", "gather": 9, "land": 12, "keyed": true}},
 }
 
 # T203: a dungeon is made for four (plan/cards/group_party.md): on these maps a foe has so many times its kind's health and strikes so much harder. The

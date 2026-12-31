@@ -13,6 +13,7 @@ const FOES := ["fox", "skeleton", "drowned", "gnawer", "chitter", "crawler", "gr
 const LEAD := 12          # frames filmed before the tap
 const LONG := {"strike": 84, "bite": 96, "slam": 150, "kill": 120, "spell": 96, "crew": 150, "trade": 84, "run": 84, "mob": 200}
 const CROP := Vector2i(400, 330)
+const TALLER := {"hollow_mother": 100}      # px more above him, for a foe the frame would cut off at the shoulders (T209)
 const DARK := Color(0.16, 0.195, 0.235)      # the Drowned Crypts' "ambient"
 var light := Color.WHITE  # the arena's own
 var films: Array = []     # [id, build, weapon, foe, arms, kind, ability]
@@ -188,7 +189,8 @@ func _process(delta: float) -> bool:
 		var img := root.get_texture().get_image()
 		var mid := Vector2i(img.get_width() / 2 + 48, img.get_height() / 2 - 50)
 		DirAccess.make_dir_recursive_absolute(dir.path_join(f[0]))
-		img.get_region(Rect2i(mid - CROP / 2, CROP)).save_png(dir.path_join(f[0]).path_join("%03d.png" % n))
+		var more := Vector2i(0, TALLER.get(f[3], 0))
+		img.get_region(Rect2i(mid - CROP / 2 - more, CROP + more)).save_png(dir.path_join(f[0]).path_join("%03d.png" % n))
 	if n == int(log["lead"]):
 		act(f)
 	g.banner_queue.clear()

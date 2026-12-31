@@ -324,7 +324,8 @@ func crab() -> void:
 # The frame of its sheet a foe shows.
 func shown(m: Dictionary) -> int:
 	var spr: Sprite2D = m["spr"]
-	var meta: Array = g.sprite_meta(g.mobs.monster_set(m), str(g.arms_of(m).get("clip", "Attack")), m["face"])
+	var own := str((m.get("bite", {}) as Dictionary).get("clip", ""))      # T209: a boss's cast may have a clip of its own
+	var meta: Array = g.sprite_meta(g.mobs.monster_set(m), own if own != "" else str(g.arms_of(m).get("clip", "Attack")), m["face"])
 	return int(spr.region_rect.position.y) / int(meta[1]) * int(meta[3]) + int(spr.region_rect.position.x) / int(meta[0])
 
 
@@ -411,7 +412,7 @@ func bites() -> void:
 	while g.hero_hp == g.max_hp() and took < 200:
 		await process_frame
 		took += 1
-	check(absf(took / 60.0 - g.mobs.BOSS_CAST_TIME) < 0.05 and absi(shown(b) - int(MonsterTypes.BITES["fox"]["land"])) <= 1, "a boss's slam lands as it hurts (%.2f s, frame %d)" % [took / 60.0, shown(b)])
+	check(absf(took / 60.0 - g.mobs.BOSS_CAST_TIME) < 0.05 and absi(shown(b) - int(MonsterTypes.BITES["vael"]["cast"]["land"])) <= 1, "a boss's slam lands as it hurts (%.2f s, frame %d)" % [took / 60.0, shown(b)])
 	for i in 40:
 		await process_frame
 	check(not b["biting"], "and she gets up from it")
@@ -437,7 +438,7 @@ func warned() -> void:
 				m["arms"] = "axe"
 			var own: Color = g.mobs.monster_tint(m)
 			var keyed: bool = (g.arms_of(m) if m.has("arms") else MonsterTypes.BITES[MonsterTypes.TYPES[type].get("set", "fox")]).get("keyed", false)
-			var glow: Color = own * (MonsterTypes.ENRAGED["glow"] if how == "enraged" else T["faint"] if keyed else T["strong"])
+			var glow: Color = own * (MonsterTypes.TYPES[type].get("rage_glow", MonsterTypes.ENRAGED["glow"]) if how == "enraged" else T["faint"] if keyed else T["strong"])
 			spr.modulate = own
 			await process_frame
 			g.mobs.start_tell(m, Vector2i(-1, 1))

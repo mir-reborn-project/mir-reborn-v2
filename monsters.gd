@@ -819,7 +819,7 @@ func update_monster_anim(m: Dictionary, delta: float) -> void:
 	var loop := true
 	var fps: float = game.IDLE_FPS
 	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
-	var going := not mt.get("glides", false) and (m["draw"] as Vector2).distance_to(Vector2(m["pos"])) > 0.05
+	var going: bool = not mt.get("glides", false) and (m["draw"] as Vector2).distance_to(Vector2(m["pos"])) > 0.05
 	if not m["alive"]:
 		a = "Death"
 		loop = false

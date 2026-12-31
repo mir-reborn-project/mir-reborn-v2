@@ -63,17 +63,21 @@ Read at gates ("decided at a gate, not before"). Moved word for word from PLAN.m
   Gate 12: the class looks are "a little similar but not a problem for the
   first class gear in the starting area"; later tiers should differ in
   shape (other outfit packs, or paid art), not only in dye.
-- **The two bosses' own looks** (Claude's suggestion, the owner's pictures of 2026-12-29; not a card, no yes given yet). Both bosses are the ordinary fox's sheet, tinted and at 1.8 (`data/monster_types.gd`, `ember` and `hollow_mother`).
-  The pictures are `vael-front-1.jpg`, `vael-side-1.jpg` and `old-ember-side-1.jpg` (`plan/pictures.md` says where); both bosses were shrunk to the game's size on their own floors:
+- **The two bosses' own looks** (the owner's pictures of 2026-12-29 and 31). **Vael is card T209** ("Yes"); Old Ember has no card and no yes yet. Both bosses are the ordinary fox's sheet, tinted and at 1.8 (`data/monster_types.gd`, `ember` and `hollow_mother`).
+  The pictures are `vael-front-1.jpg`, `vael-side-1.jpg`, `vael-back-1.jpg`, `old-ember-side-1.jpg` and `old-ember-side-2.jpg` (`plan/pictures.md` says where); both bosses were shrunk to the game's size on their own floors:
   - *Vael as `STORY.md`'s barrow queen: reads at once*, by the antlers, the pale face and the gold. A gaunt woman, grey-white skin `#827a77`; a gold band with two branching antlers `#746d66`, as wide together as her shoulders,
     standing clear of the hair; long wet pale ropes of hair `#8d8375` to the waist; a flat gold collar to the shoulders' ends `#77674b` (light `#a28f6b`); a belt of small bones hung on a cord; a rotted sea-green gown `#1b1f1b` `#2e332d` `#40453d`,
     sleeves torn open to the knee. To change: the hem pools on the floor (cut it where it touches, feet hidden: she could then glide, with no steps to draw) and the sleeves touch the skirt (they would fuse in a model made from the picture).
     *From the side (second picture, the same day): the hem and sleeves mended, so this view is the one to follow where the two differ.* The hem just touches the floor, about a third of her height from front to back, ragged; the sleeves end torn at the
     elbow, the forearms bare and thin; she stands straight, hands held a little forward; the hair falls behind to the hip and in thin ropes before the shoulder to the belt; the collar lies over the shoulder and dips at the breast; the crown is a low spiked
-    band and the antlers rise from it over the ears. Not to follow: the antlers here spread to front and back, in the front view to the sides (the front view is right). Still wanted: the front again with this hem and these sleeves, and the back.
+    band and the antlers rise from it over the ears. Not to follow: the antlers here spread to front and back, in the front view to the sides (the front and the back are right). Still wanted: the front again with this hem and these sleeves.
+    *From behind (2026-12-31):* the hair is one long mass of wet ropes, half her shoulders' width, over the collar and down to the back of the thighs, ragged at its end; the collar is as broad behind, dipping to a point under the hair, with round bosses at the
+    shoulders; the crown is higher here, a row of pointed leaves; behind, a plaited gold cord takes the place of the bones, its end hanging on her right; the sleeves are torn at the elbow and trail threads to the hip. The hem spreads a little again: the side view's is right.
     She is a fox to the code: her slam, embers and called "hollow young" need clips and a wind-up of their own.
-  - *Old Ember as a burnt vixen: the coat is right, the outline is not.* Rust fur `#63381f` `#885330` `#a87046` burnt away along the back and haunch to cracked black skin `#342925` `#524541`, black legs `#332c2a`, grey muzzle and chest, one torn ear.
-    With one tail she reads as a big ordinary fox, and every small fox in the game has a fan of them (the prompt's fault, not the picture's): keep the fan. T113b's rendered many-tailed fox (`render_chars.py`, draft 8, the art lead's PASS) could wear this coat.
+  - *Old Ember as a burnt vixen with seven tails* (`old-ember-side-2.jpg`, 2026-12-31): *reads at once as the mother of the game's foxes.* Rust fur `#63381f` `#885330` `#a87046` burnt away along the back, shoulder and haunch to cracked black skin `#342925` `#524541`, black legs `#332c2a`, grey
+    muzzle and chest, one ear burnt to a stump. The tails stand in a wide fan from upright to level, each as long as her body and thicker than her leg, banded rust and char, the last quarter black and ragged; the lowest hangs behind the haunch. To change: the two foremost seem to
+    grow from the middle of her back (all seven should spring from the root of the tail), and her shoulders are still a fox's, not a bear's. The first picture had one tail, by the prompt's fault, and read as a big ordinary fox.
+    T113b's rendered many-tailed fox (`render_chars.py`, draft 8, the art lead's PASS: seven tails, the game's clips) could wear this coat, so she needs no new model.
 - Combat, after T18: knockback, ranged or charging monster attacks that
   use the tell (the hero's `Hit` clip is T78).
 - Quests: a "bring me N of an item" kind with the "Required" row in the

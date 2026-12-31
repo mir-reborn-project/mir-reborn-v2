@@ -20,6 +20,9 @@
 #              tiles/<theme>/rock_<id>.png and rockshadow_<id>; the footprint (data/props.gd rockfoot_<id>) is solid
 #              except its steps and a gate's opening (T98's rampart: 'o' in the mask). A cliff's raised ground is the
 #              map's own ground up-screen of its face (Mir's way).
+#   "laps"     (T191) top-left tile of a dungeon's wall piece that lies over the piece it shares an odd tile with -> "x" or "y",
+#              its face (tools/gen_dungeon.py)
+#   "way_light" (T191) [colour, radius, strength, pool]: the daylight at a portal with "day": true, a first floor's way out
 #   "structures" char -> multi-tile prop: connected tiles of that character are
 #              one solid object, drawn from prop_<name><w>x<d>_<n>.png.
 #   "npcs"     char -> NPC kind (see NPC_TYPES in main.gd).
@@ -351,7 +354,12 @@ const MAPS := {
 		"mouth": ["saltmere", "R"],
 		"boss_respawn": 1800,
 		"leash": 18,   # T170: as every floor has
-		"ambient": Color(0.22, 0.19, 0.22),
+		"ambient": Color(0.215, 0.165, 0.15),
+		"rock_tint": Color(0.95, 0.87, 0.82),      # T191: its light as the floors' (T146): the sconces' pools and motes, the stair, the embers
+		"torch_light": [Color(1.0, 0.6, 0.3), 350, 1.3],
+		"torch_pool": 0.85,
+		"stair_light": [Color(1.0, 0.85, 0.62), 440, 1.4, 0.8],
+		"glow_power": 1.4,
 		"respawns": false,
 		"default_ground": "floor",
 		"ground": {".": "floor"},
@@ -372,7 +380,7 @@ const MAPS := {
 		},
 		"rows": [
 			"        ##########################",
-			"        ##.<....................##",
+			"        ##.<.........####.......##",
 			"        #..u##S..............##..#",
 			"        #...##...............##..#",
 			"        #...*................*...#",
@@ -400,7 +408,10 @@ const MAPS := {
 		"splat": {"relief": {"saltflags": 0.3}, "patch_strength": 0.18, "wall_shadow": 0.65},
 		"grade": {"saturation": 0.8, "contrast": 1.08, "brightness": 1.0, "tint": Color(0.88, 1.0, 1.02), "vignette": 0.58},
 		"decals": {"saltflags": [["crack", "bones", "salt"], 0.14]},
-		"rock_tint": Color(1.45, 1.5, 1.5),
+		"rock_tint": Color(1.02, 1.06, 1.06),
+		"torch_light": [Color(1.0, 0.74, 0.5), 300, 1.0],      # T191: as the Sunken Nave's (T146)
+		"torch_pool": 1.0,
+		"stair_light": [Color(0.95, 0.8, 0.62), 420, 1.15, 0.55],
 		"torch_height": 66,
 		"glow_chance": 0.0,
 		"torch_chance": 0.3,

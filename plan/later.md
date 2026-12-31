@@ -58,7 +58,7 @@ Read at gates ("decided at a gate, not before"). Moved word for word from PLAN.m
   at Gate 14); an effect at the hands as each spell leaves them after them.
 - Hollow Deep gear tier (owner, Gate 3: wanted, can wait while the feel
   is being settled): a new weapon and armour dropped only there. **The weapons are in (T198): the
-  cutlass, each class's own, the Bell; its armour and a ring are left.** Each new
+  cutlass, each class's own, the Bell; its armour and a ring are left.** (The armour is T215, HELD for its pictures; it lights his way.) Each new
   item now needs a `look` and its renders (T16), so plan it with art.
   Gate 12: the class looks are "a little similar but not a problem for the
   first class gear in the starting area"; later tiers should differ in

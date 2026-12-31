@@ -142,14 +142,20 @@ CLIFFS["opening_x"] = dict(path=[_line((-.5, .5), (3.5, .5))], door=(1.0, 3.0, 2
 CLIFFS["opening_y"] = dict(path=[_line((.5, 3.5), (.5, -.5))], door=(1.0, 3.0, 2.05, "open"))
 CLIFFS["stair_up"] = dict(path=[_line((-.5, .5), (3.5, .5))], door=(0.75, 2.25, 2.0, "up"))
 CLIFFS["stair_down"] = dict(path=[_line((-.5, .5), (3.5, .5))], door=(0.75, 2.25, 2.0, "down"))
+# T191: the way out of a dungeon: the stair up with the day at its head instead of the dark (a first floor's `<`); and a corner
+# whose legs are one tile each, for the many turns too short for corner_out (their faces met in a plumb cut)
+CLIFFS["stair_day"] = dict(path=[_line((-.5, .5), (3.5, .5))], door=(0.7, 2.3, 2.05, "day"))
+NOOK_R = 0.42
+CLIFFS["nook_out"] = dict(path=[_line((-.5, .5), (.5 - NOOK_R, .5)), _arc((.5 - NOOK_R, .5 - NOOK_R), NOOK_R, 90, 0),
+                                _line((.5, .5 - NOOK_R), (.5, -.5))])
 JOINS.update({"opening_x": JOINS["run_x4"], "stair_up": JOINS["run_x4"], "stair_down": JOINS["run_x4"],
-              "opening_y": JOINS["run_y4"]})
+              "opening_y": JOINS["run_y4"], "stair_day": JOINS["run_x4"], "nook_out": ((-0.5, 0.5), (0.5, -0.5))})
 DOOR_OPEN_DEEP = 0.85    # m: a door's reveal (the wall's depth, behind its face)
 DOOR_DEEP = 0.45 + DOOR_OPEN_DEEP      # m from the base line (RECESS + the reveal): the black at the back of a stair
 DOOR_RISE, DOOR_GOING = 0.19, 0.29     # m: a stair's step
 RING = 0.34              # m: a voussoir's depth from the arch's inside to its outside
 DW_SET = ["run_x2", "run_x4", "run_y2", "run_y4", "corner_out", "corner_in", "end_l", "end_r",
-          "opening_x", "opening_y", "stair_up", "stair_down"]
+          "opening_x", "opening_y", "stair_up", "stair_down", "stair_day", "nook_out"]
 DW_TOP = 0.8                     # tiles: how far the rock's broken top reaches back before it fades to black
 DWALL = {
     "warrens": dict(grade=(1.0, 0.74, 0.5), value=0.8, damp=0.35, streak=(0.55, 0.3, 0.16), scree=(0.62, 0.5, 0.38)),
@@ -171,9 +177,6 @@ WANDER = 0.4             # tiles: how far the sheet's line may wander inward bet
 VARIANTS = 3             # renders of every run (rock_<id>_<n>); corners, ends and steps one each
 # tiers along a face: (start, as a share of its height; heights (m); the rock's front relative to the base line (m))
 TIERS = [(0.0, (1.2, 1.8), (-0.15, 0.1)), (0.34, (0.9, 1.3), (-0.3, -0.02)), (0.6, (0.8, 1.15), (-0.38, -0.08))]   # T99: the top course up under the turf
-# the same three stones at every join (scan index, height m, base z m, front m, turn from the face's direction):
-# each piece keeps its own side of the join plane, so neighbours meet in one stone
-JOIN_STONES = [(0, 1.45, -0.1, -0.05, 0.6), (1, 1.0, 1.0, -0.25, 2.1), (2, 0.75, 1.8, -0.4, 4.0)]
 LIGHTS = {"houses": (3.0, 0.6), "hard": (4.5, 0.35), "harder": (6.0, 0.25)}     # sun energy, sky strength
 LIGHT = "hard"           # chosen in the --preview sheet against the slice's cottage
 
@@ -214,11 +217,13 @@ PDIMS = {}               # plant_<variant> -> size (m), filled by build_plants
 # T173 (owner, Gate 17: "real cliffs at each step"): the land and shore cliffs' joints, ends, feet and tops. At a join both
 # neighbours wear one relief (joint_field), and the piece that sorts in front there (the right one on an x face, the left one
 # on a y face: `owned`) carries whole stones across it, its own per variant, and its sheet dissolves over the neighbour's for
-# SPILL tiles (world.gd build_rock keeps those columns in front). None of it touches the dungeons' walls (spec["dw"]).
+# SPILL tiles (world.gd build_rock keeps those columns in front). T191: the dungeons' walls (spec["dw"]) wear the joints and the
+# whole scans too (`jig`), not the turf, the courses or the ends (`kit`).
 SPILL = 0.42             # tiles past an owned join: the sheet's ragged dissolve
 JOINT_BLEND = 0.75       # tiles: how far from a join a piece's own relief takes over
 FILL = 0.45              # the kit's fill light (the sun is 3)
 SHADE = (1.65, 2.2)       # the kit's stones' tone (the library's 1.3-1.6 is for the boulders that stand alone)
+DW_SHADE = (1.4, 1.8)     # T191: the dungeons' walls' (they are graded darker after it)
 PALE = 0.76               # and boulder_01's share of it: whole, its photo is the palest of the three
 CALM = 3                 # smoothing passes on the pitted scan (boulder_01) where a cliff or a crag wears it
 APRON = 0.3              # m: how far soil, scree and turf bank up against a land face's foot
@@ -241,7 +246,7 @@ def nvariants(base, tall=False):
         return VARIANTS + 1
     if base in PAL.LOOKS:                             # T206: enough that no two alike share a screen
         return 1 if os.environ.get("RENDER_ONE") else PAL.LOOKS[base]
-    return VARIANTS if base.startswith(("run_", "quay_run", "quay_side", "hedge_x",
+    return VARIANTS if base.startswith(("run_", "nook_", "quay_run", "quay_side", "hedge_x",
                                         "hedge_y")) else 1
 ALL = PIECES + ["shore_" + p for p in PIECES] + TALL + list(CRAGS)
 
@@ -2096,11 +2101,12 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     dw = DWALL.get(spec.get("dw"))                      # T134: a dungeon's wall
     tang = np.stack([N[:, 1], -N[:, 0]], 1)            # along the face, screen-left to right
     kit = dw is None                                    # T173: the land and shore cliffs
+    jig = True                                          # T173's joints; T191: the dungeons' walls too
     fall = spec.get("fall")                             # T192: a river comes down it: its rock goes on under the pool
     parts.cut = FL.CUT[pid] if fall else 0.0
     parts.zb = zb = parts.cut + FL.SINK if fall else 0.0
     parts.look = spec.get("look", 0)
-    own = owned(spec) if kit else []
+    own = owned(spec) if jig else []
     base0, rows0, n0 = (P.copy(), N.copy(), free), len(ts), 0      # (random columns are drawn from the piece's own)
     if not free[0] and 0 not in own:                    # each face runs 2 cm into its neighbours: no seam line between them
         P[0] = P[0] - tang[0] * 0.06
@@ -2137,13 +2143,15 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
             L_ = 1.7 if H_M == H0 else 1.95
             h = h * np.clip(smooth(x / L_) * (1 + brk * (H_M / H0) * (1 - smooth(x / (L_ + 0.2)))), 0.0, 1.0)
         else:
-            w = w * smooth(x / (JOINT_BLEND if kit else 0.3 if spec.get("bones") else 0.6))   # (T107d: a bones piece's noise fills its run of 2)
+            w = w * smooth(x / (0.3 if spec.get("bones") else min(JOINT_BLEND, 0.4 * T) if dw else JOINT_BLEND))   # (T107d: a bones piece's noise fills its run of 2)
     if dw:                               # T134: a broken top: chipped away in steps, never a level lip
         rgw = np.random.default_rng(seed + 77)
         chip = np.clip(wsum(waves(rgw, 1, 7, 0.3, 1.3, 1.0), ts * TILE_M / 1.0) - 0.15, 0, 1)
         step_ = np.floor(chip * 5) / 5
         gap = smooth((wsum(waves(rgw, 1, 3, 1.6, 3.0, 1.0), ts * TILE_M) - 0.55) / 0.2)       # a collapsed gap here and there
-        h = np.where(w > 0.5, h - (0.42 * step_ + 0.5 * gap) * (np.minimum(ts, T - ts) > 0.6), h)
+        mid = smooth((np.minimum(ts, T - ts) - 0.2) / 0.95)
+        h = h - (0.34 * step_ + 0.38 * gap) * mid - 0.26 * (1 - mid)     # (T191: from the join on, in a slope: cut
+        #                                                              dead at 0.6 it left each join standing as a tower, a sheer edge either side)
     if spec.get("bones"):                # T107d (art lead on draft 1: "a bare slab with a flat lid" over the heap): the
         rgb = np.random.default_rng(seed + 79)          # crown broken in steps right across a bones piece (the kit's
         chip = np.clip(0.5 + wsum(waves(rgb, 1, 4, 0.45, 1.1, 0.6), ts * TILE_M), 0, 1)   # rule above keeps a run of 2
@@ -2203,7 +2211,7 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     Zs = Z + 0.16 * TM + 0.25 * np.sin(TM * 1.3) if cave else Z      # T107d draft 3: the cave's beds tilted, not level bands
     strata = -0.05 * ((Zs / 0.46 + 0.12 * np.sin(Zs * 3.1)) % 1.0) ** 1.5
     tex = (disp(phase[:, None] / 2, Z / TEX_M) - 0.5) * 0.16
-    if kit:                              # T173: jointed rock, and at a join the relief both neighbours wear (S: m from it)
+    if jig:                              # T173: jointed rock, and at a join the relief both neighbours wear (S: m from it)
         S = np.where(ts < T / 2, ts, ts - T)[:, None] * U + 0 * Z
         rgj = np.random.default_rng(1973)
         shared = (wsum(waves(rgj, 2, 12, 0.7, 2.6, 0.085), S, Z) + wsum(waves(rgj, 2, 10, 0.18, 0.6, 0.026), S, Z)
@@ -2215,8 +2223,9 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     if door:                             # T134: the face runs straight across a door (its arch is set in it)
         wander = wander * smooth(np.maximum(np.maximum(door[0] - ts, ts - door[1]), 0) / 0.6)
     off = -LEAN * Z + strata + tex + W * bulge - RECESS + wander[:, None]
-    if kit:
+    if jig:
         off = off + (1 - W) * shared * (1 - smooth((Z - (h[:, None] - 0.45)) / 0.4))
+    if kit:
         zq = Z / np.maximum(H_M, 1e-6) + 0.05 * np.sin(np.where(ts < T / 2, ts, ts - T) * 2.3)[:, None]
         off = off + 0.2 * (1 - smooth((zq - 0.24) / 0.07)) - 0.07 * smooth((zq - 0.6) / 0.06)   # T173: in courses set
         #                                                                     back as they rise: not one upright plane
@@ -2267,7 +2276,7 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     # colour: lichen patches, rain streaks, the earth and moss under the turf, the foot (dark, or wet and weedy)
     lich = W * np.clip(wsum(waves(rng, 2, 10, 0.5, 1.8, 1.0), TM, Z) * 1.4 - 0.7, 0, 1)
     streak = W * np.clip(wsum(waves(rng, 1, 8, 0.12, 0.5, 1.0), TM) - 0.4, 0, 1) * (Z / H_M)
-    if kit:                              # T173: the lichen and streaks run on across a join
+    if jig:                              # T173: the lichen and streaks run on across a join
         lich = lich + (1 - W) * np.clip(wsum(waves(rgj, 2, 10, 0.5, 1.8, 1.0), S, Z) * 1.4 - 0.7, 0, 1)
         streak = streak + (1 - W) * np.clip(wsum(waves(rgj, 1, 8, 0.12, 0.5, 1.0), S) - 0.4, 0, 1) * (Z / H_M)
     tint = np.ones(Z.shape + (3,)) * 0.85
@@ -2296,15 +2305,15 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
         tint = tint * (0.06 + 0.94 * (1 - inside) ** 2.2)[..., None]
     faces = grid_faces(len(ts), nv)
     if door:                             # T134: the reveal shaded (darker over a stair), and the door a hole
-        tint = tint * (1 - (0.5 if door[3] == "open" else 0.8) * inside)[..., None]
+        tint = tint * (1 - (0.5 if door[3] == "open" else 0.15 if door[3] == "day" else 0.8) * inside)[..., None]
         fa = np.array(faces)
         faces = fa[~(inside.ravel()[fa] > 0.98).all(1)].tolist()
     mixw = W * np.clip(wsum(waves(rng, 2, 8, 0.8, 2.5, 1.0), TM, Z) + 0.5, 0, 1)
-    if kit:
+    if jig:
         mixw = mixw + (1 - W) * np.clip(wsum(waves(rgj, 2, 8, 0.8, 2.5, 1.0), S, Z) + 0.5, 0, 1)
         parts.fade["face"] = np.repeat(fade[:, None], nv, 1).ravel()
         parts.ghosts = [(e, float(h[0 if e == 0 else -1])) for e in (0, 1) if not free[e]]
-    parts.add("face", V.reshape(-1, 3), faces, "face" if kit else "rock", uv.reshape(-1, 2),
+    parts.add("face", V.reshape(-1, 3), faces, "face" if jig else "rock", uv.reshape(-1, 2),
               np.concatenate([tint, wet[..., None]], -1).reshape(-1, 4), mixw.ravel(), "body")
 
     if cave:                             # T107: the cave's floor, dark earth running in under the arch
@@ -2328,8 +2337,9 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
     alpha = np.clip(1 - DK * 2.2 + w[:, None] * an * 0.6, 0, 1) * (gf * tf * fade)[:, None]
     gt = np.ones(DK.shape + (3,)) * np.array([1.0, 1.0, 0.95])
     if dw:                               # T134: the rock's top, dark and broken, fading into the black beyond it
-        gt = np.ones(DK.shape + (3,)) * (0.11 * (1 - 0.85 * DK))[..., None] * np.array(dw["grade"])
-        alpha = np.clip(1 - DK * 1.1 + w[:, None] * an * 1.6, 0, 1) ** 1.5 * np.clip(0.55 + 2.0 * an, 0, 1)   # broken, never a band
+        gt = np.ones(DK.shape + (3,)) * (0.11 * (1 - 0.85 * DK) + 0.42 * np.exp(-DK * 8))[..., None] * np.array(dw["grade"])     # (T191: lit where
+        #                                                              it breaks off, so the crest has a thickness and is no paper edge)
+        alpha = np.clip(1 - DK * 1.1 + w[:, None] * an * 1.6, 0, 1) ** 1.5 * np.clip(0.55 + 2.0 * an, 0, 1) * fade[:, None]   # broken, never a band
     parts.add("edge", world(SXY[..., 0], SXY[..., 1], SZ, TILE_M).reshape(-1, 3), grid_faces(len(ts), nk + 1),
               "soil" if dw else "grass",
               np.stack([np.repeat(phase[:, None] / 2, nk + 1, 1), -DK * strip / 2], -1).reshape(-1, 2),
@@ -2470,7 +2480,7 @@ def build_cliff(pid, spec, shore, disp, seed, dims):
         parts.flight = fl[1] - 1.6 * (fl[1] - fl[0] - LANDING) / (round(8 * H_M / H0) - 1)   # x of its lowest steps
     parts.base = base0
     parts.lip_h = (P, h)
-    if kit:
+    if jig:
         ghost_faces(parts, spec, base0, T)
         joint_stones(parts, np.random.default_rng(seed + 97), spec, own, h, dims)
     rock_layout(parts, rng, spec, ts, P, N, T, h, w, free, dims, slope)
@@ -2539,6 +2549,7 @@ def build_door(parts, rng, spec):
     n = int(round(math.pi * half / 0.33)) | 1
     key = n // 2
     aw = math.pi * half / n / 2 - 0.012
+    ri = half - (0.07 if kind == "day" else 0.0)
     for i in range(n):
         if kind == "open" and i == key + 1:
             continue
@@ -2548,7 +2559,7 @@ def build_door(parts, rng, spec):
         drop = {key: 0.05, key + 2: 0.1}.get(i, 0.0) if kind == "open" else 0.0
         g = rng.uniform(0.8, 1.0)
         block(parts, rng, "vous", C + Z3 * (spring - drop) + I3 * rng.uniform(-0.015, 0.015) + T3 * rng.uniform(-0.01, 0.01),
-              rad, tan_, I3, half + rng.uniform(-0.012, 0.012), half + RING + rng.uniform(-0.04, 0.03), -aw, aw,
+              rad, tan_, I3, ri + rng.uniform(-0.012, 0.012), half + RING + rng.uniform(-0.04, 0.03), -aw, aw,
               RECESS - 0.12 + rng.uniform(-0.03, 0.02), DOOR_DEEP - 0.05,
               shade(g) if kind != "open" else [g, g, g * 0.97, 0.15], mat="box", cls="body", chamf=0.03, chip=0.04,
               rough=0.006, step=0.05, ends=0.0, scale=lambda f, r0=half: ((r0 + RING * f) / r0, 1.0))
@@ -2576,10 +2587,33 @@ def build_door(parts, rng, spec):
                                       b0, top, sh, mat="box", cls="body", chamf=0.025, chip=0.035, rough=0.005,
                                       bulge={1: -0.012}, step=0.06, ends=0.0)
     low = 0.0
-    if kind == "up":                     # from a step at the door, up into the dark
+    if kind == "day":                    # (lit from its head: the stone keeps its colour all the way in)
+        sh = [0.95, 0.95, 0.92, 0.2]
+        for sgn in (-1, 1):              # (its sides in courses: the sheet's lining is one photo pulled out over the depth)
+            z0 = 0.0
+            while z0 < spring - 0.05:
+                z1 = min(z0 + rng.uniform(0.26, 0.36), spring) if spring - z0 > 0.45 else spring
+                s0 = RECESS - 0.12
+                while s0 < DOOR_DEEP - 0.05:
+                    s1 = min(s0 + rng.uniform(0.4, 0.75), DOOR_DEEP)
+                    g = rng.uniform(0.72, 0.95)
+                    block(parts, rng, "jambs", C, I3, T3 * sgn, Z3, s0 + 0.006, s1, ri + rng.uniform(-0.015, 0.012), half + 0.2, z0 + 0.006, z1,
+                          [g, g, g * 0.97, 0.15], mat="box", cls="body", chamf=0.025, chip=0.035, rough=0.006, step=0.06, ends=0.0)
+                    s0 = s1
+                z0 = z1
+    if kind in ("up", "day"):            # from a step at the door, up into the dark (T191: or the day)
         k = 0
         while 0.12 + DOOR_GOING * k < DOOR_DEEP - 0.15:
-            tread(0.12 + DOOR_GOING * k, 0.0, DOOR_RISE * (k + 1))
+            if kind == "day":            # two or three worn stones a step, no two set quite alike
+                cuts = [-half + 0.03] + sorted(rng.uniform(-0.55, 0.55, 1 if k % 2 else 2) * half) + [half - 0.03]
+                for e0, e1 in zip(cuts, cuts[1:]):
+                    if e1 - e0 > 0.12:
+                        g = rng.uniform(0.62, 0.9)
+                        block(parts, rng, "tread", C, I3, -T3, Z3, 0.12 + DOOR_GOING * k + rng.uniform(-0.05, 0.05), DOOR_DEEP + 0.05,
+                              e0 + 0.008, e1 - 0.008, 0.0, DOOR_RISE * (k + 1) + rng.uniform(-0.03, 0.01), [g, g, g * 0.95, 0.2], mat="box",
+                              cls="body", chamf=0.05, chip=0.09, rough=0.014, bulge={1: -0.035}, step=0.045, ends=0.0)
+            else:
+                tread(0.12 + DOOR_GOING * k, 0.0, DOOR_RISE * (k + 1))
             k += 1
     else:                                # the threshold, then down into the dark
         tread(0.06, -0.3, 0.0)
@@ -2596,6 +2630,14 @@ def build_door(parts, rng, spec):
     th = np.linspace(math.pi, 0, 15)     # the black at the back: the arch's shape, down to the well's foot
     ring = [(-half, low)] + [(half * math.cos(t), spring + half * math.sin(t) + 0.04) for t in th] + [(half, low)]
     V = np.array([C + I3 * (DOOR_DEEP + 0.03) + T3 * e_ * 1.03 + Z3 * z_ for e_, z_ in [(0.0, (low + spring) / 2)] + ring])
+    if kind == "day":                    # T191: the way out: open sky past the last step, falling on the steps, the jambs and the arch
+        V = V + (C + I3 * (DOOR_DEEP + 0.03) + Z3 * spring * 0.9 - V) * 0.12       # (inside the ring: past it, it showed as white specks)
+        parts.add("day", V, [[0, i, i + 1] for i in range(1, len(ring))], "day", np.zeros((len(V), 2)), np.ones((len(V), 4)))
+        nm = [k for k in sorted(PDIMS) if "fern" in k]
+        if nm:                           # one fern at the foot, in the jamb's corner, where the light still reaches
+            g = cg + tg * (half + 0.12) / U + nrm * 0.12 / U
+            parts.plants.append((nm[int(rng.integers(len(nm)))], g, 0.0, 0.32, rng.uniform(0, 2 * math.pi)))
+        return
     parts.add("dark", V, [[0, i, i + 1] for i in range(1, len(ring))], "rock", np.zeros((len(V), 2)),
               np.tile([0.012, 0.012, 0.012, 0.0], (len(V), 1)), None, "body")
     if kind == "up":
@@ -2603,6 +2645,36 @@ def build_door(parts, rng, spec):
     hw = half + 1.3                      # the floor in front of the door, held out (pass 1 only: render_passes)
     V = np.array([C + I3 * s_ + T3 * e_ + Z3 * 0.001 for s_ in (-2.2, 0.06) for e_ in (-hw, hw)])
     parts.add("holdout", V, [[0, 1, 3, 2]], "holdout")
+
+
+DAY = {"warrens": ((0.86, 0.93, 1.0), 58.0), "hollow": ((0.76, 0.89, 1.0), 40.0)}     # T191: the sky's colour and strength at a stair_day's head
+
+
+def day_mat(dungeon):
+    """T191: the daylight at the head of the way out: light, never a painted white."""
+    import bpy
+    m = bpy.data.materials.new("day")
+    m.use_nodes = True
+    nt = m.node_tree
+    for nd in list(nt.nodes):
+        nt.nodes.remove(nd)
+    e = nt.nodes.new("ShaderNodeEmission")
+    e.inputs["Color"].default_value = (*DAY[dungeon][0], 1.0)
+    e.inputs["Strength"].default_value = DAY[dungeon][1]
+    geo, dot, pw, mul, lp, mix = (nt.nodes.new("ShaderNode" + k) for k in ("NewGeometry", "VectorMath", "Math", "Math", "LightPath", "Mix"))
+    dot.operation, pw.operation, mul.operation = "DOT_PRODUCT", "POWER", "MULTIPLY"      # it falls out and down the steps, not on the vault
+    dot.inputs[1].default_value = (-0.606, -0.606, -0.515)
+    pw.inputs[1].default_value, mul.inputs[1].default_value = 3.0, DAY[dungeon][1]
+    pw.use_clamp = True
+    nt.links.new(geo.outputs["Incoming"], dot.inputs[0])
+    nt.links.new(dot.outputs["Value"], pw.inputs[0])
+    nt.links.new(pw.outputs[0], mul.inputs[0])
+    mix.inputs[3].default_value = 2.2    # (what the camera itself sees of it)
+    nt.links.new(lp.outputs["Is Camera Ray"], mix.inputs[0])
+    nt.links.new(mul.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], e.inputs["Strength"])
+    nt.links.new(e.outputs[0], nt.nodes.new("ShaderNodeOutputMaterial").inputs["Surface"])
+    return m
 
 
 def holdout_mat():
@@ -2724,6 +2796,8 @@ def rock_layout(parts, rng, spec, ts, P, N, T, h, w, free, dims, slope=lambda t,
             outcrop = False
             if ti == len(tiers) - 1 and at(min(T, tc))[2] > 0.9 and rng.random() < 0.3:   # an outcrop above the lip
                 top = hat(tc) + rng.uniform(0.5, 1.4)
+                if spec.get("dw"):                        # T191: a stone or two standing proud, not a spike behind a set piece
+                    top = hat(tc) + 0.22 * (top - hat(tc))
                 k2 = (top - z0) / dz
                 if tc + max(dx, dy) / 2 * k2 / U < hi and tc - max(dx, dy) / 2 * k2 / U > lo:
                     k, r, outcrop = k2, max(dx, dy) / 2 * k2 / U, True
@@ -2766,22 +2840,6 @@ def rock_layout(parts, rng, spec, ts, P, N, T, h, w, free, dims, slope=lambda t,
                                     z0, k, rng.uniform(0, 2 * math.pi), [(Pc - Nc * (RECESS + 0.15) / U, Nc, True)],
                                     (rng.uniform(-0.2, 0.2), rng.uniform(-0.2, 0.2))))
             t += rng.uniform(0.14, 0.28)
-    path = spec["path"]
-    for e in (0, 1) if spec.get("dw") else ():           # T173: (the cliffs' are joint_stones')
-        if free[e]:
-            continue
-        seg = path[0] if e == 0 else path[-1]
-        a, b = np.array(seg[1], float), np.array(seg[2], float)
-        d = (b - a) / np.linalg.norm(b - a)
-        J, n = (a if e == 0 else b), np.array([-d[1], d[0]])
-        turn = math.atan2(-(d[0] + d[1]), d[0] - d[1])                 # the face's direction in Blender's world
-        sc = (h[0] if e == 0 else h[-1]) / H0                         # T93e: tall joins have the same stones, twice the size
-        for si, hgt, z0, front, twist in JOIN_STONES:
-            nm = names[si % len(names)]
-            dx, dy, dz = dims[nm]
-            k = hgt * sc / dz
-            parts.rocks.append((nm, J + n * (front * sc / U - (dx + dy) / 4 * k / U), z0 * sc, k, turn + twist,
-                                [(J, d, e == 0), (J - n * (RECESS + 0.15) / U, n, True)]))
 
 
 def join_frame(spec, e):
@@ -3975,7 +4033,7 @@ def calm(me, passes):
     bm.free()
 
 
-def make_rocks(parts, kind, soft=False):
+def make_rocks(parts, kind, soft=False, shade=SHADE):
     """Stands the layout's scanned rocks in the scene (each a copy cut at its join planes and at the ground) and
     keeps their world triangles for the rays."""
     import bpy
@@ -3994,7 +4052,7 @@ def make_rocks(parts, kind, soft=False):
                 if n_.type == "HUE_SAT" and n_.inputs["Value"].links:
                     vr = n_.inputs["Value"].links[0].from_node
                     vr.inputs["To Min"].default_value, vr.inputs["To Max"].default_value = [
-                        v * (PALE if "boulder_01" in nm else 1.0) for v in SHADE]
+                        v * (PALE if "boulder_01" in nm else 1.0) for v in shade]
     for i, (nm, c, z0, k, yaw, cuts, *tilt) in enumerate(parts.rocks):
         me = lib[nm].data.copy()
         wx, wy, _ = world(np.array(c[0]), np.array(c[1]), np.array(0.0), TILE_M)
@@ -4308,6 +4366,8 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
         if mat in ("grass", "plant", "soil", "sand", "skirt", "shallows", "moss"):
             tint[:, :3] *= flat
     mats = {k: material(k, tex) for k in ("rock", "box", "grass", "foam", "plant", "soil", "sand", "skirt", "shallows", "moss")}
+    if CLIFFS.get(base, {}).get("door", (0,) * 4)[3] == "day":       # T191
+        mats["day"] = day_mat(dwn or "warrens")
     mats["holdout"] = holdout_mat()   # T134: the floor in front of a stair down (the game's own floor shows there)
     if ramp:                           # T98: the stakes' grain from the town's timber photo, greyed; stones of the rock photo
         from polyhaven import photo
@@ -4350,7 +4410,7 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
                     nd.extension = "MIRROR"
         dress(mats["rock"], kind)      # T93e: the sheet greyed, cavity-darkened and mossed like the scans in front of it
         dress(mats["box"], kind)       # T99: the scree too
-        if kit:                        # T173: the sheet's own copy, dissolving past an owned join
+        if kit or dwn:                 # T173: the sheet's own copy, dissolving past an owned join
             for k_ in ("face", "shelf"):
                 mats[k_] = mats["rock"].copy()
                 dissolve(mats[k_])
@@ -4362,7 +4422,7 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
             texw["nor"].colorspace_settings.name = "Non-Color"
             mats["wood"] = material("rock", texw)
         make(parts, mats)
-        make_rocks(parts, kind, soft=kit or base == "weir")
+        make_rocks(parts, kind, soft=kit or base == "weir" or bool(dwn), shade=DW_SHADE if dwn else SHADE)
         if kit and kind == "land":     # T173
             for m in bpy.data.materials:
                 if m is not mats.get("wood"):
@@ -4372,6 +4432,15 @@ def render_variant(pid, n, disp, dims, tmp, light=LIGHT, preview=False, tone=Non
         for m in bpy.data.materials:   # T99: one tone (TONES) on the sheet, the scans and the stones
             if m is not mats.get("wood"):
                 set_tone(m, tone)
+        if dwn:                        # T191: no green lids underground (the land's moss, flat on every top): a dark dust, none by the way out
+            for m in bpy.data.materials:
+                mx = m.node_tree.nodes.get("turf") if m.use_nodes else None
+                if mx is not None:
+                    sock(mx.inputs, "B_Color").default_value = (0.085, 0.075, 0.06, 1)
+                    if "day" in mats:    # (one that the sky lights is a bright toy green)
+                        for ln in list(sock(mx.inputs, "Factor_Float").links):
+                            m.node_tree.links.remove(ln)
+                        sock(mx.inputs, "Factor_Float").default_value = 0.0
         if dwn:                        # T134: the dungeon's own stone
             dw = DWALL[dwn]
             if dwn == "warrens" and "door" in CLIFFS.get(base, {}):    # T143 (T134's note): the Warrens' doors less warm
@@ -4607,7 +4676,9 @@ def piece_dir(pid):
 def grade_stone(mat, dw):
     """T134: multiplies a rock or soil material's colour by the dungeon's grade (the scans' grey becomes sandstone, or cold
     green-black wet stone); fading ground layers and the plant cards keep their own."""
-    if not mat.use_nodes or mat.name.startswith(("plant", "foam", "grass", "wood")):
+    if mat.name.startswith("plant"):     # (T191: a fern by the way out: a toy's green under the sky's light)
+        dw = dict(dw, grade=(0.62, 0.42, 0.5), value=0.8, damp=0.2)
+    if not mat.use_nodes or mat.name.startswith(("foam", "grass", "wood")):
         return
     nt = mat.node_tree
     bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
@@ -5443,7 +5514,7 @@ def file_piece(pid, infos, anchors):
     mx0, my0, w, d = min(xs), min(ys), max(xs) - min(xs) + 1, max(ys) - min(ys) + 1
     mask = "".join(cells.get((mx0 + i, my0 + j), ".") for j in range(d) for i in range(w))
     old = anchors.get(th + "/rockfoot_" + pid)
-    kept = old if old and not dwall_of(pid) and base not in FL.FALLS and base not in FL.STREAM and (base in CLIFFS or base in CRAGS or base in BOULDERS) else None
+    kept = old if old and base not in FL.FALLS and base not in FL.STREAM and (base in CLIFFS or base in CRAGS or base in BOULDERS) else None
     if kept:                                          # T173: the land laid round these keeps its cells whatever the stones do
         if [w, d, mask, mx0, my0] != kept:
             print(pid, "keeps its footprint %s; the rays: %s" % (kept, [w, d, mask, mx0, my0]), flush=True)
@@ -5469,7 +5540,7 @@ def file_piece(pid, infos, anchors):
         if "glass" in inf:
             anchors[th + "/rocklantern_%s_%d" % (pid, n)] = list(inf["glass"])
     anchors[th + "/rockfoot_" + pid] = [w, d, mask, mx0, my0]
-    if not dwall_of(pid) and (base in CLIFFS or CRAGS.get(base, {}).get("dress")):       # T173 (world.gd build_rock)
+    if base in CLIFFS or not dwall_of(pid) and CRAGS.get(base, {}).get("dress"):       # T173 (world.gd build_rock; T191: the dungeons' too)
         anchors[th + "/rockspill_" + pid] = spills(base, mx0, my0)
     print(pid, "foot %dx%d at %+d,%+d" % (w, d, mx0, my0), flush=True)
     for j in range(d):
@@ -5552,7 +5623,7 @@ if __name__ == "__main__":
     if "--dwall" in sys.argv or "--dwall-draft" in sys.argv:              # T134: the dungeons' wall kits (--dwall-draft: a run, a corner and an end of each)
         req = req or [n for n in DW_NAMES if "--dwall-draft" not in sys.argv or base_of(n) in ("run_x4", "corner_out", "end_r")]
     if "--t173" in sys.argv:             # T173: the kit, with the two by-name pieces that chain with it
-        req = req or [a for a in ALL if not base_of(a).startswith(("opening_", "stair_"))] + ["tall_cave", "tall_shore_jetty_y"]
+        req = req or [a for a in ALL if not base_of(a).startswith(("opening_", "stair_", "nook_"))] + ["tall_cave", "tall_shore_jetty_y"]
     if "--t192" in sys.argv:             # T192: the falls, the rapids, the stream's stones
         req = req or T192
     if "--t143" in sys.argv or "--t143-draft" in sys.argv:              # T143: the Warrens' set pieces (and doors)

@@ -2644,16 +2644,29 @@ func flow_on(slices: Array, stem: String) -> void:
 		sl.set_meta(&"mat", mat)
 
 
+# T191: rock or the void beyond the map at `t`.
+func wall_at(t: Vector2i) -> bool:
+	var rows: Array = game.map_def["rows"]
+	return t.y < 0 or t.y >= rows.size() or t.x < 0 or t.x >= (rows[t.y] as String).length() or (rows[t.y] as String)[t.x] in ["#", " "]
+
+
 # T173: a cliff's stones and the ragged end of its sheet lie over its neighbour past the joins it owns (rockspill_, from
 # tools/render_rocks.py `spills`). Out there its columns sort along its face's line run on, as far in front of it as at the
 # join, or level with the neighbour's own foot (place_rocks' "next") if that is further, ROCK_SPILL more: just before it. A talus' stones past its own tiles run on down-screen: before the face.
 func sort_spill(g: Dictionary, spill: Array) -> void:
 	var slices: Array = game.buildings[-1]["slices"]
 	var slope := float(TILE_H) / TILE_W
+	var laps: Dictionary = game.map_def.get("laps", Dungeons.CHAMBER_ROCKS.get(game.map_id + "_laps", {}))
+	var nook: bool = (g["id"] as String).ends_with("nook_out")
 	for i in spill.size():
 		var j: Array = spill[i]
 		var at := game.grid_to_screen(Vector2((g["rect"] as Rect2i).position) + Vector2(j[0], j[1]))
 		var side := float(j[2])
+		var lap: bool = laps.get((g["rect"] as Rect2i).position, "") == ("x" if side < 0.0 else "y")
+		# T191: in a dungeon's inner corner both faces own the join: the left one's stones past it go behind the right one's face, or each covered
+		# the other in turn, a strip with two upright edges
+		var turn := Vector2((g["rect"] as Rect2i).position) + Vector2(j[0], j[1])
+		var inner: bool = side > 0.0 and game.map_def.get("rock_trim", false) and wall_at(Vector2i((turn + Vector2(0.5, -0.5)).round()))
 		var by: Dictionary = g["next"][i] if g.has("next") else {}
 		var front := tiles_front(g["tiles"], at.x - side * game.SLICE_W * 0.5)
 		if front == -INF:
@@ -2666,11 +2679,18 @@ func sort_spill(g: Dictionary, spill: Array) -> void:
 					if absf(f - sl.position.y) < 4.0:
 						sort_slice(sl, f + ROCK_SPILL)
 						break
+			# T191: where two of a dungeon's pieces share a tile (gen_dungeon.py "laps"), the one whose stones cross that join lies over the other,
+			# whose sheet is cut plumb there; and a nook over both the runs that meet at its corner
+			if past <= 0.0 and past > -TILE_W * 0.5 and (lap or nook):
+				sort_slice(sl, sl.position.y + ROCK_SPILL * (0.8 if nook else 0.5))
 			if past <= 0.0 or planks_front(g.get("planks", []), sl.position.x) < INF:      # (its own deck: sorted by add_building)
 				continue
 			var deck := planks_front(by.get("deck", []), sl.position.x)
 			if deck < INF:      # over the neighbour's rock, but behind whoever walks its deck (the island's jetty)
 				sort_slice(sl, deck - 0.5)
+				continue
+			if inner:
+				sort_slice(sl, front - (past + game.SLICE_W * 0.5) * slope - TILE_H)
 				continue
 			var y := front - (past + game.SLICE_W * 0.5) * slope
 			# (not a lower tier's face, far in front; T192: a scarp's goes before even the stones fallen at its neighbour's foot, a step's drop nearer on the screen)

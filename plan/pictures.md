@@ -22,7 +22,8 @@ Read when your card names a picture, or makes a boss, an armour, the sheepfold o
 | `sheepfold-1.jpg` | a ruined fold on a moor | a second pass on T190's fold | below | T190 had built its fold before the picture came |
 
 **Asked for next, in this order** (the prompts are on the page, each with a Copy button): Vael from the front with the side view's hem and sleeves; the Sellsword in pale sealskin; the way out of a dungeon
-(T191); then the Ashcaller's and the Saltbinder's armour.
+(T191); then the Ashcaller's and the Saltbinder's armour. The owner is making the lit depths under the dungeons'
+drop-offs of their own accord (2026-12-31): T214, its prompt on the card.
 
 ## The sheepfold
 

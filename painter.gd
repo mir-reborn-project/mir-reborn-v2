@@ -242,7 +242,12 @@ func update_lights() -> void:
 		mid /= maxf(1.0, f["tiles"].size())
 		add.call(game.grid_to_screen(mid), 300.0, 1.5 * (1.0 - f["age"] / 0.4), Color(1.0, 0.7, 0.3))
 	var stair: Array = game.map_def.get("stair_light", [])   # T146: the way down lit: [colour, radius, strength, pool]
+	var day: Array = game.map_def.get("way_light", [])      # T191: the daylight down the way out's steps, on a first floor
 	for p: Dictionary in game.portals:
+		if p.get("day", false) and not day.is_empty():
+			pool[0] = float(day[3])
+			add.call(game.grid_to_screen(Vector2(p["tile"]) + Vector2(0, -0.5)) + Vector2(0, -34), float(day[1]), float(day[2]), day[0])
+			pool[0] = 0.0
 		if game.portal_marked(p) and (game.cleared or not p.get("needs_clear", false)):
 			if stair.is_empty():
 				add.call(game.grid_to_screen(Vector2(p["tile"])), 200.0, 0.9, p["color"])

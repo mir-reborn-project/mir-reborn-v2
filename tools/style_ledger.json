@@ -606,16 +606,16 @@
   "verdict": "HELD"
  },
  "tiles/hollow/rock_dwall_hollow_bones_x2.png": {
-  "date": "2026-12-15",
-  "hash": "fad5c1a8f293",
-  "note": "T107d: art lead PASS on drafts 3 and 4 (the Warrens' pair; the Hollow Deep's are the same pieces in its grade); owner: 'Hold cave, render rest' (moved from tiles/warrens/ to the Hollow Deep's own theme at T136, unchanged)",
-  "verdict": "PASS"
+  "date": "2026-12-31",
+  "hash": "01b220e1bde0",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
  },
  "tiles/hollow/rock_dwall_hollow_bones_y2.png": {
-  "date": "2026-12-15",
-  "hash": "a4e9257401d1",
-  "note": "T107d: art lead PASS on drafts 3 and 4 (the Warrens' pair; the Hollow Deep's are the same pieces in its grade); owner: 'Hold cave, render rest' (moved from tiles/warrens/ to the Hollow Deep's own theme at T136, unchanged)",
-  "verdict": "PASS"
+  "date": "2026-12-31",
+  "hash": "ee7504f5bfc8",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
  },
  "tiles/hollow/rock_dwall_hollow_colfall_x4.png": {
   "date": "2026-12-17",
@@ -630,28 +630,28 @@
   "verdict": "HELD"
  },
  "tiles/hollow/rock_dwall_hollow_corner_in.png": {
-  "date": "2026-12-14",
-  "hash": "3943bfc7dcb2",
-  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134' (moved from tiles/warrens/ to the Hollow Deep's own theme at T136, unchanged)",
-  "verdict": "PASS"
+  "date": "2026-12-31",
+  "hash": "750d820549df",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
  },
  "tiles/hollow/rock_dwall_hollow_corner_out.png": {
-  "date": "2026-12-14",
-  "hash": "aa345d828de7",
-  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134' (moved from tiles/warrens/ to the Hollow Deep's own theme at T136, unchanged)",
-  "verdict": "PASS"
+  "date": "2026-12-31",
+  "hash": "989d815e8f04",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
  },
  "tiles/hollow/rock_dwall_hollow_end_l.png": {
-  "date": "2026-12-14",
-  "hash": "e8fe7fcb4d30",
-  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134' (moved from tiles/warrens/ to the Hollow Deep's own theme at T136, unchanged)",
-  "verdict": "PASS"
+  "date": "2026-12-31",
+  "hash": "44e2c9913c8b",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
  },
  "tiles/hollow/rock_dwall_hollow_end_r.png": {
-  "date": "2026-12-14",
-  "hash": "7ce6fea6fc29",
-  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134' (moved from tiles/warrens/ to the Hollow Deep's own theme at T136, unchanged)",
-  "verdict": "PASS"
+  "date": "2026-12-31",
+  "hash": "16b1834795b2",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
  },
  "tiles/hollow/rock_dwall_hollow_lintel_x3.png": {
   "date": "2026-12-17",
@@ -666,28 +666,34 @@
   "verdict": "PASS"
  },
  "tiles/hollow/rock_dwall_hollow_niche_x4.png": {
-  "date": "2026-12-17",
-  "hash": "24b6cb8fcada",
-  "note": "T144: the art lead REVISE on drafts 1-3, on draft 4 these read (lintel an entrance though dim, slabs grave stones, niches an ossuary, drums fine; the bars and poles were the game's sorting, fixed in world.gd); the Surveyor PASS on draft 4; full set at 32 samples, art check PASS",
-  "verdict": "PASS"
+  "date": "2026-12-31",
+  "hash": "a17869e6dda7",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
  },
  "tiles/hollow/rock_dwall_hollow_niche_y4.png": {
-  "date": "2026-12-17",
-  "hash": "cccea234c610",
-  "note": "T144: the art lead REVISE on drafts 1-3, on draft 4 these read (lintel an entrance though dim, slabs grave stones, niches an ossuary, drums fine; the bars and poles were the game's sorting, fixed in world.gd); the Surveyor PASS on draft 4; full set at 32 samples, art check PASS",
-  "verdict": "PASS"
+  "date": "2026-12-31",
+  "hash": "068613ac5b64",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
+ },
+ "tiles/hollow/rock_dwall_hollow_nook_out.png": {
+  "date": "2026-12-31",
+  "hash": "13fa6f23b17f",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
  },
  "tiles/hollow/rock_dwall_hollow_opening_x.png": {
-  "date": "2026-12-14",
-  "hash": "b4abb4826754",
-  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134' (moved from tiles/warrens/ to the Hollow Deep's own theme at T136, unchanged)",
-  "verdict": "PASS"
+  "date": "2026-12-31",
+  "hash": "83223bb803f5",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
  },
  "tiles/hollow/rock_dwall_hollow_opening_y.png": {
-  "date": "2026-12-14",
-  "hash": "5d722ab1a28f",
-  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134' (moved from tiles/warrens/ to the Hollow Deep's own theme at T136, unchanged)",
-  "verdict": "PASS"
+  "date": "2026-12-31",
+  "hash": "d6f7213cf68f",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
  },
  "tiles/hollow/rock_dwall_hollow_pews_y3.png": {
   "date": "2026-12-17",
@@ -696,52 +702,58 @@
   "verdict": "HELD"
  },
  "tiles/hollow/rock_dwall_hollow_run_x2.png": {
-  "date": "2026-12-14",
-  "hash": "d3c4477a91ff",
-  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134' (moved from tiles/warrens/ to the Hollow Deep's own theme at T136, unchanged)",
-  "verdict": "PASS"
+  "date": "2026-12-31",
+  "hash": "17faef3c1695",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
  },
  "tiles/hollow/rock_dwall_hollow_run_x4.png": {
-  "date": "2026-12-14",
-  "hash": "8cea7eb5c9a7",
-  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134' (moved from tiles/warrens/ to the Hollow Deep's own theme at T136, unchanged)",
-  "verdict": "PASS"
+  "date": "2026-12-31",
+  "hash": "074883f8b2f8",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
  },
  "tiles/hollow/rock_dwall_hollow_run_y2.png": {
-  "date": "2026-12-14",
-  "hash": "420026089933",
-  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134' (moved from tiles/warrens/ to the Hollow Deep's own theme at T136, unchanged)",
-  "verdict": "PASS"
+  "date": "2026-12-31",
+  "hash": "8e1cdd9bc54a",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
  },
  "tiles/hollow/rock_dwall_hollow_run_y4.png": {
-  "date": "2026-12-14",
-  "hash": "c9e7c730ddcd",
-  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134' (moved from tiles/warrens/ to the Hollow Deep's own theme at T136, unchanged)",
-  "verdict": "PASS"
+  "date": "2026-12-31",
+  "hash": "9c907c1e2e3d",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
  },
  "tiles/hollow/rock_dwall_hollow_slabs_x4.png": {
-  "date": "2026-12-17",
-  "hash": "4e8684fc47bf",
-  "note": "T144: the art lead REVISE on drafts 1-3, on draft 4 these read (lintel an entrance though dim, slabs grave stones, niches an ossuary, drums fine; the bars and poles were the game's sorting, fixed in world.gd); the Surveyor PASS on draft 4; full set at 32 samples, art check PASS",
-  "verdict": "PASS"
+  "date": "2026-12-31",
+  "hash": "a2504c620887",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
  },
  "tiles/hollow/rock_dwall_hollow_slabs_y4.png": {
-  "date": "2026-12-17",
-  "hash": "05683464609b",
-  "note": "T144: the art lead REVISE on drafts 1-3, on draft 4 these read (lintel an entrance though dim, slabs grave stones, niches an ossuary, drums fine; the bars and poles were the game's sorting, fixed in world.gd); the Surveyor PASS on draft 4; full set at 32 samples, art check PASS",
-  "verdict": "PASS"
+  "date": "2026-12-31",
+  "hash": "9b40af323432",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
+ },
+ "tiles/hollow/rock_dwall_hollow_stair_day.png": {
+  "date": "2026-12-31",
+  "hash": "f6ecc7ee0ef6",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
  },
  "tiles/hollow/rock_dwall_hollow_stair_down.png": {
-  "date": "2026-12-14",
-  "hash": "25257ede3f16",
-  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134' (moved from tiles/warrens/ to the Hollow Deep's own theme at T136, unchanged)",
-  "verdict": "PASS"
+  "date": "2026-12-31",
+  "hash": "bb7b3aac516e",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
  },
  "tiles/hollow/rock_dwall_hollow_stair_up.png": {
-  "date": "2026-12-14",
-  "hash": "53691b9f78ee",
-  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134' (moved from tiles/warrens/ to the Hollow Deep's own theme at T136, unchanged)",
-  "verdict": "PASS"
+  "date": "2026-12-31",
+  "hash": "dc6c501dcc1e",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
  },
  "tiles/saltmere/bld_kit_barracks.png": {
   "date": "2026-12-29",
@@ -2298,28 +2310,28 @@
   "verdict": "PASS"
  },
  "tiles/warrens/rock_dwall_warrens_beam_x4.png": {
-  "date": "2026-12-17",
-  "hash": "03f69faf2200",
-  "note": "T143: the art lead REVISE on drafts 1 and 2 (draft 2: the bridge's planks and the fallen beam too dark against the target, hairline streaks, the shoring a little even; the decals' flat OUT waived as void); the owner on draft 2: 'Yes, lighter timber' (planks and beam lifted in the full set at 32 samples)",
+  "date": "2026-12-31",
+  "hash": "31792ab39003",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
   "verdict": "HELD"
  },
  "tiles/warrens/rock_dwall_warrens_beam_y4.png": {
-  "date": "2026-12-17",
-  "hash": "b8a6bf110386",
-  "note": "T143: the art lead REVISE on drafts 1 and 2 (draft 2: the bridge's planks and the fallen beam too dark against the target, hairline streaks, the shoring a little even; the decals' flat OUT waived as void); the owner on draft 2: 'Yes, lighter timber' (planks and beam lifted in the full set at 32 samples)",
+  "date": "2026-12-31",
+  "hash": "61a2212929c5",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
   "verdict": "HELD"
  },
  "tiles/warrens/rock_dwall_warrens_bones_x2.png": {
-  "date": "2026-12-15",
-  "hash": "7c383190b9b5",
-  "note": "T107d: art lead PASS on drafts 3 and 4 (the Warrens' pair; the Hollow Deep's are the same pieces in its grade); owner: 'Hold cave, render rest'",
-  "verdict": "PASS"
+  "date": "2026-12-31",
+  "hash": "94444d033f6e",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
  },
  "tiles/warrens/rock_dwall_warrens_bones_y2.png": {
-  "date": "2026-12-15",
-  "hash": "bf4ae99b2e6e",
-  "note": "T107d: art lead PASS on drafts 3 and 4 (the Warrens' pair; the Hollow Deep's are the same pieces in its grade); owner: 'Hold cave, render rest'",
-  "verdict": "PASS"
+  "date": "2026-12-31",
+  "hash": "768e8991a649",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
  },
  "tiles/warrens/rock_dwall_warrens_bridge_x4.png": {
   "date": "2026-12-17",
@@ -2328,39 +2340,45 @@
   "verdict": "HELD"
  },
  "tiles/warrens/rock_dwall_warrens_corner_in.png": {
-  "date": "2026-12-14",
-  "hash": "23c7b941497b",
-  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
-  "verdict": "PASS"
+  "date": "2026-12-31",
+  "hash": "7d31dad90735",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
  },
  "tiles/warrens/rock_dwall_warrens_corner_out.png": {
-  "date": "2026-12-14",
-  "hash": "6c77c2178a24",
-  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
-  "verdict": "PASS"
+  "date": "2026-12-31",
+  "hash": "d26d0213c699",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
  },
  "tiles/warrens/rock_dwall_warrens_end_l.png": {
-  "date": "2026-12-14",
-  "hash": "d6f4afd4a3a3",
-  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
-  "verdict": "PASS"
+  "date": "2026-12-31",
+  "hash": "eccc51ba8ed8",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
  },
  "tiles/warrens/rock_dwall_warrens_end_r.png": {
-  "date": "2026-12-14",
-  "hash": "2b818bd4a38a",
-  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
-  "verdict": "PASS"
+  "date": "2026-12-31",
+  "hash": "1fe012ac5dd2",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
+ },
+ "tiles/warrens/rock_dwall_warrens_nook_out.png": {
+  "date": "2026-12-31",
+  "hash": "e7dfbd3c3a0d",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
  },
  "tiles/warrens/rock_dwall_warrens_opening_x.png": {
-  "date": "2026-12-17",
-  "hash": "539f068bac89",
-  "note": "T143: the art lead REVISE on drafts 1 and 2 (draft 2: the bridge's planks and the fallen beam too dark against the target, hairline streaks, the shoring a little even; the decals' flat OUT waived as void); the owner on draft 2: 'Yes, lighter timber' (planks and beam lifted in the full set at 32 samples)",
+  "date": "2026-12-31",
+  "hash": "e57820ca758c",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
   "verdict": "HELD"
  },
  "tiles/warrens/rock_dwall_warrens_opening_y.png": {
-  "date": "2026-12-17",
-  "hash": "b2f5b6e9d76e",
-  "note": "T143: the art lead REVISE on drafts 1 and 2 (draft 2: the bridge's planks and the fallen beam too dark against the target, hairline streaks, the shoring a little even; the decals' flat OUT waived as void); the owner on draft 2: 'Yes, lighter timber' (planks and beam lifted in the full set at 32 samples)",
+  "date": "2026-12-31",
+  "hash": "fb6dd0f3513a",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
   "verdict": "HELD"
  },
  "tiles/warrens/rock_dwall_warrens_roots_x3.png": {
@@ -2376,51 +2394,57 @@
   "verdict": "HELD"
  },
  "tiles/warrens/rock_dwall_warrens_run_x2.png": {
-  "date": "2026-12-14",
-  "hash": "eb6c3b8b3665",
-  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
-  "verdict": "PASS"
+  "date": "2026-12-31",
+  "hash": "40dbc3da0153",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
  },
  "tiles/warrens/rock_dwall_warrens_run_x4.png": {
-  "date": "2026-12-14",
-  "hash": "2e9bdf5edf3e",
-  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
-  "verdict": "PASS"
+  "date": "2026-12-31",
+  "hash": "2fc868dd0c8b",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
  },
  "tiles/warrens/rock_dwall_warrens_run_y2.png": {
-  "date": "2026-12-14",
-  "hash": "4a160a06c1b5",
-  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
-  "verdict": "PASS"
+  "date": "2026-12-31",
+  "hash": "42b864307a55",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
  },
  "tiles/warrens/rock_dwall_warrens_run_y4.png": {
-  "date": "2026-12-14",
-  "hash": "322175b4abf6",
-  "note": "T134: art lead PASS on the full set (doors and stairs new since draft 2; runs, corners and ends REVISE on draft 1, draft 2 sent unreviewed); owner on draft 2: 'Complete the renders on here for t134'",
-  "verdict": "PASS"
+  "date": "2026-12-31",
+  "hash": "e7eaf8a5414a",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
+ },
+ "tiles/warrens/rock_dwall_warrens_stair_day.png": {
+  "date": "2026-12-31",
+  "hash": "2bbd525a4402",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
+  "verdict": "HELD"
  },
  "tiles/warrens/rock_dwall_warrens_stair_down.png": {
-  "date": "2026-12-17",
-  "hash": "133463538f82",
-  "note": "T143: the art lead REVISE on drafts 1 and 2 (draft 2: the bridge's planks and the fallen beam too dark against the target, hairline streaks, the shoring a little even; the decals' flat OUT waived as void); the owner on draft 2: 'Yes, lighter timber' (planks and beam lifted in the full set at 32 samples)",
+  "date": "2026-12-31",
+  "hash": "a53e7d16c624",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
   "verdict": "HELD"
  },
  "tiles/warrens/rock_dwall_warrens_stair_up.png": {
-  "date": "2026-12-17",
-  "hash": "74231be11c98",
-  "note": "T143: the art lead REVISE on drafts 1 and 2 (draft 2: the bridge's planks and the fallen beam too dark against the target, hairline streaks, the shoring a little even; the decals' flat OUT waived as void); the owner on draft 2: 'Yes, lighter timber' (planks and beam lifted in the full set at 32 samples)",
+  "date": "2026-12-31",
+  "hash": "0ea40b19e52c",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
   "verdict": "HELD"
  },
  "tiles/warrens/rock_dwall_warrens_timber_x4.png": {
-  "date": "2026-12-17",
-  "hash": "1bf2d64f1177",
-  "note": "T143: the art lead REVISE on drafts 1 and 2 (draft 2: the bridge's planks and the fallen beam too dark against the target, hairline streaks, the shoring a little even; the decals' flat OUT waived as void); the owner on draft 2: 'Yes, lighter timber' (planks and beam lifted in the full set at 32 samples)",
+  "date": "2026-12-31",
+  "hash": "0f4fb3a69c22",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
   "verdict": "HELD"
  },
  "tiles/warrens/rock_dwall_warrens_timber_y4.png": {
-  "date": "2026-12-17",
-  "hash": "7c9774bb04b2",
-  "note": "T143: the art lead REVISE on drafts 1 and 2 (draft 2: the bridge's planks and the fallen beam too dark against the target, hairline streaks, the shoring a little even; the decals' flat OUT waived as void); the owner on draft 2: 'Yes, lighter timber' (planks and beam lifted in the full set at 32 samples)",
+  "date": "2026-12-31",
+  "hash": "40202ba1ce48",
+  "note": "T191: the art lead (5/10), the Caulker, the Joiner, the Surveyor and the Lookout REVISE on the draft (ruler-straight strips where pieces overlap, the steps smooth and flat white, the galleries' edges still ruled, Vael's rock chalky), all fixed and not reviewed again; the full set at full samples, art check 0 out of range; the owner on the fixed draft: 'Yes, render here'",
   "verdict": "HELD"
  },
  "tiles/warrens/wall_side.png": {

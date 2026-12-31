@@ -182,3 +182,12 @@ here, not to CLAUDE.md.
   lights. `under()` works the light out along the edge (`walk()`), not by the tile, or each tile's ends show as upright cuts; `seen()` drops it where the next wall's crown stands in front. Clumps: `hangs()`, `clump()`.
 - What the reviewers sent back once (2026-12-31): many thin prisms read as leaves or flames (now 3-5 thick ones, one the greatest); evenly spaced ones under an edge read as runway lamps; a soft-edged root reads as smoke, a
   broken edge as rock. A wall's crystal is drawn in 32 px strips sorted on the wall's line, or the wall's own columns cut it off. At most 20 crystals' lights a screen (`tools/tests/crystals.gd`): near ones share one (`lights()`).
+- Seams, the way out, the chambers' light (T191): the wall kit wears T173's joints (`rock_kit.md`) and the whole scans, its lip chipped in slopes (a step left
+  a tower at every join). New pieces: `nook_out` (three looks; an outer corner whose legs are too short for `corner_out`, 483 of them) and `stair_day`, a first
+  floor's way out: `gen_dungeon.py` `way_out` puts `<` at the foot of the arrival room's up-screen wall, `"way_light"` (a look's `"day"`) lights it, the portal's `"day"` says so.
+  Its light is a card at the stair's head that shines one way (`day_mat`): an even one lit the vault, not the steps.
+  Which piece lies in front where two meet: `"laps"` (an odd tile two pieces share: the one whose stones cross the join) and, in an inner corner, the right-hand
+  face always (`world.gd` `sort_spill`): both own that join, and each covering the other in turn drew a strip with two upright edges.
+  `"bays"` (a floor's spec) breaks ruled edges, its own rng, the routes unchanged; a number is the length to break, on the near edges too, where the floor ends on the black.
+  Left: about 980 wall ends cut plumb against the black where the rock turns away. Fading their last columns failed twice: what lies past an end is often more rock or lit floor.
+  Shots: `tools/tests/t191_shots.gd`; before and after `tools/mockups/t191_seams.jpg`.

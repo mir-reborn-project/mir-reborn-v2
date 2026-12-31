@@ -200,8 +200,8 @@ def warrens():
 # width (gen_dungeon.py LOOKS sets "ground_span" = width / TILE_EDGE_M), lit from above as the torches light it (no sun
 # underground), greyed and tinted toward the floor's look. (theme, ground name, asset, mean luminance, grey, tint)
 FLOOR_PHOTOS = (
-    ("warrens", "earth", "dirt", 0.36, 0.25, (1.06, 0.98, 0.86)),              # the Upper Runs: dry sandy earth, 2.0 m
-    ("warrens", "ash", "dry_mud_field_001", 0.32, 0.9, (0.98, 0.96, 0.94)),   # the Deep Runs: packed ash, 3.0 m
+    ("warrens", "earth", "dirt", 0.31, 0.5, (1.04, 0.97, 0.88)),              # (T191: duller, or it glared ochre beside the timber) the Upper Runs: dry sandy earth, 2.0 m
+    ("warrens", "ash", "dry_mud_field_001", 0.30, 0.7, (1.05, 0.97, 0.88)),   # (T191: warmer, or it read as cold gravel under brown rock) the Deep Runs: packed ash, 3.0 m
     ("warrens", "cinder", "rocks_ground_06", 0.2, 0.7, (1.0, 0.9, 0.84)),     # the Cinder Galleries: scorched rock, 3.0 m
     ("hollow", "earth", "forest_ground_05", 0.32, 0.35, (0.96, 0.96, 0.92)),   # the Barrow Passage: packed earth, 2.0 m
     ("hollow", "dust", "gravelly_sand", 0.40, 0.7, (1.04, 1.0, 0.94)),        # the Ossuary: bone dust, 2.48 m

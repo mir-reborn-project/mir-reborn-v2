@@ -23,12 +23,22 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** T190's land is already in (#364, merged; its CI run 804 was green). Merge this session's second pull request ("T190: the records", #367) too: it holds only
-  the ticked card, the Log row and the budget, so it has no CI check. Without it the next session is told to do T190 again.
+- **Before starting:** merge this session's pull request (T191) once its CI check is green (never merge a red one).
+  Then open the web build on itch.io (or, for the phone, Actions → Build Android APK → Run workflow on `main`, then install the APK from the `dev` release) and play for ten
+  minutes from a new save, using the dev menu to reach anything far away. The two bosses are still foxes: their cards (T209, T210) may run before the gate or beside it.
 - **Model:** top model
 - **Paste this as the first message:**
 
-  > Read PLAN.md and do the next task: T191 The dungeons' seams (the floors' known seams closed, the boss chambers lit like the floors, and a way out you can see). One task, then open a pull request and stop.
+  > Gate 19 review. Read PLAN.md and run the review. Open a pull request when done. My play notes: <owner fills in>
+
+- **Side cards that may start now** ("Side by side", `plan/sessions.md`), each in a session of its own:
+  - T209, model top model:
+
+    > Read PLAN.md and do the side card T209 Vael, the barrow queen (the last boss is a drowned barrow queen crowned with antlers, no longer a big teal fox, with a claw, a slam and a fall of her own). One task, then open a pull request and stop.
+
+  - T210, model top model:
+
+    > Read PLAN.md and do the side card T210 Old Ember, the burnt vixen (the Den Mother is a great burnt vixen with seven charred tails, no longer the ordinary fox drawn big and red). One task, then open a pull request and stop.
 
 ## How a session works
 
@@ -292,6 +302,16 @@ Shared rules: [`group_party.md`](plan/cards/group_party.md)
 - [ ] **T209** Vael, the barrow queen
 - [ ] **T210** Old Ember, the burnt vixen
 
+### Light and crystals (owner, 2026-12-31; side cards, T212 and T213 in turn)
+
+Shared rules: [`group_crystals.md`](plan/cards/group_crystals.md)
+
+- [ ] **T211** The light he carries
+- [ ] **T212** The great crystal in the salt chapel
+- [ ] **T213** Crystals in the rocks at the dungeons' mouths
+- [ ] **T214** Crystals down the floors
+- [ ] **T215** The Hollow Deep's armour, with its own light
+
 ### The seams pass (owner, Gates 16b and 17)
 
 Shared rules: [`group_seams.md`](plan/cards/group_seams.md)
@@ -301,7 +321,7 @@ Shared rules: [`group_seams.md`](plan/cards/group_seams.md)
 - [x] **T188** Ground edges and shadows
 - [x] **T189** The town's seams
 - [x] **T190** The empty ground
-- [ ] **T191** The dungeons' seams
+- [x] **T191** The dungeons' seams
 - [ ] **GATE 19** the owner plays v0.1 from a new save after the seams pass
 
 ### The ways out of Saltmere (owner, 2026-12-29; v0.2: held until the next map is added)

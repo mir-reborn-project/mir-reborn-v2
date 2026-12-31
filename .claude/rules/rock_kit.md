@@ -131,7 +131,7 @@ here, not to CLAUDE.md.
 
 - The owner asked for "a set of angled pitches that can be put together like a jigsaw", then for "a lot busier": "Combinations of assets
   forming natural waves in elevation, boulders around the base, outcrops, rocky tiles that are walkable along [the] top". Only `kit` pieces
-  (land and shore; never `dwall_`) have any of what follows.
+  (land and shore) have all of what follows; the dungeons' `dwall_` pieces have the joints and the whole scans (T191, `jig`).
 - **Joints:** near a join both neighbours wear one shared relief (`jointed`, `JOINT_BLEND`); the piece that sorts in front there (`owned`: an x
   face's left join, a y face's right one) carries whole stones over it, its own for each variant, and its sheet dissolves over `SPILL` tiles.
   `ghost_faces` stand in for the neighbour's shade. `data/props.gd` gets `rockspill_<id>` (`spills`: the joins it crosses, in tiles from its
@@ -146,7 +146,7 @@ here, not to CLAUDE.md.
 - `--t173` renders the whole kit (not the dungeon's shapes); an existing piece keeps its old `rockfoot_` whatever the rays find.
 - Scans (T173): boulder_01 and coast_rocks_05 come in photo patches; decimated unjoined they tear along half their edges (chips up
   close, a see-through net once smoothed). The kit wears `whole_scan_*` (`welded`: joined, then decimated), smoothed a little (`calm`);
-  the dungeons' walls keep the old `scan_*`, so their pictures don't change. A free end's fall is stacked stone down to the ledge
+  the dungeons' walls too since T191 (`DW_SHADE`). A free end's fall is stacked stone down to the ledge
   below it, never one stone at the top; an end's shadow is kept beyond the end.
 
 ## Falls, rapids and the rivers' rocks (T192, `tools/falls.py`)

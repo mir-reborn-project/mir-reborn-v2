@@ -171,3 +171,12 @@ here, not to CLAUDE.md.
 - The walls are one picture (T201): `tools/pack_dwalls.py` lays every `rock_dwall_<theme>_*.png` in `tiles/<theme>/dwalls.png` (`data/dwalls.gd` says where) and `add_building` (`grid`) cuts its columns from it. **Run it after any
   change to those pieces, then import** (`floors.gd` fails otherwise; a piece whose size changed draws from its own picture meanwhile). With a picture each, the columns, sorted by depth, broke every batch: the Warrens 310 draw
   calls, now 123. It also draws them truer: Godot pads a compressed picture to a multiple of 4 px and stretches it by the old size, up to 3 px at its far side (59 of the 63 pieces); in the sheet nothing is stretched.
+- Seams, the way out, the chambers' light (T191): the wall kit wears T173's joints (`rock_kit.md`) and the whole scans, its lip chipped in slopes (a step left
+  a tower at every join). New pieces: `nook_out` (three looks; an outer corner whose legs are too short for `corner_out`, 483 of them) and `stair_day`, a first
+  floor's way out: `gen_dungeon.py` `way_out` puts `<` at the foot of the arrival room's up-screen wall, `"way_light"` (a look's `"day"`) lights it, the portal's `"day"` says so.
+  Its light is a card at the stair's head that shines one way (`day_mat`): an even one lit the vault, not the steps.
+  Which piece lies in front where two meet: `"laps"` (an odd tile two pieces share: the one whose stones cross the join) and, in an inner corner, the right-hand
+  face always (`world.gd` `sort_spill`): both own that join, and each covering the other in turn drew a strip with two upright edges.
+  `"bays"` (a floor's spec) breaks ruled edges, its own rng, the routes unchanged; a number is the length to break, on the near edges too, where the floor ends on the black.
+  Left: about 980 wall ends cut plumb against the black where the rock turns away. Fading their last columns failed twice: what lies past an end is often more rock or lit floor.
+  Shots: `tools/tests/t191_shots.gd`; before and after `tools/mockups/t191_seams.jpg`.

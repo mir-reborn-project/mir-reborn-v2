@@ -20,6 +20,9 @@
 #              tiles/<theme>/rock_<id>.png and rockshadow_<id>; the footprint (data/props.gd rockfoot_<id>) is solid
 #              except its steps and a gate's opening (T98's rampart: 'o' in the mask). A cliff's raised ground is the
 #              map's own ground up-screen of its face (Mir's way).
+#   "laps"     (T191) top-left tile of a dungeon's wall piece that lies over the piece it shares an odd tile with -> "x" or "y",
+#              its face (tools/gen_dungeon.py)
+#   "way_light" (T191) [colour, radius, strength, pool]: the daylight at a portal with "day": true, a first floor's way out
 #   "structures" char -> multi-tile prop: connected tiles of that character are
 #              one solid object, drawn from prop_<name><w>x<d>_<n>.png.
 #   "npcs"     char -> NPC kind (see NPC_TYPES in main.gd).

@@ -62,6 +62,7 @@ WARRENS_LOOK = {   # the Upper Runs: dry sandy earth and roots
     "ambience": "cave", "theme": "warrens", "ground": "earth", "span": 1.9, "ambient": (0.25, 0.2, 0.155),
     "grade": grade(0.88, 1.05, 1.03, (1.07, 0.98, 0.87), 0.55), "rock_tint": (1.1, 1.02, 0.92),
     "torch": ((1.0, 0.7, 0.38), 330, 1.05), "glow_kinds": ["ember"], "glow_light": (1.0, 0.45, 0.12), "glow_chance": 0.0,
+    "day": ((0.72, 0.87, 1.0), 360, 1.25, 0.7),      # T191: the daylight on the way out's steps
     "pool": 0.55, "stair": ((1.0, 0.72, 0.42), 440, 1.25, 0.6), "glow_power": 1.0,      # T146 (below)
     "decals": (["crack", "bones", "rubble", "roots"], 0.1),
 }
@@ -77,6 +78,7 @@ HOLLOW_LOOK = {    # the Barrow Passage: packed earth and grave slabs
     "ambience": "cave", "theme": "hollow", "ground": "earth", "span": 1.9, "ambient": (0.17, 0.2, 0.25),
     "grade": grade(0.76, 1.08, 1.0, (0.92, 1.0, 1.04), 0.58), "rock_tint": (1.4, 1.45, 1.45),
     "torch": ((1.0, 0.74, 0.5), 280, 0.9), "glow_kinds": [], "glow_light": (0.6, 0.9, 0.85), "glow_chance": 0.0,
+    "day": ((0.72, 0.86, 1.0), 330, 0.85, 0.6),
     "pool": 1.0,      # (Weatherby, draft 1: "warm each pool where it meets the cold stone")
  "stair": ((0.95, 0.8, 0.62), 420, 1.15, 0.55), "glow_power": 1.0,
     "decals": (["crack", "bones", "rubble", "roots"], 0.08),
@@ -144,6 +146,7 @@ CLUTTER = {
 SET_PIECES = {"warrens": {"roots": 10}, "warrens_2": {"timber": 8, "beam": 4}, "warrens_3": {"chasm": 2},
               "hollow": {"lintel": 8, "slabs": 8}, "hollow_2": {"niche": 16}, "hollow_3": {"coffin": 10}, "hollow_4": {"column": 7, "colfall": 4, "pews": 6}}
 SET_DEEP = {"beam": 3, "timber": 2, "slabs": 4, "niche": 4}   # (T144 draft 1, the Surveyor: 3 wide past a niche wall)   # floor this deep in front of a run a dressing replaces
+BAY_FROM = 14          # T191: an edge straight this long is ruled (tools/tile_check.py RULED_RUN)
 SET_GAP = 14           # tiles between set pieces
 SET_SOLID = "_"        # the floor under a set piece's solid cells (a post, the fallen beam): impassable, the floor's ground
 CHASM = " "            # a chasm: void with no block (no wall rises from it and no torch hangs over it)
@@ -430,7 +433,7 @@ FLOORS = [
     {   # floor 1 of the Warrens: the Upper Runs (was hand-made); its door is Saltmere's `R`
         "id": "warrens", "name": "The Upper Runs", "look": WARRENS_LOOK, "seed": 7101,
         "size": (150, 150), "shape": "burrows", "rooms": 26, "room_w": (7, 12), "room_h": (7, 11),
-        "loops": 0.4, "dead_ends": 30, "dens": 12, "rag": (0.06, 0.1), "vents": 14,
+        "loops": 0.4, "dead_ends": 30, "dens": 12, "rag": (0.06, 0.1), "vents": 14, "bays": True,
         "target": (170, 330), "spawn": (0.006, 0.030), "torch": 0.20,
         "entrance": (10, 12),
         "kinds": {"a": ("ashen", 3), "c": ("cub", 2)}, "gauntlet": ["ashen", "cub"], "gauntlet_n": 8,
@@ -449,7 +452,7 @@ FLOORS = [
     {   # T133 floor 3: the warmest floor, ember vents everywhere, more elites
         "id": "warrens_3", "name": "The Cinder Galleries", "look": CINDER_LOOK, "seed": 7401, "elite": 0.12,
         "size": (150, 150), "shape": "galleries", "halls": 3, "cuts": 2, "rooms": 14, "room_w": (10, 15), "room_h": (8, 11),
-        "dead_ends": 6, "dens": 24, "rag": (0.03, 0.03), "vents": 70,
+        "dead_ends": 6, "dens": 24, "rag": (0.03, 0.03), "vents": 70, "bays": 10,
         "target": (180, 340), "spawn": (0.007, 0.035), "torch": 0.25,
         "kinds": {"x": ("cinder_gnawer", 3), "k": ("gnawer", 2)}, "gauntlet": ["cinder_gnawer", "gnawer"], "gauntlet_n": 10,   # T138
         "mouth": ("saltmere", "R"), "up": ("warrens_2", "v"), "down": ("warrens_den", "u"), "up_name": "Up", "down_name": "Down",
@@ -1738,6 +1741,95 @@ class Floor:
 
 
     # -- T143: set pieces along the Warrens' runs ----------------------------------------------------------------------
+    def way_out(self):
+        """T191: a first floor's `<` (its landing `u` beside it) moved to the foot of the entrance room's up-screen wall, under the
+        middle of a run of 4 clear of the wall's corners, where the stair with the daylight stands (`way`: the run's first tile)."""
+        self.way = None
+        if self.spec.get("up_stair", True):
+            return
+        ux, uy = self.up
+        y = uy
+        while self.open(ux, y - 1):
+            y -= 1
+        x0 = x1 = ux
+        while self.open(x0 - 1, y) and self.rock(x0 - 1, y - 1):
+            x0 -= 1
+        while self.open(x1 + 1, y) and self.rock(x1 + 1, y - 1):
+            x1 += 1
+        spots = [x for x in range(x0 + 2, x1 - 2) if x + 3 <= x1 - 1]
+        assert spots, "the entrance room's wall is too short for the way out"
+        x = min(spots, key=lambda a: abs(a + 1 - ux))
+        lx, ly = next((a, b) for b in range(self.h) for a in range(self.w) if self.g[b][a] == "u")
+        self.g[uy][ux] = self.g[ly][lx] = "."
+        for a in range(x, x + 4):                    # nothing lies before the steps
+            for b in (y, y + 1):
+                if self.g[b][a] != "S":
+                    self.g[b][a] = "."
+        self.up, self.way = (x + 1, y), (x, y - 1)
+        self.g[y][x + 1], self.g[y][x] = "<", "u"
+
+    def bays(self):
+        """T191 (the Joiner: warrens_3's fourteen ruled edges): a floor's "bays": every up-screen edge straight for BAY_FROM tiles
+        or more is broken by bays, 3-5 long and 1-2 deep, cut into the rock where it stays MIN_WALL thick, or by a shelf of rock
+        stood out from it (try_shelf). Its own rng, after the packs and the clutter: the routes run as they did."""
+        if not self.spec.get("bays"):
+            return
+        rng = random.Random(self.spec["seed"] + 19101)
+        least = BAY_FROM if self.spec["bays"] is True else self.spec["bays"]       # (a number: that long, and the near edges too, where
+        sides = ((0, -1), (-1, 0)) + (() if self.spec["bays"] is True else ((0, 1), (1, 0)))     # the floor ends on the black)
+        near = {(sx + i, sy + j) for sx, sy in (self.up, self.down) for i in range(-6, 7) for j in range(-6, 7)} | self.lock_near
+        way = set(self.path(self.up, self.down))
+        self.n_bays = [0, 0]
+
+        def ruled():
+            out = []
+            for dx, dy in sides:
+                step = (1, 0) if dy else (0, 1)
+                edge = {(x, y) for y in range(1, self.h - 1) for x in range(1, self.w - 1) if self.open(x, y) and self.rock(x + dx, y + dy)}
+                for x, y in sorted(edge):
+                    if (x - step[0], y - step[1]) in edge:
+                        continue
+                    n = 0
+                    while (x + step[0] * n, y + step[1] * n) in edge:
+                        n += 1
+                    if n >= least:
+                        out.append(((x, y), step, (dx, dy), n))
+            return out
+        for _ in range(4):                           # (a bay's own two ends may still leave a long stretch)
+            for (x, y), st, up, n in ruled():
+                tries = list(range(3, n - 6))
+                tries.sort(key=lambda a: abs(a + 2 - n * (0.5 if n < 24 else 0.36)) + rng.uniform(0, 3))
+                for a in tries:
+                    long_, deep = rng.randint(3, 5), rng.randint(1, 2)
+                    line = [(x + st[0] * (a + i), y + st[1] * (a + i)) for i in range(long_)]
+                    if any(t in near for t in line):
+                        continue
+                    cut = [(cx + up[0] * (k + 1), cy + up[1] * (k + 1)) for cx, cy in line for k in range(deep)]
+                    if rng.random() < 0.7 and self.try_bay(cut):
+                        self.n_bays[0] += 1
+                        break
+                    out_ = [(cx - up[0] * k, cy - up[1] * k) for cx, cy in line for k in range(deep)]
+                    if not way & set(out_) and self.try_shelf(out_):
+                        self.n_bays[1] += 1
+                        break
+        assert set(self.path(self.up, self.down)) & way, "the bays moved the way"
+        self.left_ruled = len(ruled())
+
+    def try_bay(self, cells):
+        """Cuts `cells` out of the rock if every rock tile round them still lies in a MIN_WALL block and no chasm or other floor is
+        broken into; else leaves the rock as it was."""
+        cs = set(cells)
+        if any(not (4 <= x < self.w - 4 and 4 <= y < self.h - 4) or self.g[y][x] != "#" for x, y in cells):
+            return False
+        for x, y in cells:
+            self.g[y][x] = "."
+        ring = {(x + i, y + j) for x, y in cells for i in range(-3, 4) for j in range(-3, 4)} - cs
+        ok = all(self.in_wall_block(x, y) for x, y in ring if self.g[y][x] == "#") and all(self.in_block(x, y) for x, y in cells)
+        if not ok:
+            for x, y in cells:
+                self.g[y][x] = "#"
+        return ok
+
     def chasms(self):
         """The Cinder Galleries: SET_PIECES' "chasm" gaps 3 tiles wide cut across a gallery where five columns of it run
         straight (5-9 tiles across, rock 2 deep on either side), off the gauntlet, the landmarks and 12 from the stairs,
@@ -2159,11 +2251,14 @@ def make(spec):
             ends = f.bone_ends() if "bones_x2" in kit(dungeon_of(spec["id"])) else set()   # (once its bones pieces are rendered)
             f.clutter()                                                                      # T136
             f.chasms()                                                                       # T143
+            f.way_out()                                                                      # T191
+            f.bays()
             f.hgt = None
             if spec.get("fall"):                                                             # T147
                 regions = f.rooms + f.dens + [(x0, y0, x0 + rw - 1, y0 + rh - 1) for x0, y0, rw, rh in (mk["rect"] for mk in f.marks)]
                 f.hgt, f.folds, f.steep = floor_heights(f.rows(), f.up, f.down, spec["fall"], regions)
-            f.rocks, f.bare = lay_walls(f.rows(), dungeon_of(spec["id"]), spec["seed"], set(ends) | f.lm_faces, f.hgt)
+            f.rocks, f.bare = lay_walls(f.rows(), dungeon_of(spec["id"]), spec["seed"], set(ends) | f.lm_faces, f.hgt, f.way)
+            f.laps = lay_walls.laps
             f.set_pieces()                                                                   # T143
             f.landmark_pieces()                                                              # T145
             f.landmark_check()
@@ -2183,7 +2278,10 @@ def make(spec):
 # of 2 over the rock beside it along its line); a chain's free left end on an x face is `end_l`, its free right end on a y
 # face `end_r`. Variants by the floor's seed, never one next to itself. The game keeps a piece's cells on rock only
 # (`"rock_trim"`: the corners' and ends' fallen stone lies on walkable floor), so the floor is not changed.
-KIT_BASES = ("run_x2", "run_x4", "run_y2", "run_y4", "corner_out", "corner_in", "end_l", "end_r", "bones_x2", "bones_y2")
+# T191: an outer corner with a leg of one tile takes `nook_out` over the runs that meet there; a first floor's `<` stands at the foot of
+# `stair_day` (`way_out`); no two pictures take turns (A B A B). Every piece's stones cross the join it owns (render_rocks.py `owned`), so
+# where a run is stepped back over its neighbour the one whose owned end lies on the other is in front (world.gd `sort_spill`).
+KIT_BASES = ("run_x2", "run_x4", "run_y2", "run_y4", "corner_out", "corner_in", "end_l", "end_r", "bones_x2", "bones_y2", "nook_out", "stair_day")
 _ANCHORS = {}
 
 
@@ -2196,7 +2294,7 @@ def kit(dungeon):
     out = {}
     for base in KIT_BASES:
         pid = "dwall_%s_%s" % (dungeon, base)
-        if base.startswith("bones_") and "%s/rockfoot_%s" % (dungeon, pid) not in _ANCHORS:
+        if base.startswith(("bones_", "nook_", "stair_")) and "%s/rockfoot_%s" % (dungeon, pid) not in _ANCHORS:
             continue                                  # (T107c: the bones pieces not rendered yet)
         foot = _ANCHORS["%s/rockfoot_%s" % (dungeon, pid)]     # T136: each dungeon's kit in its own theme
         nv = 0
@@ -2224,11 +2322,12 @@ def face_edges(rows):
     return xe, ye, rock
 
 
-def lay_walls(rows, dungeon, seed, ends=(), hgt=None):
+def lay_walls(rows, dungeon, seed, ends=(), hgt=None, way=None):
     """{footprint top-left: piece id (":<variant>" when it has several; "a|b" two pieces at one tile)}, and the faces
     left bare. T107c: `ends` (Floor.bone_ends) are dead ends' end faces, (kind, two tiles): each gets the kit's bones
     piece first, and no corner or end piece takes its tiles (the legs beside it get runs). T147: on a floor with `hgt`
-    (floor_heights), a run of 4 whose floor in front changes by more than RAMP_STEP is laid as runs of 2."""
+    (floor_heights), a run of 4 whose floor in front changes by more than RAMP_STEP is laid as runs of 2. T191: `way` is the
+    first of the 4 tiles of the way out's stair, along an x face."""
     xe, ye, rock = face_edges(rows)
 
     def ramp(kind, span):                # the floor in front of a run's faces: +y of an x face, +x of a y face
@@ -2237,6 +2336,7 @@ def lay_walls(rows, dungeon, seed, ends=(), hgt=None):
         fr = [hgt[y + 1][x] if kind == "x" else hgt[y][x + 1] for x, y in span]
         return max(fr) - min(fr) > RAMP_STEP
     k, rng, table, bare = kit(dungeon), random.Random(seed), {}, 0
+    lay_walls.laps = laps = {}           # T191: see `lap` below
 
     def succ(kind, t):
         x, y = t
@@ -2259,13 +2359,24 @@ def lay_walls(rows, dungeon, seed, ends=(), hgt=None):
         cov = [[False] * len(ts) for _, ts in segs]
         at = [sum(len(ts) for _, ts in segs[:j]) for j in range(len(segs))]
         pieces = []                                   # (place along the chain, base, frame)
+        over = []                                     # (kind, place): an odd tile two pieces share
         for j, (kind, ts) in enumerate(segs):         # T107c: a dead end's end face: the bones piece
             for i in range(len(ts) - 1):
                 if (kind, tuple(sorted(ts[i:i + 2]))) in ends and "bones_" + kind + "2" in k and not cov[j][i]:
                     pieces.append((at[j] + i, "bones_%s2" % kind, ts[i] if kind == "x" else ts[i + 1]))
                     cov[j][i] = cov[j][i + 1] = True
+        for j, (kind, ts) in enumerate(segs):         # T191: the way out
+            if way and kind == "x" and way in ts and "stair_day" in k:
+                i = ts.index(way)
+                assert len(ts) >= i + 4 and not any(cov[j][i:i + 4]), "no room for the way out's stair"
+                pieces.append((at[j] + i, "stair_day", way))
+                cov[j][i:i + 4] = [True] * 4
+        nooks = []                                    # T191: outer corners no corner_out takes
         for j in range(len(segs) - 1):
             (ka, ta), (_, tb) = segs[j], segs[j + 1]
+            if ka == "x" and "nook_out" in k and not (len(ta) >= 2 and len(tb) >= 2 and not (cov[j][-1] or cov[j][-2] or cov[j + 1][0] or cov[j + 1][1])):
+                if not (cov[j][-1] and cov[j + 1][0]):    # (a bones piece either side is its own corner)
+                    nooks.append(ta[-1])
             if len(ta) >= 2 and len(tb) >= 2 and not (cov[j][-1] or cov[j][-2] or cov[j + 1][0] or cov[j + 1][1]):
                 pieces.append((at[j] + len(ta) - 2, "corner_out" if ka == "x" else "corner_in",
                                (ta[-1][0] - 1, ta[-1][1]) if ka == "x" else ta[-1]))
@@ -2297,8 +2408,10 @@ def lay_walls(rows, dungeon, seed, ends=(), hgt=None):
                         before, after = ((x - 1, y), (x + 1, y)) if kind == "x" else ((x, y + 1), (x, y - 1))
                         if p > 0:
                             span = ts[p - 1:p + 1]
+                            over.append((kind, at[j] + p, at[j] + p - 1))
                         elif p + 1 < len(ts):
                             span = ts[p:p + 2]
+                            over.append((kind, at[j] + p, at[j] + p + 1))
                         elif rock(*before):
                             span = [before, ts[p]]
                         elif rock(*after):
@@ -2311,16 +2424,30 @@ def lay_walls(rows, dungeon, seed, ends=(), hgt=None):
                     pieces.append((at[j] + p, base, span[0] if kind == "x" else span[-1]))
                     p += size
                 i = e
-        prev = None
+        # T191: where two pieces share a tile, the one whose joint stones cross the other's plumb end lies in front (world.gd sort_spill):
+        # the later piece on an x face, the earlier one on a y face
+        length = lambda b: int(b[-1]) if b[-1].isdigit() else 2 if b.startswith("end_") else 4
+        for kind, own_, spot in over:
+            both = [q for q in pieces if q[0] == own_] + [q for q in pieces if q[0] != own_ and q[0] <= spot < q[0] + length(q[1])]
+            if len(both) >= 2:
+                both = sorted((q[0] - (0.5 if q[0] == own_ and spot < own_ else 0), q) for q in both[:2])
+                _, base, fr = both[1 if kind == "x" else 0][1]
+                laps[(fr[0] + k[base][1][0], fr[1] + k[base][1][1])] = kind
+        names = []
         for _, base, fr in sorted(pieces):
             pid, (ox, oy), nv = k[base]
             v = rng.randrange(nv)
-            if nv > 1 and prev == (base, v):
-                v = (v + 1) % nv
+            for _ in range(nv - 1):                   # never next to itself; T191: nor two taking turns
+                if names[-1:] == [(base, v)] or len(names) > 2 and names[-2] == (base, v) and names[-1] == names[-3]:
+                    v = (v + 1) % nv
             key = (fr[0] + ox, fr[1] + oy)
             name = ("%s:%d" % (pid, v)) if nv > 1 else pid
             table[key] = (table[key] + "|" + name) if key in table else name    # (two pieces sharing a top-left tile)
-            prev = (base, v)
+            names.append((base, v))
+        for x, y in nooks:                            # (its variant by its place: the runs' draws stay as they were)
+            pid, (ox, oy), nv = k["nook_out"]
+            key, name = (x + ox, y + oy), "%s:%d" % (pid, (x * 7 + y * 13 + x * y) % nv)
+            table[key] = (table[key] + "|" + name) if key in table else name
     return table, bare
 
 
@@ -2381,6 +2508,7 @@ def gd_floor(f):
         '\t\t"glow_power": %s,' % look["glow_power"],                                                       # T146
         '\t\t"torch_pool": %s,' % look["pool"],
         '\t\t"stair_light": [%s, %s, %s, %s],' % ((col(look["stair"][0]),) + tuple(look["stair"][1:])),
+        ('\t\t"way_light": [%s, %s, %s, %s],' % ((col(look["day"][0]),) + tuple(look["day"][1:]))) if not s.get("up_stair", True) else None,   # T191
         ('\t\t"shimmer": [%s, %s],' % (col(look["shimmer"][0]), look["shimmer"][1])) if look.get("shimmer") else None,
         ('\t\t"air": %s,' % col(look["air"])) if look.get("air") else None,
         '\t\t"torch_chance": %s,' % s["torch"],
@@ -2388,6 +2516,7 @@ def gd_floor(f):
         '\t\t"rock_trim": true,',
         '\t\t"lips": true,',                                  # T143: the near edges broken (T144: the Hollow Deep's too)
         '\t\t"rocks": %s,' % gd_rocks(f.rocks),
+        '\t\t"laps": %s,' % gd_rocks(f.laps),        # T191
         '\t\t"minimap": "explored",',
         '\t\t"floor_respawn": 180.0,',
         '\t\t"leash": 18,',
@@ -2405,7 +2534,7 @@ def gd_floor(f):
         '\t\t"portals": {',
         ('\t\t\t"<": {"to": "%s", "at": "%s", "label": "%s", "color": Color(0.55, 0.75, 1.0), "stair": true, "down": false},' % (s["up"][0], s["up"][1], s["up_name"]))
         if s.get("up_stair", True) else
-        ('\t\t\t"<": {"to": "%s", "at": "%s", "label": "%s", "color": Color(0.4, 0.7, 1.0)},' % (s["up"][0], s["up"][1], s["up_name"])),
+        ('\t\t\t"<": {"to": "%s", "at": "%s", "label": "%s", "color": Color(0.4, 0.7, 1.0), "day": true},' % (s["up"][0], s["up"][1], s["up_name"])),
         '\t\t\t">": {"to": "%s", "at": "%s", "label": "%s", "color": Color(1.0, 0.8, 0.45), "stair": true, "down": true},' % (s["down"][0], s["down"][1], s["down_name"]),
         '\t\t},',
         '\t\t"rows": [',
@@ -2461,6 +2590,7 @@ def write_gd(floors):
         table, bare = lay_walls(chamber_rows(cid), dungeon_of(cid), 135)
         print("%-14s %d wall pieces, %d faces bare" % (cid, len(table), bare))
         cham.append('\t"%s": %s,' % (cid, gd_rocks(table)))
+        cham.append('\t"%s_laps": %s,' % (cid, gd_rocks(lay_walls.laps)))
     tail = "\n# T135: the boss chambers' wall pieces (data/maps.gd rows; world.gd place_rocks reads them by map id)\nconst CHAMBER_ROCKS := {\n%s\n}\n" % "\n".join(cham)
     rows, H, table = gym_slope()
     tail += ("\n# T147: gym_slope's rows, heights and wall pieces (data/gyms.gd)\nconst SLOPE_ROWS := [\n%s]\nconst SLOPE_HEIGHTS := [\n%s]\n"

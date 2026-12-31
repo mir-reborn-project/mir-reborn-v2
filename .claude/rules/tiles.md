@@ -36,7 +36,8 @@ paths:
   the Tarred Gull and all eight rooms at 1.05 m (`tile_rooms.png`).
 - `twin`: 10 runs, the rampart's x2 / x4 / x2 / x4 at (127, 198) and the dungeons' walls (`gen_dungeon.py` keeps a
   piece from standing next to itself, not two from taking turns).
-- `ruled`: `warrens_3` 14 edges, up to 38 tiles; `warrens` 1, `warrens_den` 1. The Hollow Deep's halls were built: not
+  T191: 3 left in the dungeons (it was 8): `warrens_2` (57, 65), `hollow_2` (129, 124), `hollow_3` (95, 64).
+- `ruled`: `warrens_3` 14 edges, up to 38 tiles; `warrens` 1, `warrens_den` 1 (T191: one left, `warrens_3` (118, 121), 16 tiles). The Hollow Deep's halls were built: not
   counted.
 - `centre`: Saltmere's 745 trees, bushes and stones (`world.gd` `build_prop`).
 - `marks`: the tap target's yellow diamond, the boss's cast tiles, the strike flash. They tell the player something;

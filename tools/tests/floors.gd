@@ -247,6 +247,13 @@ func generated_floors() -> void:
 		surveyor_rules(id, rows)
 		walls_laid(id, rows, id == "warrens")
 		set_pieces_placed(id, rows)
+		if id in ["warrens", "hollow"]:      # T191: a first floor's way out is a stair with the day at its head, its portal at the foot, seen from where he arrives
+			var way: Dictionary = g.portals.filter(func(p: Dictionary) -> bool: return p.get("day", false)).front() if g.portals.any(func(p: Dictionary) -> bool: return p.get("day", false)) else {}
+			var foot: Vector2i = way.get("tile", Vector2i(-99, -99))
+			var built := false
+			for r: Dictionary in g.buildings:
+				built = built or (String(r.get("rock", "")).ends_with("stair_day") and (r["rect"] as Rect2i).grow(1).has_point(foot))
+			check(built and foot == up and g.cheb(g.markers["S"] - foot) <= 12 and g.map_def.has("way_light"), "%s: the way out is a lit stair by the start (%s, start %s)" % [id, foot, g.markers["S"]])
 		# (its neighbours are the other floors: the stair's target is only named here)
 		var off := true
 		for p: Dictionary in g.portals:

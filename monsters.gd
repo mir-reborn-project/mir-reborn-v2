@@ -28,6 +28,7 @@ const NegativeShader := preload("res://negative.gdshader")
 const BOSS_ENRAGE_SPEED := 0.7  # attack interval multiplier when enraged
 var floor_memory := {}       # T70: map id -> {"t": when left, "mons": {spawn tile: the monster's state}}
 var floor_skew := 0.0        # T70: seconds added to the floors' clock (tests)
+var frame_t := 1.0 / 60.0      # T209: what a picture takes on this phone, evened out (flood)
 var tithe_acc := 0.0   # Blood Tithe's heal, carried between blows (T123)
 # Damage over time (T123): one list a monster, m["dots"] = [{kind, dps, t, acc}]: Marsh Rot's rot (T50), Deep
 # Cut's bleed, Searing Mark's burn. Lingering Salt makes each last a quarter longer at the same damage a second.
@@ -279,6 +280,11 @@ func kill_monster(m: Dictionary, loot := true) -> void:
 			game.inv.boss_kills[game.map_id] = floor_clock()
 			game.inv.save()
 		game.party.boss_down()    # T201
+		if mt.has("waves"):      # T209: her dead fall with her
+			m.erase("coming")
+			for o: Dictionary in game.monsters:
+				if o["summoned"] and o["alive"]:
+					kill_monster(o, false)
 		game.show_banner("%s has fallen! A way out opens." % mt["name"].get_slice(",", 0))
 	if loot:   # T170: after the banners above, so "Quest complete" follows them
 		game.quest_event("kill", m["type"])
@@ -411,6 +417,8 @@ func disengage(m: Dictionary) -> void:
 		m["cast_cd"] = BOSS_FIRST_CAST
 		m["next_cast"] = "slam"
 		m["called_cubs"] = false
+		m["wave"] = 0
+		m.erase("coming")
 		m["enraged"] = false
 		turn_over(m)
 		(m["spr"] as Sprite2D).modulate = MonsterTypes.TYPES[m["type"]]["tint"]
@@ -605,6 +613,7 @@ func creep(m: Dictionary) -> void:
 
 
 func update_monsters(delta: float) -> void:
+	frame_t = lerpf(frame_t, delta / maxf(Engine.time_scale, 0.01), 0.05)
 	game.tick_smoulders(delta)
 	game.tick_strikes(delta)   # T141
 	game.tick_blows(delta)
@@ -726,11 +735,13 @@ func update_boss(m: Dictionary, delta: float) -> bool:
 	var mt: Dictionary = MonsterTypes.TYPES[m["type"]]
 	var frac := float(m["hp"]) / float(m["maxhp"])
 	var who := str(mt["name"]).get_slice(",", 0)   # T181: each boss's own name in its lines
-	var says: Dictionary = mt.get("says", {})      # T209: or lines of its own
-	if not m["called_cubs"] and frac <= 0.5:
+	if mt.has("waves"):
+		if not m["called_cubs"]:      # (true: a test wants none)
+			tick_waves(m, mt, frac, delta)
+	elif not m["called_cubs"] and frac <= 0.5:
 		m["called_cubs"] = true
 		summon_cubs(m)
-		game.show_banner(says.get("calls", "%s calls her cubs!" % who), true)
+		game.show_banner("%s calls her cubs!" % who, true)
 	if not m["enraged"] and frac <= 0.25:
 		m["enraged"] = true
 		(m["spr"] as Sprite2D).modulate = monster_tint(m)
@@ -795,6 +806,78 @@ func resolve_cast(m: Dictionary, c: Dictionary) -> void:
 			game.crew.hurt(n, dmg, m["draw"], true)
 
 
+# T209: a boss's waves (MonsterTypes.WAVES): the next one is called when it is weak enough and the last has all climbed out.
+func tick_waves(m: Dictionary, mt: Dictionary, frac: float, delta: float) -> void:
+	var i: int = m.get("wave", 0)
+	if not m.has("coming"):
+		if i >= (mt["waves"] as Array).size() or frac > float(mt["waves"][i][0]):
+			return
+		var kind: String = mt["waves"][i][1]
+		m["wave"] = i + 1
+		m["coming"] = {"kind": kind, "left": int(MonsterTypes.WAVES[kind]["count"]), "t": 0.0}
+		game.show_banner(mt["says"][kind], true)
+	var c: Dictionary = m["coming"]
+	c["t"] -= delta
+	if c["t"] > 0.0:
+		return
+	var W: Dictionary = MonsterTypes.WAVES[c["kind"]]
+	if standing(W["type"]) >= room_for(W):
+		return
+	c["t"] = float(W["every"])
+	var at := risen_tile(m, int(c["left"]) if W.get("elite", false) else 0)
+	if at == m["pos"]:      # no room: the next moment
+		return
+	var one := spawn_monster(W["type"], at, true, true)
+	if W.get("elite", false):
+		roll_elite(one, true)
+	one["engaged"] = true
+	one["face"] = game.dir_name(Vector2i(signi(game.player.x - at.x), signi(game.player.y - at.y)))
+	climb_out(one)
+	c["left"] -= 1
+	if c["left"] <= 0:
+		m.erase("coming")
+
+
+# How many of a wave may stand at once, by how many pictures a second the phone draws.
+func room_for(W: Dictionary) -> int:
+	return roundi(clampf(remap(1.0 / frame_t, MonsterTypes.SLOW_FPS, MonsterTypes.FULL_FPS, float(W["least"]), float(W["most"])), float(W["least"]), float(W["most"])))
+
+
+func standing(type_id: String) -> int:
+	var n := 0
+	for o: Dictionary in game.monsters:
+		if o["type"] == type_id and o["alive"]:
+			n += 1
+	return n
+
+
+# Where one of them climbs out: her guard (`flank` 1 or 2) to her left and right, the many all over the room, nobody right beside the hero. Her own tile: nowhere.
+func risen_tile(boss: Dictionary, flank: int) -> Vector2i:
+	var from: Vector2i = boss["pos"]
+	if flank > 0:
+		for off: Vector2i in [Vector2i(2, -2), Vector2i(1, -2), Vector2i(2, -1)]:
+			var t := from + (off if flank == 1 else -off)
+			if game.tile_free(t) and reaches(t, from):
+				return t
+	for tries in 40:
+		var t := from + Vector2i(randi_range(-7, 7), randi_range(-7, 7))
+		if game.tile_free(t) and game.cheb(t - game.player) >= 2 and reaches(t, from):
+			return t
+	return from
+
+
+# In the same room, whoever stands between (with the party close round her a way past everybody was not to be found, and nobody came).
+func reaches(t: Vector2i, to: Vector2i) -> bool:
+	return not game.astar.get_id_path(t, to).is_empty()
+
+
+# T209: her dead climb out of the black water, as the Captain's drowned do, and strike once they are out.
+func climb_out(m: Dictionary) -> void:
+	game.fx.rise(m, false, false)
+	m["atk_t"] = RISEN
+	m["move_t"] = RISEN
+
+
 func summon_cubs(boss: Dictionary) -> void:
 	var placed := 0
 	for r in range(2, 4):
@@ -804,12 +887,8 @@ func summon_cubs(boss: Dictionary) -> void:
 					continue
 				var t: Vector2i = boss["pos"] + Vector2i(dx, dy)
 				if (dx + dy) % 2 == 0 and game.tile_free(t):
-					var cub := spawn_monster(MonsterTypes.TYPES[boss["type"]].get("calls", "cub"), t, true, true)
+					var cub := spawn_monster("cub", t, true, true)
 					cub["engaged"] = true
-					if cub.has("arms"):      # T209: her dead climb out of the black water, as the Captain's drowned do, and strike once they are out
-						game.fx.rise(cub, false, false)
-						cub["atk_t"] = RISEN
-						cub["move_t"] = RISEN
 					placed += 1
 
 

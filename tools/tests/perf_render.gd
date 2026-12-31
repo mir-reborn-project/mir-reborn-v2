@@ -25,6 +25,7 @@ var spots := [["town plaza", Vector2i(30, 57) + TOWN], ["forest", Vector2i(62, 3
 # stands (the most draw calls), there again and at Vael with the Captain and five sailors too (a Saltbinder: the worst case). They read
 # the most of the whole fight, not its last frame. SPOTS="warrens,party" measures those areas alone.
 const Builds := preload("res://data/builds.gd")
+const MT := preload("res://data/monster_types.gd")
 const FIGHT := 8.0
 const FOES := 8             # awake round them, at the least
 var most := [0, 0.0]        # draw calls, texture MB
@@ -65,6 +66,16 @@ func brawl() -> void:
 		if awake < FOES and g.map_id != "hollow_chamber":
 			g.spawn_monster(k, g.crew.free_tile_near(g.player, 3))["engaged"] = true
 			awake += 1
+	for m: Dictionary in g.monsters:      # T209: her flood about them, all that may stand at once, and none of them falls
+		if m["type"] == "her_thrall":
+			m["maxhp"] = 1000000
+			m["hp"] = m["maxhp"]
+		if m["boss"] and m["alive"] and MT.TYPES[m["type"]].has("waves") and waits > 0:
+			var W: Dictionary = MT.WAVES["flood"]
+			if not m.has("coming") and g.mobs.standing(W["type"]) < int(W["most"]):
+				m["coming"] = {"kind": "flood", "left": int(W["count"]), "t": 0.0}
+			m["wave"] = 99
+			g.mobs.frame_t = 0.001
 	for n: Dictionary in g.npcs:
 		if n.has("hp_max"):
 			n["hp"] = n["hp_max"]
@@ -251,6 +262,8 @@ func _process(delta: float) -> bool:
 	else:
 		most = [calls, tex]
 	if pending >= 0 and t > 1.5 + pending * 2.0 + (FIGHT if fight_area() else 1.0):
+		if spots[pending][0] == "party vael":
+			print("party vael: %d of her flood stand" % g.mobs.standing("her_thrall"))
 		area_lines.append("%-11s draw calls %4d  objects drawn %5d  nodes %5d  video mem %4.0f MB  texture mem %4.0f MB  cached sheets %d" % [spots[pending][0],
 			most[0],
 			Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),

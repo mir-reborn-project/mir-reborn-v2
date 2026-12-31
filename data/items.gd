@@ -185,6 +185,13 @@ const LOOT := {
 		{"chance": 0.03, "stone": "cut"},
 		{"chance": 0.005, "stone": "polished"},
 	],
+	"her_thrall": [],      # her waves: the many carry nothing, the four guards what her three dead did
+	"her_guard": [
+		{"chance": 0.7, "gold": [20, 35]},
+		{"chance": 0.01, "item": "tidewardens_cutlass"},
+		{"chance": 0.03, "stone": "cut"},
+		{"chance": 0.005, "stone": "polished"},
+	],
 	"pup": [
 		{"chance": 0.9, "gold": [20, 35]},
 		{"chance": 0.01, "item": "tidewardens_cutlass"},

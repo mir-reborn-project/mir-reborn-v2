@@ -1,9 +1,9 @@
 # T209: Vael moving, for the owner (not in run_all.sh; it checks nothing): short scenes of her fight in her chamber, 30 pictures a second.
-#   SEG=claw|slam|cold|rage|death FILM_DIR=<dir> xvfb-run -a -s "-screen 0 1280x720x24" godot --fixed-fps 60 --rendering-driver opengl3 \
+#   SEG=claw|slam|cold|flood|pair|rage|death FILM_DIR=<dir> xvfb-run -a -s "-screen 0 1280x720x24" godot --fixed-fps 60 --rendering-driver opengl3 \
 #     --resolution 1280x720 --path . -s tools/tests/t209_film.gd        one scene a process; ffmpeg joins them
 extends SceneTree
 const Builds := preload("res://data/builds.gd")
-const LONG := {"claw": 6.0, "slam": 3.6, "cold": 3.6, "rage": 8.0, "death": 3.6}
+const LONG := {"claw": 6.0, "slam": 3.6, "cold": 3.6, "flood": 8.0, "pair": 7.0, "rage": 4.5, "death": 3.6}
 var g
 var m: Dictionary
 var t := 0.0
@@ -48,7 +48,8 @@ func _process(delta: float) -> bool:
 		m["stun_t"] = 0.0
 		m["engaged"] = true
 		m["cast_cd"] = 99.0
-		m["called_cubs"] = seg != "rage"
+		m["called_cubs"] = seg not in ["flood", "pair"]
+		m["wave"] = 1 if seg == "pair" else 0
 		if seg != "death":
 			g.attack_target = m
 	if seg == "slam" and once(0.3, "cast"):
@@ -57,9 +58,16 @@ func _process(delta: float) -> bool:
 	if seg == "cold" and once(0.3, "cast"):
 		m["next_cast"] = "firefall"
 		m["cast_cd"] = 0.0
-	if seg == "rage" and once(0.5, "calls"):
-		m["hp"] = int(float(m["maxhp"]) * 0.49)
-	if seg == "rage" and once(3.2, "rage"):
+	if seg in ["flood", "pair"]:
+		if once(0.4, "calls"):
+			m["hp"] = int(float(m["maxhp"]) * (0.8 if seg == "flood" else 0.6))
+		var foe = null          # whoever of them stands nearest him, then the next
+		for o: Dictionary in g.monsters:
+			if o["alive"] and o["summoned"] and (foe == null or (o["pos"] - g.player).length() < (foe["pos"] - g.player).length()):
+				foe = o
+		if foe != null and (g.attack_target == null or not g.attack_target["alive"] or g.attack_target["boss"]):
+			g.attack_target = foe
+	if seg == "rage" and once(0.6, "rage"):
 		m["hp"] = int(float(m["maxhp"]) * 0.24)
 	if seg == "death" and once(0.6, "dies"):
 		g.mobs.kill_monster(m, false)

@@ -2155,10 +2155,11 @@ func drop_loot(m: Dictionary) -> void:
 			drops.append({"id": Items.own(pool[randi() % pool.size()], inv.hero_class), "gold": 0})
 		elif e.has("stone"):   # T124: one of the six at that grade
 			drops.append({"id": stones.roll(str(e["stone"])), "gold": 0})
-	var sg: int = stones.elite_grade(m["type"]) if m["elite"] else -1
+	var rich: bool = m["elite"] and not m["summoned"]      # T209: one that a boss calls up pays what its row says
+	var sg: int = stones.elite_grade(m["type"]) if rich else -1
 	if sg >= 0 and randf() < Stones.Data.ELITE_STONE:   # T124: an elite's extra roll may be a stone, one grade up
 		drops.append({"id": stones.roll(Stones.Data.GRADES[sg]), "gold": 0})
-	elif m["elite"]:
+	elif rich:
 		var order: Array = ["common", "magic", "rare"]
 		var low := 2
 		for e: Dictionary in Items.LOOT.get(m["type"], []):

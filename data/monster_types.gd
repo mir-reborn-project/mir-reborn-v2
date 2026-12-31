@@ -72,8 +72,18 @@ const BITES := {
 	"mudeater": {"gather": 8, "land": 11, "home": 0.35, "reach": 79, "keyed": true},
 	"drowned": {"gather": 9, "land": 12, "home": 0.5, "reach": 72, "keyed": true},
 	# T209 (tools/vael.py CLIPS): her claw; and `cast`, a boss's slam and fall in a clip of their own (without it they are played with the Attack's)
-	"vael": {"gather": 7, "land": 10, "home": 0.4, "reach": 115, "keyed": true, "cast": {"clip": "Cast", "gather": 9, "land": 12, "keyed": true}},
+	"vael": {"gather": 7, "land": 10, "home": 0.4, "reach": 112, "keyed": true, "cast": {"clip": "Cast", "gather": 9, "land": 12, "keyed": true}},
 }
+
+# T209 (the owner: "in waves, some pairs of powerful elites, others low health but flood the room subject to fps"): what a boss with `waves` in its row
+# ([how much of its health is left, which]) calls up. `count` come in all, `every` seconds one, `most` of them standing at once; on a phone that draws fewer
+# than FULL_FPS pictures a second fewer stand at once, down to `least` at SLOW_FPS, and the rest climb out as the first fall. When it falls they fall with it.
+const WAVES := {
+	"flood": {"type": "her_thrall", "count": 16, "most": 12, "least": 5, "every": 0.2},
+	"pair": {"type": "her_guard", "count": 2, "most": 2, "least": 2, "every": 0.5, "elite": true},
+}
+const FULL_FPS := 50.0
+const SLOW_FPS := 28.0
 
 # T203: a dungeon is made for four (plan/cards/group_party.md): on these maps a foe has so many times its kind's health and strikes so much harder. The
 # kinds stay as they are in the province (the Ashen Fox, the Gloomfox and Barrow Bones live in both), and pay the experience they always did. The bosses'
@@ -155,6 +165,15 @@ const TYPES := {
 		"level": 7, "name": "Restless Bones", "set": "skeleton", "arms": ["sword"], "hp": 24, "dmg": [2, 3], "move": 0.4, "attack": 1.0, "xp": 20,
 		"aggro": 4, "respawn": -1.0, "scale": 1.0, "tint": Color(0.75, 0.95, 0.95), "sound": "skeleton",
 	},
+	# ... and who come in her waves (WAVES): the many, a blow apiece, and the pair, elites with the great sword. What they carry in all is what the three carried
+	"her_thrall": {
+		"level": 7, "name": "Restless Bones", "set": "skeleton", "arms": ["sword"], "hp": 5, "dmg": [2, 3], "move": 0.4, "attack": 1.4, "xp": 1,
+		"aggro": 4, "respawn": -1.0, "scale": 0.95, "tint": Color(0.75, 0.95, 0.95), "sound": "skeleton",
+	},
+	"her_guard": {
+		"level": 11, "name": "Barrow Guard", "set": "skeleton", "elite_set": "skeleton_rare", "arms": ["great"], "hp": 60, "dmg": [5, 9], "move": 0.6, "attack": 1.5, "xp": 5,
+		"aggro": 6, "respawn": -1.0, "scale": 1.1, "tint": Color(0.75, 0.95, 0.95), "sound": "skeleton", "resist": {"poison": 0.0, "bleed": 0.0},
+	},
 	# T138: the Hollow Deep's own below the Barrow Passage (render_chars.py "squirrel", "limule", "mudeater", CC0).
 	"chitter": {           # the Ossuary
 		"level": 10, "name": "Marrow Chitter", "set": "squirrel", "elite_set": "squirrel_rare", "hp": 58, "dmg": [4, 8], "move": 0.45, "attack": 1.3, "xp": 45,
@@ -178,7 +197,7 @@ const TYPES := {
 		"resist": {"chill": 0.5, "freeze": 0.0},
 		# T209: a finger finds her as it did the fox drawn at 1.8 (`tap`), and the numbers rise from over her head (`tall`, px); she glides (her Idle is her walk too), at her own pace; enraged, her colours turn over (negative.gdshader) in place of ENRAGED's red;
 		# whom she calls; what her fall does to the hero is pale, for it is cold; and her words (placeholders)
-		"glides": true, "pace": {"Idle": 0.7, "Death": 0.6}, "negative": true, "calls": "her_dead", "burn": Color(0.72, 0.92, 1.0),
-		"says": {"calls": "Vael calls up her dead!", "slam": "Vael lifts her hands — get clear!", "firefall": "Grave cold falls — move!"},
+		"glides": true, "pace": {"Idle": 0.7, "Death": 0.6}, "negative": true, "waves": [[0.85, "flood"], [0.65, "pair"], [0.45, "flood"], [0.2, "pair"]], "burn": Color(0.72, 0.92, 1.0),
+		"says": {"flood": "Vael calls up her dead!", "pair": "Vael calls her guard!", "slam": "Vael lifts her hands — get clear!", "firefall": "Grave cold falls — move!"},
 	},
 }

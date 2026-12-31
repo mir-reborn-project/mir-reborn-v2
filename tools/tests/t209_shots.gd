@@ -47,7 +47,11 @@ func act(what: String) -> void:
 			m["stun_t"] = 0.0
 			g.mobs.start_cast(m)
 		"calls":
-			g.mobs.summon_cubs(put(spot + Vector2i(1, -2), "180"))
+			var her := put(spot + Vector2i(1, -2), "180")
+			her["engaged"] = true
+			her["stun_t"] = 0.0
+			her["cast_cd"] = 99.0
+			her["hp"] = int(float(her["maxhp"]) * 0.8)
 		"heap":
 			g.mobs.kill_monster(put(spot + Vector2i(1, -2), "180"), false)
 			g.mobs.kill_monster(put(spot + Vector2i(-2, 1), "090"), false)

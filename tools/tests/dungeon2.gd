@@ -113,12 +113,33 @@ func _process(delta: float) -> bool:
 		if not m["boss"]:
 			continue
 		m["engaged"] = true
-		m["hp"] = int(m["maxhp"]) * 0.4
-		var n0: int = g.monsters.size()
-		g.mobs.update_boss(m, 0.01)
-		var young: Array = g.monsters.slice(n0)
-		check(g.banner.text == "Vael calls up her dead!" and young.size() == 3 and young.all(func(c): return c["type"] == "her_dead"),
-			"Vael calls three of her dead (T209): %s, %s" % [g.banner.text, young.map(func(c): return c["type"])])
+		var MT = load("res://data/monster_types.gd")
+		for w: Array in MT.TYPES["hollow_mother"]["waves"]:      # T209: her dead in waves: the many, no more at once than the phone carries, and the pair
+			var W: Dictionary = MT.WAVES[w[1]]
+			for slow: bool in [false, true]:
+				g.mobs.frame_t = 1.0 / 20.0 if slow else 1.0 / 60.0
+				m["wave"] = (MT.TYPES["hollow_mother"]["waves"] as Array).find(w)
+				m["cast_cd"] = 9999.0
+				m["hp"] = int(float(m["maxhp"]) * float(w[0]) - 1)
+				var n0: int = g.monsters.size()
+				var room: int = W["least"] if slow else W["most"]
+				for i in 100:
+					g.mobs.update_boss(m, 0.05)
+				var out: Array = g.monsters.slice(n0)
+				check(out.size() == room and out.all(func(c): return c["type"] == W["type"] and c["elite"] == W.get("elite", false)),
+					"Vael at %d%%, %s: %d %s stand (%s)" % [roundi(100.0 * float(w[0])), "a slow phone" if slow else "a quick one", out.size(), W["type"], g.banner.text])
+				for i in 60:      # as they fall the rest climb out, and then it is over
+					for c: Dictionary in g.monsters.slice(n0):
+						if c["alive"]:
+							g.mobs.kill_monster(c, false)
+					for k in 8:
+						g.mobs.update_boss(m, 0.05)
+				var came: int = g.monsters.size() - n0
+				check(came == int(W["count"]) and not m.has("coming"), "%d came in all" % came)
+				while g.monsters.size() > n0:
+					(g.monsters.pop_back()["spr"] as Node).queue_free()
+		m["wave"] = 99
+		m["enraged"] = false
 		m["hp"] = int(m["maxhp"]) * 0.2
 		g.mobs.update_boss(m, 0.01)
 		check(g.banner.text == "Vael is enraged!", "her own name when enraged: %s" % g.banner.text)

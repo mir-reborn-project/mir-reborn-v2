@@ -58,6 +58,7 @@ run power 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/power.g
 run blow 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/blow.gd
 run supply 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/supply.gd
 run floors 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/floors.gd
+run crystals 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/crystals.gd
 run party 300 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/party.gd
 run party_fight 200 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/party_fight.gd
 run arms 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/arms.gd

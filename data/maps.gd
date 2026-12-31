@@ -50,7 +50,7 @@
 #                   time), optional clumping 0..1 (thick patches, bare between),
 #                   optional drift size in tiles (T187: wider bare ground, each drift mostly one kind)]
 #   "glow_chance"   share of floor tiles with a glowing ember decal
-#   "torch_chance"  share of wall blocks facing floor that get a torch
+#   "torch_chance"  share of wall blocks facing floor that get a torch  (on a map in data/crystals.gd, a crystal)
 #   "respawns"      false: kills stay dead until you re-enter (boss chambers, gyms; floors refill, "floor_respawn")
 #   "ground_span"   ground name -> tiles one texture covers (default 8); photo
 #                   textures need small spans to stay at real-world scale
@@ -372,6 +372,7 @@ const MAPS := {
 		"torch_chance": 0.35,
 		"blocks": {"#": {"top": "wall_top", "void": true}},    # T135: the walls are rendered pieces (Dungeons.CHAMBER_ROCKS)
 		"rock_trim": true,
+		"lips": true,      # its near edges broken into the dark, and lit from under (crystals.gd)
 		"spawns": {"B": "ember"},
 		"portals": {
 			"<": {"to": "warrens_3", "at": "v", "label": "Up", "color": Color(0.55, 0.75, 1.0), "stair": true, "down": false},
@@ -416,6 +417,7 @@ const MAPS := {
 		"torch_chance": 0.3,
 		"blocks": {"#": {"top": "wall_top", "void": true}},    # T135: the walls are rendered pieces (Dungeons.CHAMBER_ROCKS)
 		"rock_trim": true,
+		"lips": true,      # its near edges broken into the dark, and lit from under (crystals.gd)
 		"spawns": {"w": "barrow", "p": "pup", "B": "hollow_mother"},
 		"portals": {
 			"<": {"to": "hollow_4", "at": "v", "label": "Up", "color": Color(0.55, 0.75, 1.0), "stair": true, "down": false},

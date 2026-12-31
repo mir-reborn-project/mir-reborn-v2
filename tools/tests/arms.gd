@@ -77,7 +77,7 @@ func _process(delta: float) -> bool:
 				packed(id, arm["set"], ["Idle", "Run", arm.get("clip", "Attack"), "Death"])
 				if arm.has("clip") and mt.has("elite_set"):
 					check(g.get_tex(mt["elite_set"], arm["clip"], "135") != null, "%s: its elite's body has the %s clip" % [id, arm["clip"]])
-		check(users == 2, "two kinds of Bones carry arms (%d)" % users)
+		check(users == 5, "five kinds of Bones carry arms, three of them Vael's (T209): %d" % users)
 		var plain: float = 16.0 / g.ATTACK_FPS + g.folk.SENTRY_COOLDOWN
 		for a: String in g.crew.SAILOR_ARMS:
 			var arm: Dictionary = Types.ARMS[a]

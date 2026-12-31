@@ -16,8 +16,8 @@ Read when your card names a picture, or makes a boss, an armour, the sheepfold o
 | `vael-front-1.jpg` | Vael as a barrow queen, front | T209 | `plan/later.md`, "The two bosses' own looks" | follow it for the face, the antlers, the collar and the bone belt |
 | `vael-side-1.jpg` | the same, side | the same | the same | follow it for the hem and the sleeves |
 | `vael-back-1.jpg` | the same, from behind | the same | the same | follow it for the hair and the antlers' spread |
-| `old-ember-side-2.jpg` | Old Ember, a burnt vixen with seven tails | a card of her own, once the owner says yes | the same | the one to follow |
-| `old-ember-side-1.jpg` | the same with one tail | | the same | only for the coat, seen closer |
+| `old-ember-side-2.jpg` | Old Ember, a burnt vixen with seven tails | T210 | the same | the one to follow |
+| `old-ember-side-1.jpg` | the same with one tail | T210 | the same | the coat seen closer; the one to give Meshy if her body must come from there |
 | `armour-hollow-sellsword-front-1.jpg` | the Sellsword in plates over a hide coat | the Hollow Deep's armour | `GEAR.md`, "The direction now" | the plates and the pose are right; a paler coat is wanted |
 | `sheepfold-1.jpg` | a ruined fold on a moor | a second pass on T190's fold | below | T190 had built its fold before the picture came |
 

@@ -364,6 +364,7 @@ const MAPS := {
 		"torch_chance": 0.35,
 		"blocks": {"#": {"top": "wall_top", "void": true}},    # T135: the walls are rendered pieces (Dungeons.CHAMBER_ROCKS)
 		"rock_trim": true,
+		"lips": true,      # its near edges broken into the dark, and lit from under (crystals.gd)
 		"spawns": {"B": "ember"},
 		"portals": {
 			"<": {"to": "warrens_3", "at": "v", "label": "Up", "color": Color(0.55, 0.75, 1.0), "stair": true, "down": false},
@@ -405,6 +406,7 @@ const MAPS := {
 		"torch_chance": 0.3,
 		"blocks": {"#": {"top": "wall_top", "void": true}},    # T135: the walls are rendered pieces (Dungeons.CHAMBER_ROCKS)
 		"rock_trim": true,
+		"lips": true,      # its near edges broken into the dark, and lit from under (crystals.gd)
 		"spawns": {"w": "barrow", "p": "pup", "B": "hollow_mother"},
 		"portals": {
 			"<": {"to": "hollow_4", "at": "v", "label": "Up", "color": Color(0.55, 0.75, 1.0), "stair": true, "down": false},

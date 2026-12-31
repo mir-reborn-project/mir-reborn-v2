@@ -536,6 +536,7 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 	var inherit: Array[Vector2i] = []   # walkable markers and props take their neighbours' ground
 	game.floor_tiles.clear()
 	game.torches.clear()
+	game.crystals.enter()
 	game.rebuild_map_lights()
 	for fire: Dictionary in game.map_fire_defs():
 		add_fire_glow(fire)
@@ -706,6 +707,7 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 
 	# Blocks: only those touching open ground are built; the rest stays as void.
 	var torch_chance: float = game.map_def.get("torch_chance", 0.0)
+	game.crystals.plan()
 	var torch_tiles: Array[Vector2i] = []
 	for t in block_tiles:
 		if covered.has(t):
@@ -718,7 +720,7 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 		if touches:
 			sector_data(t)["blocks"].append(t)
 			if torch_chance > 0.0:
-				plan_torch(t, 1.0 if game.map_def.get("torch_at", []).has(t) else torch_chance, torch_tiles)   # T137: a landmark's torches
+				plan_torch(t, 1.0 if game.map_def.get("torch_at", []).has(t) else game.crystals.chance(t, torch_chance), torch_tiles)   # T137: a landmark's torches
 
 	if game.elev != null:
 		check_pads()
@@ -1120,6 +1122,7 @@ func build_sector(s: Vector2i) -> Array[Callable]:
 		b["decals"].append_array(d.get("fixed", []))
 		game.decals.append_array(b["decals"])
 		game.glows.append_array(b["glows"]))
+	steps.append(game.crystals.build.bind(s))
 	chunk_steps(r, b, steps)
 	steps.append(build_monsters.bind(s, d))
 	return steps
@@ -1389,6 +1392,7 @@ func build_decor(t: Vector2i, rng: RandomNumberGenerator, b: Dictionary) -> void
 				if la != null:
 					ld["anchor"] = la
 				b["decals"].append(ld)
+				game.crystals.under(t, side[1], (game.theme["stem"][ltex] as String).trim_prefix("decal_"))
 	var clutter: Dictionary = game.map_def.get("clutter", {})    # T136: ground clutter by char (gen_dungeon.py CLUTTER_DECALS)
 	if clutter.has(ch) and game.theme["decals"].has(clutter[ch]):
 		var ctex: Texture2D = game.pick(game.theme["decals"][clutter[ch]], rng)
@@ -2021,7 +2025,7 @@ func plan_torch(t: Vector2i, chance: float, placed: Array[Vector2i]) -> void:
 	if faces.is_empty():
 		return
 	for other: Vector2i in placed:
-		if game.cheb(other - t) < 4:
+		if game.cheb(other - t) < game.crystals.gap(t):
 			return
 	placed.append(t)
 	torch_at[t] = faces[0] if faces.size() == 1 or game.tile_rand(t) < 0.5 else faces[1]
@@ -2031,6 +2035,9 @@ func place_torch(t: Vector2i, lift := 0.0) -> void:
 	if not torch_at.has(t):
 		return
 	var face: Array = torch_at[t]
+	if not game.crystals.look.is_empty():      # a glowing crystal in the torch's place
+		game.crystals.on_wall(t, game.grid_to_screen(Vector2(t)) + face[0] + Vector2(0, lift), face[1])
+		return
 	var torch := game.Torch.new()
 	torch.position = game.grid_to_screen(Vector2(t)) + face[0] + Vector2(0, lift)
 	torch.outward = face[1]

@@ -160,6 +160,7 @@ var guard_yard = preload("res://guard_yard.gd").new(self)   # T129c: the barrack
 var shallows = preload("res://shallows.gd").new(self)   # T205: whoever wades, drawn as deep as the floor
 var trade_road = preload("res://trade_road.gd").new(self)   # trade_road.gd (T129a): the traders and the patrol
 var stones = Stones.new(self)   # stones.gd (T124)
+var crystals = preload("res://crystals.gd").new(self)     # crystals.gd: the dungeons' glowing crystals, and the light under their drop-offs
 var landmarks = preload("res://landmarks.gd").new(self)   # landmarks.gd (T137): the landmark rooms' lore and chests
 var sound := Sound.new()
 var ability_buttons := {}
@@ -618,6 +619,7 @@ func _ready() -> void:
 	# exported build holds no PNG file to read, only the imported version
 	light_mat.set_shader_parameter("palette_lut", PaletteLut)
 	light_layer.add_child(light_rect)
+	crystals.setup()
 	outside = OutsideView.new()     # T128: over the lighting pass, under the HP bars
 	outside.setup(self)
 	add_child(outside)
@@ -986,7 +988,7 @@ func rebuild_map_lights() -> void:
 	var defs: Array = dev_overrides[map_id]["lights"] if dev_overrides.has(map_id) else map_def.get("lights", [])
 	for ml: Dictionary in defs:
 		map_lights.append({"pos": grid_to_screen(Vector2(ml["tile"])) + Vector2(0, -float(ml["lift"])), "radius": ml["radius"],
-			"strength": ml["strength"], "phase": float(map_lights.size()) * 2.1, "colour": ml.get("colour", CANDLE), "night": ml.get("night", false)})
+			"strength": ml["strength"], "phase": float(map_lights.size()) * 2.1, "colour": ml.get("colour", crystals.look.get("light", CANDLE)), "night": ml.get("night", false)})
 
 
 func load_map(id: String, at) -> void:

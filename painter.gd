@@ -251,6 +251,13 @@ func update_lights() -> void:
 				pool[0] = 0.0
 	var tl: Array = game.map_def.get("torch_light", [Color(1.0, 0.7, 0.4), 280.0, 0.95])   # T136: a floor's own torchlight
 	for tc: Dictionary in game.torches:
+		if tc.has("light"):      # crystals.gd: a steady light, slowly breathing: [radius, strength, colour, pool]
+			var cl: Array = tc["light"]
+			var br: float = game.crystals.breath(tc["pos"], now)
+			pool[0] = float(cl[3]) * br
+			add.call(tc["pos"], float(cl[0]), float(cl[1]) * br, cl[2])
+			pool[0] = 0.0
+			continue
 		var tf := 0.85 + 0.1 * sin(now * 13.0 + tc["phase"]) + 0.05 * sin(now * 7.3 + tc["phase"] * 2.0)
 		pool[0] = float(game.map_def.get("torch_pool", 0.0)) * tf   # T146: the stone round the sconce lit warm
 		add.call(tc["pos"], float(tl[1]), float(tl[2]) * tf, tl[0])

@@ -74,7 +74,7 @@ const BITES := {
 	"mudeater": {"gather": 8, "land": 11, "home": 0.35, "reach": 79, "keyed": true},
 	"drowned": {"gather": 9, "land": 12, "home": 0.5, "reach": 72, "keyed": true},
 	# T209 (tools/vael.py CLIPS): her claw; and `cast`, a boss's slam and fall in a clip of their own (without it they are played with the Attack's)
-	"vael": {"gather": 7, "land": 10, "home": 0.4, "reach": 112, "keyed": true, "cast": {"clip": "Cast", "gather": 9, "land": 12, "keyed": true, "held": 2}},
+	"vael": {"gather": 7, "land": 10, "home": 0.4, "reach": 122, "keyed": true, "cast": {"clip": "Cast", "gather": 9, "land": 12, "keyed": true, "held": 2}},
 }
 
 # T209 (the owner: "in waves, some pairs of powerful elites, others low health but flood the room subject to fps"): what a boss with `waves` in its row

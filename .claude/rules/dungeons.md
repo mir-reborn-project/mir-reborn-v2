@@ -3,10 +3,13 @@ paths:
   - "tools/gen_dungeon.py"
   - "data/dungeons.gd"
   - "landmarks.gd"
+  - "crystals.gd"
+  - "data/crystals.gd"
+  - "tools/render_crystals.py"
   - "tools/gym_dwall.py"
   - "tiles/warrens/**"
   - "tiles/hollow/**"
-  - "tools/tests/{floors,floor_shots,dungeon2,t136_shots,t137_shots,t138_shots}.gd"
+  - "tools/tests/{crystals,crystal_shots,floors,floor_shots,dungeon2,t136_shots,t137_shots,t138_shots}.gd"
 ---
 
 # The dungeons: generated floors, the wall kit laid, looks, landmarks, pieces
@@ -171,3 +174,11 @@ here, not to CLAUDE.md.
 - The walls are one picture (T201): `tools/pack_dwalls.py` lays every `rock_dwall_<theme>_*.png` in `tiles/<theme>/dwalls.png` (`data/dwalls.gd` says where) and `add_building` (`grid`) cuts its columns from it. **Run it after any
   change to those pieces, then import** (`floors.gd` fails otherwise; a piece whose size changed draws from its own picture meanwhile). With a picture each, the columns, sorted by depth, broke every batch: the Warrens 310 draw
   calls, now 123. It also draws them truer: Godot pads a compressed picture to a multiple of 4 px and stretches it by the old size, up to 3 px at its far side (59 of the 63 pieces); in the sheet nothing is stretched.
+- **The light is crystal, not torches** (owner, 2026-12-31: "some kind of self glowing crystal", the drop-offs lit "from underneath", more of it in "the boss rooms and gauntlet areas"; "Yes, Warrens warm": amber to ember-red
+  there, sea-green to deep blue in the Hollow Deep). `crystals.gd` (`game.crystals`) + `data/crystals.gd` (a floor's three colours; **a map not listed keeps its torches**) + `tools/render_crystals.py` (`tiles/<theme>/crystals.png`,
+  `data/crystal_cells.gd`; ~25 s here, then import). `plan_torch` still says where: `chance()` and `gap()` thicken it within `GAUNTLET` steps of the way down and in a boss chamber, `faces()` keeps it off a wall's ends.
+  So `torch_light`, `torch_pool`, `torch_height` and the sconce do nothing on those maps; `torch_chance`, `torch_at` and `stair_light` still do.
+- Under a near edge (every `lip_*` and `drop_*`): the same broken rock (`render_rocks.build_edge`, the same seed) lit from below, added over the lighting pass in one mesh a sector, so it takes none of the pass's 24
+  lights. `under()` works the light out along the edge (`walk()`), not by the tile, or each tile's ends show as upright cuts; `seen()` drops it where the next wall's crown stands in front. Clumps: `hangs()`, `clump()`.
+- What the reviewers sent back once (2026-12-31): many thin prisms read as leaves or flames (now 3-5 thick ones, one the greatest); evenly spaced ones under an edge read as runway lamps; a soft-edged root reads as smoke, a
+  broken edge as rock. A wall's crystal is drawn in 32 px strips sorted on the wall's line, or the wall's own columns cut it off. At most 20 crystals' lights a screen (`tools/tests/crystals.gd`): near ones share one (`lights()`).

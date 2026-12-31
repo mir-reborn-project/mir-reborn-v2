@@ -2,7 +2,7 @@
 #   SHOT_DIR=<dir> xvfb-run -a -s "-screen 0 1920x1080x24" godot --fixed-fps 60 --rendering-driver opengl3 --resolution 1920x1080 --path . -s tools/tests/crystal_shots.gd
 # CRYSTAL_ONLY "<map>:<what>,...": `run` the most drop-offs in sight away from the gauntlet, `gauntlet` the most crystals inside it,
 # `chasm` beside a chasm, `room` the middle of a boss chamber. CRYSTAL_OFF=1: the same places with the torches they had.
-# CRYSTAL_AS=<map>: in that map's colours.
+# CRYSTAL_AS=<map>: in that map's colours. CRYSTAL_HUD=1: the whole screen, with its bars and buttons.
 extends SceneTree
 const ALL := "warrens:run,warrens:gauntlet,warrens_3:chasm,warrens_den:room,hollow:run,hollow_3:gauntlet,hollow_4:run,hollow_chamber:room"
 var g
@@ -64,7 +64,7 @@ func _process(delta: float) -> bool:
 	if step >= 0 and step < shots.size():
 		g.camera.zoom = Vector2.ONE
 		for c in g.get_children():      # the picture alone: no bars, buttons or chat
-			if c is CanvasLayer and c.layer >= 2:
+			if c is CanvasLayer and c.layer >= 2 and OS.get_environment("CRYSTAL_HUD") == "":
 				c.visible = false
 	RenderingServer.render_loop_enabled = t > next_at - 0.2      # (--fixed-fps: only the frames before a shot are drawn)
 	if t < next_at:

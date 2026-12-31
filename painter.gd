@@ -198,7 +198,7 @@ func update_floaters(delta: float) -> void:
 
 
 func update_lights() -> void:
-	var amb: Color = game.daynight.ambient() if game.map_def.get("day_night", false) else game.map_def.get("ambient", Color.WHITE)
+	var amb: Color = game.daynight.ambient() if game.map_def.get("day_night", false) else game.crystals.air(game.map_def.get("ambient", Color.WHITE))
 	var grade: Dictionary = game.map_def.get("grade", {})
 	game.light_mat.set_shader_parameter("saturation", grade.get("saturation", 1.0))
 	game.light_mat.set_shader_parameter("contrast", grade.get("contrast", 1.0))
@@ -218,12 +218,13 @@ func update_lights() -> void:
 	var add := func(world: Vector2, radius: float, strength: float, col: Color) -> void:
 		var p: Vector2 = xf * world
 		radius *= game.camera.zoom.x     # T128: the still is taken zoomed out
-		if daylight or ls.size() >= MAX_LIGHTS or p.x < -radius or p.y < -radius or p.x > vs.x + radius or p.y > vs.y + radius:
+		var high := radius / 1.5         # (the shader squashes a light to this: one past it lights nothing on the screen, and took a place)
+		if daylight or ls.size() >= MAX_LIGHTS or p.x < -radius or p.y < -high or p.x > vs.x + radius or p.y > vs.y + high:
 			return
 		ls.append(Vector4(p.x, p.y, radius, strength))
 		cs.append(Vector4(col.r, col.g, col.b, pool[0]))
 	# The hero's light first so it is never dropped.
-	add.call(game.grid_to_screen(game.draw_grid) + Vector2(0, -20), 360.0, 1.0, Color(1.0, 0.88, 0.7))
+	add.call(game.grid_to_screen(game.draw_grid) + Vector2(0, -20), 360.0, 1.0 if game.crystals.look.is_empty() else game.crystals.HERO, Color(1.0, 0.88, 0.7))
 	game.fx.add_lights(add)
 	for m: Dictionary in game.monsters:
 		if m["cast"] != null:

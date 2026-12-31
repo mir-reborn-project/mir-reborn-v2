@@ -1155,6 +1155,8 @@ func decor_row(r: Rect2i, b: Dictionary) -> void:
 		for x in range(r.position.x, r.end.x):
 			var ch: String = map_chars[y * game.map_w + x]
 			if ch == " " or bdefs.has(ch) or structdefs.has(ch) or propdefs.has(ch) or pdefs.has(ch) or (gdefs.has(ch) and ch in impassable):
+				if pdefs.has(ch) or propdefs.has(ch):
+					game.crystals.bare(Vector2i(x, y))
 				continue
 			build_decor(Vector2i(x, y), rng, b)
 
@@ -2022,6 +2024,7 @@ func plan_torch(t: Vector2i, chance: float, placed: Array[Vector2i]) -> void:
 		faces.append([Vector2(-24, 16), Vector2(-0.83, 0.55)])   # left face, looks down-left
 	if not game.is_solid(t + Vector2i(1, 0)):
 		faces.append([Vector2(24, 16), Vector2(0.83, 0.55)])     # right face, looks down-right
+	faces = game.crystals.faces(t, faces, chance >= 1.0)
 	if faces.is_empty():
 		return
 	for other: Vector2i in placed:

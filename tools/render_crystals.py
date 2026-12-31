@@ -4,7 +4,7 @@ offs ... have some glowing lights light them from underneath"), rendered in Blen
 
   tiles/<theme>/crystals.png + data/crystal_cells.gd (name -> x, y, w, h and the pixel that sits on its spot)
 
-  wall_<f>_<n>   a cluster burst from a wall's face, where a torch hung (f 0: a face looking down-left, 1: down-right)
+  wall_<f>_<n>   a cluster grown from a wall's face, where a torch hung (f 0: a face looking down-left, 1: down-right)
   vein_<f>_<n>   a crack of them from the floor to head height (the gauntlets and the boss chambers have more of these)
   hang_<a>_<n>   a cluster on the broken face under a floor's near edge (a x: the void at +y, y: at +x), on black: drawn added
   under_<a>_<n>  the lip's own rock (render_rocks.py `build_edge`, the same seed, so the same broken edge) lit from below, on black
@@ -25,45 +25,53 @@ WORK = os.path.join(HERE, ".cache", "crystals")
 sys.path.insert(0, HERE)
 THEMES = ("warrens", "hollow")
 # linear colours: the crystal's dark, its body, its hottest. Muted at the ends, bright only as light (STYLE.md 4).
-HUES = {"warrens": ((0.05, 0.012, 0.002), (0.85, 0.3, 0.05), (1.0, 0.8, 0.42)),
-        "hollow": ((0.0, 0.022, 0.028), (0.05, 0.5, 0.42), (0.62, 1.0, 0.88))}
-STONE = {"warrens": (0.62, 0.47, 0.34), "hollow": (0.34, 0.4, 0.39)}
+HUES = {"warrens": ((0.045, 0.011, 0.002), (0.78, 0.3, 0.045), (1.0, 0.8, 0.44)),
+        "hollow": ((0.0, 0.018, 0.026), (0.035, 0.4, 0.45), (0.6, 0.97, 1.0))}
+STONE = {"warrens": (1.25, 0.95, 0.7), "hollow": (0.95, 1.0, 0.86)}
 FACES = {"0": -45, "1": 45, "x": -45, "y": 45}
-NAMES = ["wall_%d_%d" % (f, n) for f in (0, 1) for n in range(3)] + ["vein_%d_%d" % (f, n) for f in (0, 1) for n in range(2)] \
-    + ["hang_%s_%d" % (a, n) for a in "xy" for n in range(3)] + ["under_%s_%d" % (a, n) for a in "xy" for n in range(4)]
+NAMES = ["wall_%d_%d" % (f, n) for f in (0, 1) for n in range(4)] + ["vein_%d_%d" % (f, n) for f in (0, 1) for n in range(2)] \
+    + ["hang_%s_%d" % (a, n) for a in "xy" for n in range(4)] + ["under_%s_%d" % (a, n) for a in "xy" for n in range(4)]
 DROPS = ["drop_%s_%d" % (a, n) for a in "xy" for n in range(3)]      # (only the Warrens have a chasm)
-UNDER_H = 1.9           # metres of face under a lip: past where its light ends
-GLOW = {"under": (0.12, 0.75, 1.3), "drop": (0.3, 1.5, 2.3)}         # metres down: the light begins, is full to, is gone
+UNDER_H = 2.7           # metres of face under a lip: past where its light ends
+GLOW = {"under": (0.2, 1.25, 2.25), "drop": (0.5, 1.8, 2.7)}         # metres down: the light begins, is full to, is gone
+# (length, radius) in metres of each cluster's great crystals, the first the one it is named by: few and thick (Weatherby, 2026-12-31:
+# many thin ones read as a leaf or a flame)
+WALL = [((0.86, 0.125), (0.56, 0.1), (0.42, 0.085), (0.3, 0.07)), ((0.72, 0.14), (0.6, 0.095), (0.3, 0.08)),
+        ((0.95, 0.115), (0.5, 0.115), (0.46, 0.075), (0.34, 0.09), (0.22, 0.06)), ((0.62, 0.12), (0.4, 0.1), (0.3, 0.07))]
+HANG = [((0.84, 0.13), (0.56, 0.1), (0.36, 0.085), (0.26, 0.07)), ((0.6, 0.115), (0.4, 0.085), (0.24, 0.075)),
+        ((0.46, 0.1), (0.24, 0.07)), ((0.72, 0.1), (0.62, 0.12), (0.3, 0.08))]
+VEIN = [((0.16, ((1.3, 0.175), (0.86, 0.14), (0.6, 0.12), (0.42, 0.1), (0.28, 0.08))), (1.12, ((0.66, 0.11), (0.42, 0.09), (0.26, 0.07)))),
+        ((0.1, ((1.05, 0.16), (0.95, 0.13), (0.5, 0.13), (0.3, 0.09))), (0.98, ((0.8, 0.125), (0.46, 0.095), (0.3, 0.075))), (1.62, ((0.4, 0.085), (0.24, 0.065))))]
 
 
 def crystal(name, base, d, L, r, mat, root, rng):
-    """One crystal: a six-sided prism, no two sides alike, its shoulders uneven, its point off its middle or snapped."""
+    """One crystal: a thick six-sided prism, no two sides alike, closed by a short blunt point off its middle, or snapped across."""
     from mathutils import Vector
     import render_props3d as P
     d = Vector(d).normalized()
     u = d.cross(Vector((0, 0, 1)) if abs(d.z) < 0.9 else Vector((1, 0, 0))).normalized()
     v = d.cross(u)
-    a0, flat = rng.uniform(0, 1), rng.uniform(0.68, 1.0)
-    ang = [a0 + k * math.tau / 6 + rng.uniform(-0.2, 0.2) for k in range(6)]
-    rad = [r * rng.uniform(0.8, 1.18) for _ in range(6)]
-    snapped = rng.random() < 0.18
-    lean = (rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3))
+    a0, flat = rng.uniform(0, 1), rng.uniform(0.8, 1.0)
+    ang = [a0 + k * math.tau / 6 + rng.uniform(-0.13, 0.13) for k in range(6)]
+    rad = [r * rng.uniform(0.88, 1.12) for _ in range(6)]
+    snapped = rng.random() < 0.2
+    tip = (rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3))
+    point = min(0.3, 1.15 * r / L)                                       # its slopes about 45 degrees, however long it is
     V, UV = [], []
-    for j, (t, k) in enumerate(((-0.08, 0.9), (0.4, 1.0), (0.78, 0.86))):
+    for j, k in enumerate((0.94, 1.0, 0.95, 0.24)):
         for i in range(6):
-            tt = t + (rng.uniform(-0.1, 0.08) if j == 2 else 0.0)
-            if snapped and j == 2:
-                tt = 0.66 + 0.16 * math.cos(ang[i] - a0) + rng.uniform(-0.03, 0.03)
-            p = Vector(base) + d * (L * tt) + (u * math.cos(ang[i]) + v * math.sin(ang[i]) * flat) * rad[i] * k
-            V.append(p)
+            if j == 3:
+                tt = 1.0 - (0.02 if not snapped else point * 0.8 - 0.05 * math.cos(ang[i] - a0))
+                k = 0.24 if not snapped else 0.72
+            else:
+                tt = (-0.12, 0.45, 1.0 - point + rng.uniform(-0.05, 0.04))[j] - (0.08 if snapped and j == 2 else 0.0)
+            off = (u * math.cos(ang[i]) + v * math.sin(ang[i]) * flat) * rad[i] * k
+            V.append(Vector(base) + d * (L * tt) + off + ((u * tip[0] + v * tip[1]) * r if j == 3 else Vector()))
             UV.append((max(tt, 0.0), i / 6))
-    V.append(Vector(base) + d * L * (0.7 if snapped else 1.0) + (u * lean[0] + v * lean[1]) * r)
-    UV.append((0.7 if snapped else 1.0, 0.5))
-    F = [(j * 6 + i, j * 6 + (i + 1) % 6, j * 6 + 6 + (i + 1) % 6, j * 6 + 6 + i) for j in range(2) for i in range(6)]
-    F += [(12 + i, 12 + (i + 1) % 6, 18) for i in range(6)]
+    F = [(j * 6 + i, j * 6 + (i + 1) % 6, j * 6 + 6 + (i + 1) % 6, j * 6 + 6 + i) for j in range(3) for i in range(6)] + [tuple(range(18, 24))]
     o = P.mesh_obj(name, V, F, UV, mat, root)
     b = o.modifiers.new("bevel", "BEVEL")
-    b.width, b.segments, b.limit_method = r * 0.09, 1, "ANGLE"
+    b.width, b.segments, b.limit_method = r * 0.07, 1, "ANGLE"
     return o
 
 
@@ -75,7 +83,7 @@ def crystal_mat(theme):
     from polyhaven import photo
     if os.environ.get("RENDER_GREY"):
         return P.flat_mat("crystal", (0.62, 0.62, 0.62), 0.5)
-    photo("marble_01")
+    photo("marble_rock_02")
     deep, hue, hot = HUES[theme]
     m = P.flat_mat("crystal", tuple(c * 0.6 for c in deep), 0.16)
     nt = m.node_tree
@@ -92,28 +100,38 @@ def crystal_mat(theme):
                 link(x, n.inputs[k])
         return n.outputs[0]
     co, im, uv, sep, lw, ob = N("ShaderNodeTexCoord"), N("ShaderNodeTexImage"), N("ShaderNodeUVMap"), N("ShaderNodeSeparateXYZ"), N("ShaderNodeLayerWeight"), N("ShaderNodeObjectInfo")
-    im.image = bpy.data.images.load(os.path.join(HERE, ".cache", "marble_01_diff_1k.jpg"))
+    im.image = bpy.data.images.load(os.path.join(HERE, ".cache", "marble_rock_02_diff_1k.jpg"))
     im.projection, im.projection_blend = "BOX", 0.3
     mp, bw = N("ShaderNodeMapping"), N("ShaderNodeRGBToBW")
-    mp.inputs["Scale"].default_value = (2.6, 2.6, 2.6)
+    mp.inputs["Scale"].default_value = (1.5, 1.5, 1.5)
     link(co.outputs["Object"], mp.inputs["Vector"])
     link(mp.outputs["Vector"], im.inputs["Vector"])
     link(im.outputs["Color"], bw.inputs["Color"])
     link(uv.outputs["UV"], sep.inputs["Vector"])
     nz = N("ShaderNodeTexNoise")
-    nz.inputs["Scale"].default_value, nz.inputs["Detail"].default_value = 7.0, 5.0
+    nz.inputs["Scale"].default_value, nz.inputs["Detail"].default_value = 4.0, 3.0
     link(co.outputs["Object"], nz.inputs["Vector"])
-    veil = math_("ADD", math_("MULTIPLY", bw.outputs["Val"], 0.55), math_("MULTIPLY", nz.outputs["Fac"], 0.75))
-    along = math_("SUBTRACT", 1.02, math_("MULTIPLY", sep.outputs["X"], 0.62))
-    heart = math_("SUBTRACT", 1.0, math_("MULTIPLY", lw.outputs["Facing"], 0.62))
-    own = math_("ADD", 0.82, math_("MULTIPLY", ob.outputs["Random"], 0.36))
-    heat = math_("MULTIPLY", math_("MULTIPLY", veil, along), math_("MULTIPLY", heart, own))
+    vein = N("ShaderNodeMapRange")                                       # the marble's dark cracks, drawn out: they are seen at game size
+    for k, x in (("From Min", 0.2), ("From Max", 0.5), ("To Min", 0.35), ("To Max", 1.0)):
+        vein.inputs[k].default_value = x
+    link(bw.outputs["Val"], vein.inputs["Value"])
+    veil = math_("MULTIPLY", vein.outputs["Result"], math_("ADD", 0.62, math_("MULTIPLY", nz.outputs["Fac"], 0.76)))
+    along = math_("SUBTRACT", 1.5, math_("MULTIPLY", sep.outputs["X"], 1.3))    # hot where it leaves the rock, its point nearly clear
+    heart = math_("SUBTRACT", 1.0, math_("MULTIPLY", lw.outputs["Facing"], 0.4))
+    geo, dot = N("ShaderNodeNewGeometry"), N("ShaderNodeVectorMath")      # each face its own tone, as cut stone has
+    dot.operation = "DOT_PRODUCT"
+    dot.inputs[1].default_value = (0.62, -0.3, 0.72)
+    link(geo.outputs["True Normal"], dot.inputs[0])
+    facet = math_("ADD", 0.56, math_("MULTIPLY", dot.outputs["Value"], 0.62))
+    own = math_("ADD", 0.86, math_("MULTIPLY", ob.outputs["Random"], 0.28))
+    heat = math_("MULTIPLY", math_("MULTIPLY", veil, along), math_("MULTIPLY", math_("MULTIPLY", heart, facet), own))
     ramp = N("ShaderNodeValToRGB")
     e = ramp.color_ramp.elements
-    e[0].position, e[0].color = 0.12, (*deep, 1)
-    e[1].position, e[1].color = 0.86, (*hot, 1)
-    mid = e.new(0.46)
-    mid.color = (*hue, 1)
+    e[0].position, e[0].color = 0.08, (*deep, 1)
+    e[1].position, e[1].color = 0.94, (*hot, 1)
+    for at, k in ((0.26, 0.3), (0.58, 0.95)):
+        mid = e.new(at)
+        mid.color = (*(c * k for c in hue), 1)
     link(heat, ramp.inputs["Fac"])
     link(ramp.outputs["Color"], b.inputs["Emission Color"])
     b.inputs["Emission Strength"].default_value = 1.0
@@ -124,27 +142,83 @@ def crystal_mat(theme):
     return m
 
 
-def cluster(root, at, axis, n, L, r, mat, stone, rng, spread=0.75, tag="c"):
-    """n crystals out of one root: the longest along the axis, the rest leaning away and shorter, small ones round their feet and
-    broken stone where they split the rock."""
+def cluster(root, at, axis, sizes, mat, stone, hue, rng, tag="c", collar=1.0):
+    """A few great crystals out of one root, the first the greatest and along the axis, the rest leaning away from it, their feet
+    touching; round them a collar of the wall's own rock, split and lifted, and lit by them."""
+    import bpy
     from mathutils import Vector
     import render_props3d as P
-    axis = Vector(axis).normalized()
+    at, axis = Vector(at), Vector(axis).normalized()
     side = axis.cross(Vector((0, 0, 1))).normalized()
     up = side.cross(axis)
-    for i in range(n + n * 2):
-        small = i >= n
-        a, k = rng.uniform(0, math.tau), (0.0 if i == 0 else rng.uniform(0.3, 1.0)) * spread
-        d = axis + (side * math.cos(a) + up * math.sin(a)) * k * (1.5 if small else 1.0)
-        off = (side * math.cos(a) + up * math.sin(a)) * r * (rng.uniform(1.4, 3.2) if small else (0 if i == 0 else rng.uniform(0.7, 1.7)))
-        ll = L * (rng.uniform(0.14, 0.34) if small else 1.0 if i == 0 else rng.uniform(0.42, 0.86) * (1 - 0.3 * k))
-        crystal("%s%d" % (tag, i), Vector(at) + off, d, ll, r * (rng.uniform(0.25, 0.5) if small else 1.0 if i == 0 else rng.uniform(0.5, 0.9)), mat, root, rng)
-    for i in range(7):
-        a, q = rng.uniform(0, math.tau), r * rng.uniform(1.2, 3.4)
-        s = r * rng.uniform(1.1, 2.6)
-        p = Vector(at) + (side * math.cos(a) + up * math.sin(a)) * q - axis * s * 0.25
-        P.scan(rng.choice(P.STONES[:2]), (s, s * rng.uniform(0.7, 1.1), s * rng.uniform(0.5, 0.8)), p, root, rng.uniform(0, 360),
-               (rng.uniform(-40, 40), rng.uniform(-40, 40)), stone, sink=s * 0.3)
+    r0, a = sizes[0][1], rng.uniform(0, math.tau)
+    for i, (L, r) in enumerate(sizes):
+        if i == 0:
+            crystal(tag + "0", at, axis, L, r, mat, root, rng)
+            continue
+        a += math.tau / max(len(sizes) - 1, 2) * rng.uniform(0.7, 1.25)
+        way = side * math.cos(a) + up * math.sin(a) * 0.8
+        crystal("%s%d" % (tag, i), at + way * (r0 + r) * rng.uniform(0.62, 0.9), axis + way * rng.uniform(0.28, 0.75), L, r, mat, root, rng)
+    swell(tag, at, r0 * 4.0 * collar, stone, root, rng)
+    for i in range(3):                                                   # shards of it lifted against the crystals' feet
+        b, s = rng.uniform(0, math.tau), r0 * rng.uniform(1.2, 1.9) * collar
+        q = at + (side * math.cos(b) + up * math.sin(b)) * (r0 * rng.uniform(1.3, 1.7)) - axis * s * 0.25
+        P.scan(rng.choice(P.STONES[:2]), (s * rng.uniform(1.0, 1.5), s * rng.uniform(0.7, 1.0), s * rng.uniform(0.5, 0.75)), q, root, rng.uniform(0, 360),
+               (rng.uniform(-35, 35), rng.uniform(-35, 35)), stone, sink=s * 0.3)
+    li = bpy.data.lights.new("own", "POINT")                             # its own light on that rock
+    li.energy, li.shadow_soft_size, li.color = 260.0 * r0 * r0, 0.12, hue
+    lo = bpy.data.objects.new("own", li)
+    lo.parent, lo.location = root, at + axis * sizes[0][0] * 0.55 + side * r0 * 1.8 + up * r0 * 1.6
+    bpy.context.scene.collection.objects.link(lo)
+
+
+def swell(name, at, wide, stone, root, rng):
+    """The wall's rock swollen and cracked round a cluster's root: a low broken dome on the face (out is -y), broken off at its rim
+    (`faded`), so the picture has no edge where it meets the wall."""
+    import render_props3d as P
+    rings, n, V, UV, F = 9, 22, [], [], []
+    lump = [(rng.uniform(0, math.tau), rng.uniform(0.25, 0.8), rng.uniform(0.12, 0.32)) for _ in range(9)]
+    for j in range(rings + 1):
+        q = j / rings
+        for i in range(n):
+            a = i / n * math.tau + (j % 2) * math.pi / n
+            x, z = q * math.cos(a), q * math.sin(a)
+            h = 0.42 * (1 - q * q)
+            for la, lr, lw in lump:                                      # flat-topped blocks, as the wall's own are
+                h += 0.17 * max(0.0, min(1.0, (lw + 0.12 - math.hypot(x - lr * math.cos(la), z - lr * math.sin(la))) / 0.1))
+            h += rng.uniform(-0.035, 0.035)
+            V.append((x * wide, -h * wide * (1 - q ** 4), z * wide))
+            UV.append((x * wide / 1.4 + at.x, z * wide / 1.4 + at.z))
+    F = [(j * n + i, j * n + n + i, j * n + n + (i + 1) % n, j * n + (i + 1) % n) for j in range(rings) for i in range(n)]
+    o = P.mesh_obj(name + "_swell", V, F, UV, faded(stone, wide), root)
+    o.location = at
+    return o
+
+
+def faded(stone, wide):
+    """The stone's material, a copy that ends in a broken edge short of `wide` metres from its object's middle: a soft one read as smoke."""
+    m = stone.copy()
+    nt = m.node_tree
+    N, link = nt.nodes.new, nt.links.new
+    out = next(q for q in nt.nodes if q.type == "OUTPUT_MATERIAL")
+    was = out.inputs["Surface"].links[0].from_socket
+    co, ln, nz, ad, mr, clear, mix = N("ShaderNodeTexCoord"), N("ShaderNodeVectorMath"), N("ShaderNodeTexNoise"), N("ShaderNodeMath"), N("ShaderNodeMapRange"), N("ShaderNodeBsdfTransparent"), N("ShaderNodeMixShader")
+    ln.operation, ad.operation = "LENGTH", "MULTIPLY_ADD"
+    nz.inputs["Scale"].default_value, nz.inputs["Detail"].default_value, nz.inputs["Roughness"].default_value = 2.2 / wide, 2.0, 0.5
+    link(co.outputs["Object"], ln.inputs[0])
+    link(co.outputs["Object"], nz.inputs["Vector"])
+    link(nz.outputs["Fac"], ad.inputs[0])
+    ad.inputs[1].default_value = wide * 0.9
+    link(ln.outputs["Value"], ad.inputs[2])
+    for k, x in (("From Min", wide * 1.16), ("From Max", wide * 1.22), ("To Min", 0.0), ("To Max", 1.0)):
+        mr.inputs[k].default_value = x
+    mr.interpolation_type = "SMOOTHSTEP"
+    link(ad.outputs["Value"], mr.inputs["Value"])
+    link(mr.outputs["Result"], mix.inputs["Fac"])
+    link(was, mix.inputs[1])
+    link(clear.outputs["BSDF"], mix.inputs[2])
+    link(mix.outputs["Shader"], out.inputs["Surface"])
+    return m
 
 
 def draw_piece(theme, name, samples):
@@ -181,34 +255,37 @@ def draw_piece(theme, name, samples):
             nt.links.new(tex.outputs["Color"], bump.inputs["Height"])
             nt.links.new(bump.outputs["Normal"], nt.nodes["Principled BSDF"].inputs["Normal"])
         UV = [((float(p[:2] @ al) + n * 0.37) / 1.4, float(p[2]) / 1.4) for p in V]
-        P.mesh_obj("face", V, [tuple(int(i) for i in f) for f in F], UV, mat, None)
+        for k in (0, -1, 1):                                             # its like on either side a little behind, or a dark slit stood where tiles met
+            by = np.append(al * B.TILE_M * k, 0.0) - np.append(np.array([-1.0, -1.0] if face == "x" else [1.0, -1.0]) * 0.05 * abs(k), 0.0)
+            P.mesh_obj("face%d" % k, V + by, [tuple(int(i) for i in f) for f in F], UV, mat, None)
         bpy.data.objects["sun"].data.energy = 0.0
         sc.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.0
         out = np.array([-1.0, -1.0] if face == "x" else [1.0, -1.0]) / math.sqrt(2)      # from the face into the void
         deep = GLOW[kind][1] + 0.55
         for k in range(-3, 4):                                           # a row of lights along the void, so tile meets tile evenly
             li = bpy.data.lights.new("deep", "POINT")
-            li.energy, li.shadow_soft_size = 11.0 if kind == "under" else 19.0, 0.2
+            li.energy, li.shadow_soft_size = (26.0 if kind == "under" else 30.0) * (1.0 if grey else 3.6), 0.7     # wide: a narrow one lit the rock in steps
             lo = bpy.data.objects.new("deep", li)
-            q = out * 0.8 + al * k * 0.8
+            q = out * 1.3 + al * k * 0.8
             lo.location = (q[0], q[1], -deep)
             sc.collection.objects.link(lo)
     else:
         P.overhead(sc)
-        bpy.data.objects["sun"].data.energy = 2.2 if grey else 0.9       # the rock round it is lit mostly by its own glow
-        sc.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.6 if grey else 0.3
+        bpy.data.objects["sun"].data.energy = 2.2 if grey else 1.7       # the rock round it is lit mostly by its own glow
+        sc.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.6 if grey else 1.5      # much sky: the undersides of the rock at its root were black scraps on a lit wall
         root = P.prop_root("crystal", FACES[face])
         mat = crystal_mat(theme)
-        stone = P.flat_mat("stone", (0.3, 0.3, 0.3), 0.9) if grey else P.tinted_mat("host", "rock_wall_08", STONE[theme], 0.92, stain=0.5, stain_scale=9.0)
+        stone = P.flat_mat("stone", (0.3, 0.3, 0.3), 0.9) if grey else P.tinted_mat("host", "rock_wall_08", tuple(1.5 * c for c in STONE[theme]), 0.92, stain=0.5, stain_scale=9.0)
+        hue = HUES[theme][1]
         if kind == "wall":
-            cluster(root, (0, 0.02, 0.95 + rng.uniform(-0.1, 0.15)), (rng.uniform(-0.35, 0.35), -1.0, 0.62), 6 + n % 2, 0.66, 0.085, mat, stone, rng)
+            cluster(root, (0, 0.0, 0.9 + rng.uniform(-0.1, 0.15)), (rng.choice((-1, 1)) * rng.uniform(0.1, 0.5), -1.0, rng.uniform(1.0, 1.7)), WALL[n], mat, stone, hue, rng)
         elif kind == "hang":
-            cluster(root, (rng.uniform(-0.08, 0.08), -0.08, -0.62), (rng.uniform(-0.4, 0.4), -1.0, 0.75), 6, 0.62, 0.085, mat, stone, rng)
-        else:                                                            # a crack climbing the wall, its great ones at the foot
-            x = rng.uniform(-0.12, 0.12)
-            for k, (z, L, r) in enumerate(((0.12, 0.95, 0.125), (0.55, 0.6, 0.085), (0.98, 0.46, 0.065), (1.4, 0.34, 0.05))):
-                cluster(root, (x, 0.0, z), (rng.uniform(-0.5, 0.5) + (0.25 if k % 2 else -0.25), -1.0, 0.95 if k == 0 else 0.6), 6 - k, L, r, mat, stone, rng, tag="v%d" % k)
-                x += rng.uniform(-0.2, 0.2)
+            cluster(root, (0, -0.06, -0.75), (rng.choice((-1, 1)) * rng.uniform(0.1, 0.6), -1.0, rng.uniform(0.7, 1.6)), HANG[n], mat, stone, hue, rng, collar=0.9)
+        else:                                                            # two or three of them up a crack, the rock quiet between
+            x = rng.uniform(-0.1, 0.1)
+            for k, (z, sizes) in enumerate(VEIN[n]):
+                cluster(root, (x, 0.0, z), ((0.3 if k % 2 else -0.3) + rng.uniform(-0.15, 0.15), -1.0, 1.7 if k == 0 else 1.1), sizes, mat, stone, hue, rng, tag="v%d" % k)
+                x += rng.choice((-1, 1)) * rng.uniform(0.12, 0.26)
     path = os.path.join(WORK, "%s__%s.raw.png" % (theme, name))
     sc.render.filepath = path
     bpy.ops.render.render(write_still=True)
@@ -221,8 +298,10 @@ def draw_piece(theme, name, samples):
             along = (xx + 0.5 - gx) / 48.0 * (1 if face == "x" else -1)
             down = (yy + 0.5 - gy - 32.0 * along) / (P.PX_PER_M * math.cos(P.ELEV))
             t0, t1, t2 = GLOW[kind]
+            sway = np.cos(np.clip(along, -0.5, 0.5) * math.pi) ** 2     # it starts and ends at no one depth; at the tile's ends every piece's is the same
+            down = down - sway * rng.uniform(-0.35, 0.35) * (1.0 + 0.5 * np.sin(along * 9.0 + n * 2.1))
             sm = lambda q: np.clip(q, 0, 1) ** 2 * (3 - 2 * np.clip(q, 0, 1))
-            win = np.clip((0.56 - np.abs(along)) / 0.12, 0, 1) * (0.25 + 0.75 * sm((down - t0) / (t1 - t0))) * (1 - sm((down - t1) / (t2 - t1)))
+            win = np.clip((0.56 - np.abs(along)) / 0.12, 0, 1) * (0.03 + 0.97 * sm((down - t0) / (t1 - t0))) * (1 - sm((down - t1) / (t2 - t1)))
             a[..., :3] *= win[..., None]
         a[..., 3] = 1.0
         seen = a[..., :3].max(-1) > 0.012
@@ -288,7 +367,7 @@ def main():
     if "--pack" not in sys.argv:
         import render_props3d as P                                       # what every job needs, fetched once before they start
         from polyhaven import photo
-        for a in ("rock_wall_08", "marble_01"):
+        for a in ("rock_wall_08", "marble_rock_02"):
             photo(a)
         for a in P.STONES[:2]:
             P.fetch(a)

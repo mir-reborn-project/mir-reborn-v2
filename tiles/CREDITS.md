@@ -88,3 +88,5 @@ T116 (the mill, `tiles/saltmere/bld_kit_mill.png`, its weir `rock_weir_0` and th
 T193 (an investigation, nothing in the game): one of the four jogs in `tools/mockups/t193_film.mp4` is a real man's, put on our own figure by `tools/motion.py`. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 
 T207 (the drowned in the salt chapel's pews, on `tiles/saltmere/rocksheet_chapel.png`; `tools/pew_sitters.py`): seven people from Quaternius' CC0 Modular Character Outfits - Fantasy and Universal Base Characters, sat down with the CC0 Universal Animation Library's `Sitting_Idle_Loop` and posed by hand; their hood, kerchief, hat, shawl, smock, hair and weed are modelled in code, the cloth in the CC0 Poly Haven photo `hessian_230`.
+
+The dungeons' glowing crystals (2026-12-31, `tiles/warrens/crystals.png`, `tiles/hollow/crystals.png`; `tools/render_crystals.py`): modelled in code; clouded by the CC0 Poly Haven photo `marble_rock_02`, grown from rock wearing the CC0 Poly Haven photo `rock_wall_08` and the CC0 Poly Haven scans `boulder_01` and `rock_07`.

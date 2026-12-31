@@ -194,7 +194,7 @@ const TYPES := {
 		"resist": {"poison": 0.5},
 	},
 	"hollow_mother": {
-		"level": 12, "name": "Vael, the Hollow Mother", "hp": 5600, "dmg": [53, 67], "slam": 65, "embers": 52, "move": 0.7, "attack": 1.6, "xp": 400,
+		"level": 12, "name": "Vael, the Hollow Mother", "hp": 4900, "dmg": [53, 67], "slam": 65, "embers": 52, "move": 0.7, "attack": 1.6, "xp": 400,
 		"aggro": 6, "respawn": -1.0, "set": "vael", "scale": 1.0, "tint": Color(1, 1, 1), "boss": true, "blob": 42.0, "tap": 2.0, "tall": 225.0,
 		"resist": {"chill": 0.5, "freeze": 0.0},
 		# T209: a finger finds her as it did the fox drawn at 1.8 (`tap`), and the numbers rise from over her head (`tall`, px); she glides (her Idle is her walk too), at her own pace; enraged, her colours turn over (negative.gdshader) in place of ENRAGED's red;

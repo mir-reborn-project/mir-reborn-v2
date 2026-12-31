@@ -23,7 +23,7 @@ and the mechanical steps became a script):
 
 ## Next session (the owner's instruction; rewritten at the end of every session)
 
-- **Before starting:** merge this session's pull request (T191) once its CI check is green (never merge a red one).
+- **Before starting:** merge this session's pull request (T191, #371). Its CI run 808 was green; the last commit after it holds only the records, so it has no check of its own.
   Then open the web build on itch.io (or, for the phone, Actions → Build Android APK → Run workflow on `main`, then install the APK from the `dev` release) and play for ten
   minutes from a new save, using the dev menu to reach anything far away. The two bosses are still foxes: their cards (T209, T210) may run before the gate or beside it.
 - **Model:** top model

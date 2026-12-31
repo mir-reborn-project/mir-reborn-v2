@@ -59,6 +59,7 @@ func _process(_delta: float) -> bool:
 			per.call(false, 2), per.call(true, 2), most])
 	g.load_map("saltmere", "S")
 	check(g.crystals.look.is_empty(), "Saltmere is lit by crystal")
+	check(g.crystals.sheet == null, "a dungeon's crystals are still held in Saltmere (run 811: the browser build over its 230 MB)")
 	print("PASS crystals" if bad == 0 else "FAIL crystals: %d" % bad)
 	quit(1 if bad > 0 else 0)
 	return true

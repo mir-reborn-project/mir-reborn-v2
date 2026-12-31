@@ -68,6 +68,7 @@ func enter() -> void:
 	rich.clear()
 	all_rich = game.map_def.has("boss_respawn")
 	if look.is_empty():
+		sheet = null      # (let go of, or the last dungeon's stayed in Saltmere's memory)
 		return
 	sheet = load("res://tiles/%s/crystals.png" % game.map_def["theme"])
 	cells = Cells.CELLS[game.map_def["theme"]]

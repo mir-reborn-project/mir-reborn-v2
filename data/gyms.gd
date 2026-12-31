@@ -97,12 +97,13 @@ const GYMS := {
 		# one of every MonsterTypes.TYPES monster
 		"spawns": {"f": "fox", "g": "bramble", "s": "skeleton", "z": "drowned", "u": "cub", "a": "ashen",
 			"e": "ember", "h": "gloom", "w": "barrow", "p": "pup", "H": "hollow_mother",
-			"n": "gnawer", "d": "cinder_gnawer", "i": "chitter", "R": "crawler", "U": "grubber"},   # T138
+			"n": "gnawer", "d": "cinder_gnawer", "i": "chitter", "R": "crawler", "U": "grubber",   # T138
+			"!": "her_dead", "=": "her_thrall", "%": "her_guard"},   # T209
 		"rows": [
 			"WWWWWWWWWWWWWWWWWWWWWWWWWW",
-			"W.T.P.b.o.l.k.y.c.r.j....W",
+			"W.T.P.b.o.l.k.y.c.r.j.!.=W",
 			"W...Z......mmm.n.d.i.R.U.W",
-			"W.1.2.3.4.5.6.7.8.9.0....W",
+			"W.1.2.3.4.5.6.7.8.9.0...%W",
 			"W.f.g.s.z.u.a.e.h.w.p.H..W",
 			"W::::::::::::::::::::::::W",
 			"W.G.v.t.x.X.Y.M.Q.N.q.F.+W",

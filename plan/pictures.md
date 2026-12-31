@@ -13,13 +13,15 @@ Read when your card names a picture, or makes a boss, an armour, the sheepfold o
 
 | File | Shows | For | Its notes | Stands |
 |---|---|---|---|---|
-| `vael-front-1.jpg` | Vael as a barrow queen, front | her own card, once the owner says yes | `plan/later.md`, "The two bosses' own looks" | follow it for the antlers and the collar |
+| `vael-front-1.jpg` | Vael as a barrow queen, front | T209 | `plan/later.md`, "The two bosses' own looks" | follow it for the face, the antlers, the collar and the bone belt |
 | `vael-side-1.jpg` | the same, side | the same | the same | follow it for the hem and the sleeves |
-| `old-ember-side-1.jpg` | Old Ember, a burnt vixen | the same, a card of her own | the same | the coat is right; she needs her fan of tails |
+| `vael-back-1.jpg` | the same, from behind | the same | the same | follow it for the hair and the antlers' spread |
+| `old-ember-side-2.jpg` | Old Ember, a burnt vixen with seven tails | a card of her own, once the owner says yes | the same | the one to follow |
+| `old-ember-side-1.jpg` | the same with one tail | | the same | only for the coat, seen closer |
 | `armour-hollow-sellsword-front-1.jpg` | the Sellsword in plates over a hide coat | the Hollow Deep's armour | `GEAR.md`, "The direction now" | the plates and the pose are right; a paler coat is wanted |
 | `sheepfold-1.jpg` | a ruined fold on a moor | a second pass on T190's fold | below | T190 had built its fold before the picture came |
 
-**Asked for next, in this order** (the prompts are on the page, each with a Copy button): Vael from the front with the side view's hem and sleeves; Vael from the back; Old Ember with seven tails; the Sellsword in pale sealskin; the way out of a dungeon
+**Asked for next, in this order** (the prompts are on the page, each with a Copy button): Vael from the front with the side view's hem and sleeves; the Sellsword in pale sealskin; the way out of a dungeon
 (T191); then the Ashcaller's and the Saltbinder's armour.
 
 ## The sheepfold

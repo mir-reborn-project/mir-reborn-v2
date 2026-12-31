@@ -63,7 +63,7 @@ Read at gates ("decided at a gate, not before"). Moved word for word from PLAN.m
   Gate 12: the class looks are "a little similar but not a problem for the
   first class gear in the starting area"; later tiers should differ in
   shape (other outfit packs, or paid art), not only in dye.
-- **The two bosses' own looks** (the owner's pictures of 2026-12-29 and 31). **Vael is card T209** ("Yes"); Old Ember has no card and no yes yet. Both bosses are the ordinary fox's sheet, tinted and at 1.8 (`data/monster_types.gd`, `ember` and `hollow_mother`).
+- **The two bosses' own looks** (the owner's pictures of 2026-12-29 and 31). **Vael is card T209, Old Ember T210** (the owner's yes to both). Both bosses are the ordinary fox's sheet, tinted and at 1.8 (`data/monster_types.gd`, `ember` and `hollow_mother`).
   The pictures are `vael-front-1.jpg`, `vael-side-1.jpg`, `vael-back-1.jpg`, `old-ember-side-1.jpg` and `old-ember-side-2.jpg` (`plan/pictures.md` says where); both bosses were shrunk to the game's size on their own floors:
   - *Vael as `STORY.md`'s barrow queen: reads at once*, by the antlers, the pale face and the gold. A gaunt woman, grey-white skin `#827a77`; a gold band with two branching antlers `#746d66`, as wide together as her shoulders,
     standing clear of the hair; long wet pale ropes of hair `#8d8375` to the waist; a flat gold collar to the shoulders' ends `#77674b` (light `#a28f6b`); a belt of small bones hung on a cord; a rotted sea-green gown `#1b1f1b` `#2e332d` `#40453d`,
@@ -77,7 +77,7 @@ Read at gates ("decided at a gate, not before"). Moved word for word from PLAN.m
   - *Old Ember as a burnt vixen with seven tails* (`old-ember-side-2.jpg`, 2026-12-31): *reads at once as the mother of the game's foxes.* Rust fur `#63381f` `#885330` `#a87046` burnt away along the back, shoulder and haunch to cracked black skin `#342925` `#524541`, black legs `#332c2a`, grey
     muzzle and chest, one ear burnt to a stump. The tails stand in a wide fan from upright to level, each as long as her body and thicker than her leg, banded rust and char, the last quarter black and ragged; the lowest hangs behind the haunch. To change: the two foremost seem to
     grow from the middle of her back (all seven should spring from the root of the tail), and her shoulders are still a fox's, not a bear's. The first picture had one tail, by the prompt's fault, and read as a big ordinary fox.
-    T113b's rendered many-tailed fox (`render_chars.py`, draft 8, the art lead's PASS: seven tails, the game's clips) could wear this coat, so she needs no new model.
+    T113b's many-tailed fox (`render_chars.py`, draft 8) has the seven tails and the clips; its body reads as a squirrel and must be made again (T210).
 - Combat, after T18: knockback, ranged or charging monster attacks that
   use the tell (the hero's `Hit` clip is T78).
 - Quests: a "bring me N of an item" kind with the "Required" row in the

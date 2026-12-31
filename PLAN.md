@@ -287,9 +287,10 @@ Shared rules: [`group_party.md`](plan/cards/group_party.md)
 
 - [x] **T193** Each class moves its own way: an investigation
 
-### The bosses' own looks (owner, 2026-12-29; a side card)
+### The bosses' own looks (owner, 2026-12-29 and 31; side cards, one at a time)
 
 - [ ] **T209** Vael, the barrow queen
+- [ ] **T210** Old Ember, the burnt vixen
 
 ### The seams pass (owner, Gates 16b and 17)
 

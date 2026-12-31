@@ -180,11 +180,13 @@ here, not to CLAUDE.md.
 - Vael, the barrow queen (T209, the last boss; `tools/vael.py`, all of her): modelled in code from the owner's three pictures on `gear_body.py`'s human,
   dressed with `gear_kit.py`; `build` writes `tools/.cache/vael/vael.blend` in ~25 s, `clips tools/.cache/chars_raw/vael 1.932 Idle,Attack,Cast,Death` renders
   (496 frames, ~35 min on 4 cores, one process a clip, `DENOISE=0`: without the denoiser it is faster and the hair keeps its strands), then `pack_sprites.py`
-  (which writes the fox's sheets again too). No armature: `Rig` turns her body's own skeleton in numpy from the stand she was dressed in (`QUEEN`), and each
+  (which writes the fox's sheets again too). Frames split over processes: `FRAMES=0,4,8,12`, the strips joined after. No armature: `Rig` turns her body's own skeleton in numpy from the stand she was dressed in (`QUEEN`), and each
   part is carried its own way by the name `build` gave it (`o["part"]`). A pose is a row of `CLIPS` (which way each bone points, `twist`, `curl`, `move`, how far
   hem and hair lag). What hangs near a sleeve is laid before the sleeve, or it stands off the body when the arm rises.
-  In the game (`monster_types.gd` `hollow_mother`): `glides` (her Idle is her walk), `pace` (a clip's speed), `says`, `calls`, `burn`, `tap`; `BITES`
-  `"vael"` `"cast"` is a boss's own clip for the slam and the fall (Old Ember has none, so the Attack's plays: T210). Enraged she is her own negative
+  In the game (`monster_types.gd` `hollow_mother`): `glides` (her Idle is her walk), `pace` (a clip's speed), `says`, `burn`, `tap`, `tall`, `waves`; `BITES`
+  `"vael"` `"cast"` is a boss's own clip for the slam and the fall (Old Ember has none, so the Attack's plays: T210); `held`: how many frames she sways through while the arms are up.
+  Her dead come in waves (the owner, 2026-12-31; `monster_types.gd` `WAVES`, `monsters.gd` `tick_waves`): a flood of weak ones or a pair of elite guards, by how much of her health
+  is left. The flood stands 12 at once (354 draw calls with party and crew, limit 400; 0.04 ms of logic each), fewer below 50 pictures a second (`room_for`). They fall with her and pay almost nothing. Enraged she is her own negative
   (`negative.gdshader`, `monsters.gd` `turn_over`; the owner: "goes into negative colour"), not red; the sprite keeps the shader as its `mat`, and the hero's
   window is inside it, for one sprite wears one shader (`painter.gd` `see_past_boss`). `meta.json` `"room"`: px kept clear round each frame for its glow.
-  Shots: `tools/tests/t209_shots.gd` (not in `run_all.sh`).
+  Shots: `tools/tests/t209_shots.gd`; clips: `tools/tests/t209_film.gd` (neither in `run_all.sh`).

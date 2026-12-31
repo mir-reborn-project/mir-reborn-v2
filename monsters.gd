@@ -8,6 +8,8 @@ const MonsterTypes := preload("res://data/monster_types.gd")
 const Inventory := preload("res://inventory.gd")
 
 const GATHER := 0.7         # of a foe's wind-up, drawing back; the rest it holds, then strikes (bite_frame)
+const HELD_RISE := 0.6       # s: a wind-up that is `held` (BITES) is raised in this, and sways once in HELD_BEAT till the strike
+const HELD_BEAT := 0.45
 const GATHER_KEYED := 0.88  # the same where the clip has its own wind-up (BITES `keyed`): it loads on almost to the strike
 const DRAW_BACK := 9.0      # px its body draws back with it; then it darts, DART_MOST at the most, to HERO_NEAR px of his middle (dart)
 const DRAW_LEAN := 0.17     # and leans back this far (radians), more and more until it springs (bite_lean)
@@ -482,13 +484,17 @@ func gather(m: Dictionary, time: float, cast := false) -> void:
 	if not how.has("gather"):
 		m.erase("bite")
 	else:
-		m["bite"] = {"clip": how.get("clip", "") if cast else "", "gather": float(how["gather"]), "land": float(how["land"]), "home": float(how.get("home", 0.4)), "time": time, "keyed": how.get("keyed", false)}
+		m["bite"] = {"clip": how.get("clip", "") if cast else "", "gather": float(how["gather"]), "land": float(how["land"]), "home": float(how.get("home", 0.4)), "time": time, "keyed": how.get("keyed", false), "held": float(how.get("held", 0.0))}
 
 
 # The frame of its clip a foe is at, `t` seconds after it began to gather: drawn back and held, then the strike, landing as it hurts.
 func bite_frame(b: Dictionary, t: float, total: int) -> float:
 	var wind: float = b["time"] - (b["land"] - b["gather"]) / game.ATTACK_FPS
 	if t < wind:
+		if b["held"] > 0.0:      # T209: a long one is raised at its own pace and held, never still: through its last frames and back
+			var up := minf(HELD_RISE, wind * 0.7)
+			var goes := roundf(maxf(1.0, (wind - up) / HELD_BEAT))
+			return b["gather"] * t / up if t < up else b["gather"] - b["held"] * (0.5 - 0.5 * cos(TAU * goes * (t - up) / (wind - up)))
 		if b["keyed"]:
 			return b["gather"] * minf(1.0, t / (wind * GATHER_KEYED))
 		var u := minf(1.0, t / (wind * GATHER))

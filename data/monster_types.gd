@@ -15,6 +15,8 @@
 #   blob                 px, the dark under it, for a body broader than the common 26 (main.gd foot_shade)
 #   skid                 px its body slides back in each of its Hit frames (tools/flinch.py), for that dark to follow
 #   tell                 seconds of wind-up before a bite (TELL's time otherwise)
+#   waves                T209: whom a boss calls up and when ([how much of its health is left, which of WAVES])
+#   bare                 T209: no health bar over it until it is hurt
 #   sound                whose cry and death it uses (data/sounds.gd "cry_<x>", "death_<x>"; its own id otherwise)
 #   resist               T124 (SKILLS.md section 6): a multiplier per status, missing = 1. "poison", "bleed",
 #                        "scorch" the damage (0 = immune); "chill" how much slower; "chill_time" how long;
@@ -63,7 +65,7 @@ const ARMS := {
 # and is `home` seconds going back (main.gd bite_frame; tools/fight_check.py "bites" measures it from the pictures).
 # `reach` is how far before its feet that claw is at `land` (px): short of the hero, the body darts the rest (main.gd dart);
 # `past`, how far beyond his near side (the crab's thin whip must lie across him). `keyed`: the clip has its own wind-up
-# (tools/windup.py, pack_sprites.py MADE), feet planted, so the picture is not slid and tilted back for it.
+# (tools/windup.py, pack_sprites.py MADE), feet planted, so the picture is not slid and tilted back for it. `held`: its last frames before `gather` she sways through while she holds.
 const BITES := {
 	"fox": {"gather": 8, "land": 12, "home": 0.3, "reach": 63, "keyed": true},
 	"rat": {"gather": 8, "land": 10, "home": 0.35, "reach": 83, "keyed": true},
@@ -72,7 +74,7 @@ const BITES := {
 	"mudeater": {"gather": 8, "land": 11, "home": 0.35, "reach": 79, "keyed": true},
 	"drowned": {"gather": 9, "land": 12, "home": 0.5, "reach": 72, "keyed": true},
 	# T209 (tools/vael.py CLIPS): her claw; and `cast`, a boss's slam and fall in a clip of their own (without it they are played with the Attack's)
-	"vael": {"gather": 7, "land": 10, "home": 0.4, "reach": 112, "keyed": true, "cast": {"clip": "Cast", "gather": 9, "land": 12, "keyed": true}},
+	"vael": {"gather": 7, "land": 10, "home": 0.4, "reach": 112, "keyed": true, "cast": {"clip": "Cast", "gather": 9, "land": 12, "keyed": true, "held": 2}},
 }
 
 # T209 (the owner: "in waves, some pairs of powerful elites, others low health but flood the room subject to fps"): what a boss with `waves` in its row
@@ -167,11 +169,11 @@ const TYPES := {
 	},
 	# ... and who come in her waves (WAVES): the many, a blow apiece, and the pair, elites with the great sword. What they carry in all is what the three carried
 	"her_thrall": {
-		"level": 7, "name": "Restless Bones", "set": "skeleton", "arms": ["sword"], "hp": 5, "dmg": [2, 3], "move": 0.4, "attack": 1.4, "xp": 1,
-		"aggro": 4, "respawn": -1.0, "scale": 0.95, "tint": Color(0.75, 0.95, 0.95), "sound": "skeleton",
+		"level": 7, "name": "Restless Bones", "set": "skeleton", "arms": ["sword"], "hp": 5, "dmg": [1, 1], "move": 0.4, "attack": 1.6, "xp": 1,
+		"aggro": 4, "respawn": -1.0, "scale": 0.95, "tint": Color(0.75, 0.95, 0.95), "sound": "skeleton", "bare": true,      # no bar over it till it is hurt
 	},
 	"her_guard": {
-		"level": 11, "name": "Barrow Guard", "set": "skeleton", "elite_set": "skeleton_rare", "arms": ["great"], "hp": 60, "dmg": [5, 9], "move": 0.6, "attack": 1.5, "xp": 5,
+		"level": 11, "name": "Barrow Guard", "set": "skeleton", "elite_set": "skeleton_rare", "arms": ["great"], "hp": 45, "dmg": [4, 7], "move": 0.6, "attack": 1.5, "xp": 5,
 		"aggro": 6, "respawn": -1.0, "scale": 1.1, "tint": Color(0.75, 0.95, 0.95), "sound": "skeleton", "resist": {"poison": 0.0, "bleed": 0.0},
 	},
 	# T138: the Hollow Deep's own below the Barrow Passage (render_chars.py "squirrel", "limule", "mudeater", CC0).
@@ -192,7 +194,7 @@ const TYPES := {
 		"resist": {"poison": 0.5},
 	},
 	"hollow_mother": {
-		"level": 12, "name": "Vael, the Hollow Mother", "hp": 7300, "dmg": [53, 67], "slam": 65, "embers": 52, "move": 0.7, "attack": 1.6, "xp": 400,
+		"level": 12, "name": "Vael, the Hollow Mother", "hp": 5600, "dmg": [53, 67], "slam": 65, "embers": 52, "move": 0.7, "attack": 1.6, "xp": 400,
 		"aggro": 6, "respawn": -1.0, "set": "vael", "scale": 1.0, "tint": Color(1, 1, 1), "boss": true, "blob": 42.0, "tap": 2.0, "tall": 225.0,
 		"resist": {"chill": 0.5, "freeze": 0.0},
 		# T209: a finger finds her as it did the fox drawn at 1.8 (`tap`), and the numbers rise from over her head (`tall`, px); she glides (her Idle is her walk too), at her own pace; enraged, her colours turn over (negative.gdshader) in place of ENRAGED's red;

@@ -483,6 +483,8 @@ func draw_overlay() -> void:
 		var sc: float = m["scale"]
 		var mc := game.grid_to_screen(m["draw"]) + Vector2(0, -110 * sc)
 		var frac := float(m["hp"]) / float(m["maxhp"])
+		if frac >= 1.0 and MonsterTypes.TYPES[m["type"]].get("bare", false):      # T209: the flood falls at a blow: a dozen full bars hid it
+			continue
 		if m["elite"]:
 			var en: String = "%s %s" % [MonsterTypes.ELITE["prefix"], MonsterTypes.TYPES[m["type"]]["name"]]
 			game.overlay.draw_string_outline(font, mc + Vector2(-80, -6), en, HORIZONTAL_ALIGNMENT_CENTER, 160, 15, 4, Color.BLACK)

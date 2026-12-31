@@ -292,7 +292,7 @@ Shared rules: [`group_party.md`](plan/cards/group_party.md)
 - [ ] **T209** Vael, the barrow queen
 - [ ] **T210** Old Ember, the burnt vixen
 
-### Light and crystals (owner, 2026-12-31; side cards, T212 to T214 in turn)
+### Light and crystals (owner, 2026-12-31; side cards, T212 and T213 in turn)
 
 Shared rules: [`group_crystals.md`](plan/cards/group_crystals.md)
 

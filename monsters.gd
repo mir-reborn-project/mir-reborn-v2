@@ -217,7 +217,7 @@ func hurt_monster(m: Dictionary, dmg: int, crit: bool, col := Color(1.0, 0.9, 0.
 			game.hero_hp = mini(game.max_hp(), game.hero_hp + healed)
 	m["hp"] -= dmg
 	m["engaged"] = true
-	game.add_floater(game.grid_to_screen(Vector2(m["pos"])) + Vector2(0, -100), "-%d%s" % [dmg, "!" if crit else ""],
+	game.add_floater(game.grid_to_screen(Vector2(m["pos"])) + Vector2(0, -float(MonsterTypes.TYPES[m["type"]].get("tall", 100.0))), "-%d%s" % [dmg, "!" if crit else ""],
 		Color(1.0, 0.55, 0.2) if crit else col, pop or crit, small)
 	if m["hp"] <= 0:
 		kill_monster(m)

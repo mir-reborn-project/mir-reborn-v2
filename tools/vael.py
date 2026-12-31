@@ -46,7 +46,7 @@ GOLD = (0.76, 0.655, 0.445)
 SEA = (0.335, 0.385, 0.340)
 MOSS = (0.500, 0.490, 0.380)
 RUST = (0.430, 0.345, 0.265)
-ANTLER = (0.90, 0.83, 0.70)
+ANTLER = (0.95, 0.85, 0.66)
 BONE = (0.76, 0.69, 0.55)
 
 
@@ -433,16 +433,15 @@ def crown(f, gold, antler):
             o.visible_shadow = False
     for sg in (1, -1):
         at = np.array([c[0], c[1] + 0.004, z0 + 0.024])
-        P = lambda x, y, z: at + np.array([sg * x, y, z]) * 1.20
+        P = lambda x, y, z: at + np.array([sg * x, y, z]) * 1.27
         w = 1 + 0.04 * sg                # never the same both sides
         beam = [P(0.066, 0, 0.0), P(0.105, 0.022, 0.030), P(0.160 * w, 0.058, 0.060), P(0.200 * w, 0.070, 0.120), P(0.197 * w, 0.040, 0.190), P(0.160 * w, -0.012, 0.262 * w)]
-        K.horn(beam, 0.0275, antler, n=34, tip=0.34)
-        for pts, r in (([(0.092, 0.012, 0.020), (0.092, -0.040, 0.062), (0.074, -0.086, 0.122)], 0.0190),         # the brow tine
-                       ([(0.172 * w, 0.062, 0.074), (0.150, 0.098, 0.130), (0.112, 0.112, 0.200)], 0.0190),
-                       ([(0.196 * w, 0.068, 0.108), (0.236, 0.046, 0.140), (0.250 * w, 0.006, 0.196)], 0.0170),
-                       ([(0.199 * w, 0.052, 0.168), (0.218, 0.082, 0.205), (0.216, 0.100, 0.250)], 0.0140)):
+        K.horn(beam, 0.0350, antler, n=34, tip=0.36)       # thick, and few tines: thin ones were lost against the rock (the art lead and the Lookout)
+        for pts, r in (([(0.092, 0.012, 0.020), (0.092, -0.040, 0.062), (0.074, -0.086, 0.122)], 0.0245),         # the brow tine
+                       ([(0.172 * w, 0.062, 0.074), (0.150, 0.098, 0.130), (0.112, 0.112, 0.200)], 0.0240),
+                       ([(0.196 * w, 0.068, 0.108), (0.236, 0.046, 0.140), (0.250 * w, 0.006, 0.196)], 0.0225)):
             K.horn([P(*p) for p in pts], r, antler, n=16, tip=0.22)
-        K.lathe([(0.018, -0.006), (0.031, 0.0), (0.034, 0.007), (0.028, 0.014), (0.019, 0.018)], plain, at=P(0.066, 0, 0.0), axis=beam[1] - beam[0], seg=18)
+        K.lathe([(0.026, -0.006), (0.043, 0.0), (0.047, 0.008), (0.040, 0.016), (0.028, 0.020)], plain, at=P(0.066, 0, 0.0), axis=beam[1] - beam[0], seg=18)
     return c, h
 
 
@@ -491,7 +490,7 @@ def hair(f, tree):
     P, N = f.scalp(620, f.crown_zone, seed=4)
     y, z = P[:, 1] - ey, P[:, 2] - f.eye_l[2]
     s = np.sign(P[:, 0] + 1e-6)
-    lock = (y < 0.062) & (np.abs(P[:, 0]) > 0.026) & (z < 0.095)          # falls from the temples; the rest goes back
+    lock = (y < 0.072) & (y > 0.010) & (np.abs(P[:, 0]) > 0.026) & (z < 0.095)          # falls from the temples; the rest goes back
     def fall(q, t):                     # back past the ears, then in, so it lies as one mass half her shoulders' width
         f_ = np.clip((ey + 0.115 - q[:, 1]) / 0.05, 0, 1) * (q[:, 2] > 1.46)
         gather = np.clip((np.abs(q[:, 0]) - 0.030) / 0.10, 0, 1) * np.clip((1.66 - q[:, 2]) / 0.12, 0, 1)
@@ -500,7 +499,7 @@ def hair(f, tree):
     dirs = NB * 0.45 + np.stack([B[:, 0] * 2.0, np.full(len(B), 1.2), np.full(len(B), 0.10)], 1)
     # Lank (the owner on the panel: "lanker hair"): a thin wet cap to the shoulders, then limp, nearly straight strings, each
     # closed on its own tip, with the gown between them.
-    f.strands(B, dirs, 0.46, m, grav=0.62, spread=0.045, steps=24, wave=0.02, vary=0.45, hug=0.008, comb=fall, kids=26, r=0.00115, tuft=0.0062, close=0.86, seed=5)
+    cap = f.strands(B, dirs, 0.46, m, grav=0.62, spread=0.045, steps=24, wave=0.02, vary=0.45, hug=0.008, comb=fall, kids=26, r=0.00115, tuft=0.0062, close=0.86, seed=5)
     rnd = np.random.default_rng(12)
     pick = rnd.permutation(np.where(B[:, 2] - f.eye_l[2] < 0.075)[0])[:44]
     pick = pick[np.argsort(B[pick, 0])]
@@ -509,15 +508,19 @@ def hair(f, tree):
         g = fall(q, t)
         g[:, 0] = np.clip((lane - q[:, 0]) * 5.0, -0.5, 0.5) * np.clip((1.62 - q[:, 2]) / 0.12, 0, 1)
         return g
-    f.strands(B[pick], dirs[pick], 1.24, m, grav=0.66, spread=0.05, steps=36, wave=0.03, vary=0.50, hug=0.014, comb=hang, kids=80, r=0.00115, tuft=0.0078, close=0.86, seed=15)
+    back = f.strands(B[pick], dirs[pick], 1.24, m, grav=0.66, spread=0.05, steps=36, wave=0.03, vary=0.50, hug=0.014, comb=hang, kids=80, r=0.00115, tuft=0.0078, close=0.86, seed=15)
     A, NA, sa = P[lock], N[lock], s[lock]
     def fore(q, t):                     # before the shoulder and down over the collar, clear of the face
         cheek = np.clip((0.082 - np.abs(q[:, 0])) / 0.03, 0, 1) * (q[:, 2] > 1.50)
         near = np.clip((np.abs(q[:, 0]) - 0.105) / 0.05, 0, 1)
-        return np.stack([np.sign(q[:, 0]) * (0.45 * cheek - 0.55 * near), -0.05 * (q[:, 2] < 1.60), 0 * cheek], 1)
-    lk = f.strands(A, NA * 0.35 + np.stack([sa * 0.6, np.full(len(A), -0.05), np.full(len(A), -0.2)], 1), 0.72, m, grav=0.62, spread=0.05, steps=26, wave=0.12, vary=0.5, hug=0.010, comb=fore, kids=22, r=0.00115, tuft=0.0050, close=0.80, seed=6)
+        # only from the temples, so that her profile is bare from the side (the art lead), and forward over the collar as they reach it
+        on = np.clip((q[:, 1] + 0.095) / 0.05, 0, 1) * _s(q[:, 2], 1.58, 1.52)
+        return np.stack([np.sign(q[:, 0]) * (0.45 * cheek - 0.55 * near), -0.95 * on, 0 * cheek], 1)
+    lk = f.strands(A, NA * 0.35 + np.stack([sa * 0.6, np.full(len(A), 0.0), np.full(len(A), -0.2)], 1), 0.72, m, grav=0.62, spread=0.05, steps=26, wave=0.12, vary=0.5, hug=0.010, comb=fore, kids=22, r=0.00115, tuft=0.0050, close=0.80, seed=6)
     pick = np.random.default_rng(3).permutation(len(A))[:22]
-    l2 = f.strands(A[pick], NA[pick] * 0.5 + np.stack([sa[pick] * 0.8, np.full(22, -0.05), np.full(22, -0.1)], 1), 0.86, m, grav=0.58, spread=0.10, steps=28, wave=0.20, vary=0.55, hug=0.022, comb=fore, kids=150, r=0.0012, tuft=0.0105, close=0.68, seed=16)
+    l2 = f.strands(A[pick], NA[pick] * 0.5 + np.stack([sa[pick] * 0.8, np.full(22, 0.0), np.full(22, -0.1)], 1), 0.86, m, grav=0.58, spread=0.10, steps=28, wave=0.20, vary=0.55, hug=0.022, comb=fore, kids=150, r=0.0012, tuft=0.0105, close=0.68, seed=16)
+    for o, q, long in ((cap, B, 0.16), (back, lane, 0.86), (lk, A, 0.30), (l2, pick, 0.62)):      # how many strings, and how long they lie on the heap (`Rig.sunk`)
+        o["strings"], o["long"] = len(q), long
     l2.visible_shadow = False
     lk.visible_shadow = False           # nor the crown (`crown`): her face, 15 px of it, is what the eye looks for
     print("hair", len(B), "back,", len(A), "before", flush=True)
@@ -713,7 +716,7 @@ class Rig:
                 w = np.array([[1 / (d + 0.004) for _, _, d in n] for n in N])
                 it["W"] = np.einsum("ij,ijk->ik", w / w.sum(1, keepdims=True), W[np.array([[i for _, i, _ in n] for n in N])])
             elif kind == "hair":
-                it["n"] = len(X) // len(o.data.curves)
+                it["n"], it["strings"], it["long"] = len(X) // len(o.data.curves), o["strings"], o["long"]
                 it["r"] = np.repeat(np.random.default_rng(7).random(len(X) // it["n"]), it["n"])
                 it["u"] = np.tile(np.linspace(0, 1, it["n"]), len(X) // it["n"])
             self.parts.append(it)
@@ -860,37 +863,44 @@ class Rig:
                 P = self.sunk(P, it, fall, i)
             self.write(o, P)
 
-    def heap(self, P, lift=0.0):
-        """Where a point of the empty gown comes to lie."""
-        r = np.linalg.norm(P[:, :2], axis=1)
+    LAY = unit(np.array([0.80, 0.42, 0.0]))        # which way the gown falls: over to her left and back
+
+    def heap(self, P, lift=0.0, smooth=0.0):
+        """Where a point of the empty gown comes to lie: one flat spill of cloth, the skirt spread where she stood and the breast fallen to one side,
+        with a few long folds along it. A gown let straight down lay in a ring of petals, and read as dead leaves (the art lead)."""
+        d, e = self.LAY, np.array([-self.LAY[1], self.LAY[0], 0])
         z = np.clip(P[:, 2], 0, 1.55)
-        no = np.array([[pnoise(Vector((x * 7 + 3.1 * z_, y * 7, z_ * 2.0))), pnoise(Vector((x * 6, y * 6 + 2.7 * z_, z_ * 2.4 + 9))), pnoise(Vector((x * 5.5, y * 5.5, z_ * 1.6 + 20)))] for x, y, z_ in P])
-        E = P.copy()
+        r = np.linalg.norm(P[:, :2], axis=1)
+        t = np.clip((WAIST - z) / WAIST, 0, 1)
+        plain = r * (1 - smooth) + (0.095 + 0.222 * t ** 0.75) * smooth       # its pleats let out
+        E = P * (plain / np.maximum(r, 1e-6))[:, None]
         th = np.arctan2(P[:, 1], P[:, 0])
-        far = 1 + 0.42 * np.array([pnoise(Vector((math.cos(a) * 1.5, math.sin(a) * 1.5, 5.0))) for a in th]) - 0.30 * np.abs(no[:, 0])      # no ring of petals: long here, drawn in there
-        E[:, :2] = P[:, :2] * ((1.02 + 0.18 * _s(z, 0.9, 0.2)) * far)[:, None] + no[:, :2] * (0.05 + 0.10 * _s(z, 0.05, 0.6))[:, None] + [0.03, 0.02]
-        E[:, 2] = 0.012 + (0.19 * (z / 1.55) ** 0.55) * np.clip(1.05 - (r / 0.55) ** 2, 0.15, 1) + 0.075 * np.maximum(0, no[:, 2]) * _s(z, 0.0, 0.3) + lift
+        far = 1.24 + 0.55 * np.array([pnoise(Vector((math.cos(a) * 1.1, math.sin(a) * 1.1, 5.0))) for a in th])
+        E = E * (1 + (far - 1) * _s(z, 1.0, 0.3))[:, None] + d * (0.46 * _s(z, 0.35, 1.45))[:, None]
+        u, v = E @ e, E @ d
+        no = np.array([pnoise(Vector((a * 2.6, b * 1.3, c * 0.8))) for a, b, c in zip(u, v, z)])
+        E += e * (0.10 * no)[:, None]
+        E[:, 2] = 0.012 + 0.085 * _s(z, 0.0, 1.3) + 0.075 * (0.5 + 0.5 * np.sin(u * 23 + 5.0 * no + 1.0 * v)) ** 2 * _s(z, 0.0, 0.25) + 0.03 * np.maximum(0, no) + lift
         return E
 
     def sunk(self, P, it, k, i):
         """Death: she goes down into her gown until it lies empty, the crown on it. k 0 standing, 1 gone."""
         o, part = it["o"], it["part"]
-        o.hide_render = part in ("skin", "eye", "hair") and k > (0.90 if part != "hair" else 0.97)
+        o.hide_render = part in ("skin", "eye") and k > 0.90
         if k <= 0:
             return P
         belly = 1 + 0.16 * math.sin(math.pi * k)
         if part == "crown":             # it rides her head down and is left on the breast of the gown, tipped to one side
             c = self.on("head", np.array([[0, 0.02, 1.74]]))[0]
-            z = c[2] * (1 - k) + 0.27 * k
-            R = rot(np.array([1.0, 0, 0]), math.radians(-9) * _s(k, 0.55, 1)) @ rot(np.array([0, 1.0, 0]), math.radians(20) * _s(k, 0.6, 1))
-            return (P - c) @ R.T + [c[0] * (1 - k), c[1] * (1 - k) - 0.02 * k, z]
+            R = rot(np.array([-self.LAY[1], self.LAY[0], 0]), math.radians(18) * _s(k, 0.55, 1))
+            return (P - c) @ R.T + _mix(c, self.LAY * 0.47 + [0, 0, 0.235], k)
         if part == "collar":
             c = self.on("spine_03", NECK[None])[0]
-            return (P - c) @ rot(np.array([1.0, 0, 0]), math.radians(9) * k).T * [1, 1, 1 - 0.55 * k] + [c[0] * (1 - k), c[1] * (1 - k), c[2] * (1 - k) + 0.17 * k]
+            return (P - c) @ rot(np.array([1.0, 0, 0]), math.radians(9) * k).T * [1, 1, 1 - 0.6 * k] + _mix(c, self.LAY * 0.42 + [0, 0, 0.125], k)
         if part in ("skin", "eye"):
             hd = _s(P[:, 2], 1.44, 1.54)[:, None]
-            low = P * [1 - 0.75 * k, 1 - 0.75 * k, 1 - k] + [0, 0, 0.01]
-            head = (P - [0, 0, 1.5]) * (1 - 0.35 * k) + [0, 0, 1.5 * (1 - k) - 0.34 * k]
+            low = P * [1 - 0.75 * k, 1 - 0.75 * k, 1 - k] + self.LAY * (0.46 * k * _s(P[:, 2], 0.35, 1.45))[:, None]
+            head = (P - [0, 0, 1.5]) * (1 - 0.75 * k) + [0, 0, 1.5 * (1 - k) - 0.10 * k] + self.LAY * 0.42 * k      # under the crown and the collar all the way
             return low * (1 - hd) + head * hd
         if part == "belt":              # each bone and cord whole: it tips over and lies on the cloth
             c = P.mean(0)
@@ -898,12 +908,21 @@ class Rig:
             ax = unit(np.array([-c[1], c[0], 0]) + 1e-6)
             long = float(np.ptp(P[:, 2])) > 0.04 and float(np.ptp(P[:, 0])) < 0.2
             return (P - c) @ (rot(ax, math.radians(78) * k * (-1 if long else 0))).T * [1, 1, 1 if long else 1 - 0.8 * k] + _mix(c, to, k)
-        E = self.heap(P, 0.02 if part == "hair" else 0.0)
-        Q = _mix(P, E, k)
-        Q[:, :2] = Q[:, :2] * belly if part != "hair" else Q[:, :2]
-        if part == "hair":              # drawn after her through the neck of it
-            g = _s(k * 1.5 - 0.35 * it["r"] - 0.45 + 0.25 * (1 - it["u"]))[:, None]
-            Q = _mix(Q, np.array([0, 0.0, 1.5 * (1 - k) + 0.12 * k]), g)
+        if part == "hair":              # it stays, spilled from the crown down over the cloth
+            n, m, u = it["n"], it["strings"], it["u"]
+            of = np.repeat(np.arange(len(P) // n) % m, n)               # each string goes its own way, its strands with it
+            rnd = np.random.default_rng(m)
+            a = math.atan2(-self.LAY[1], -self.LAY[0]) + rnd.normal(0, 0.20, m)[of] * (0.5 + 0.5 * u)
+            L = it["long"] * rnd.uniform(0.45, 1.0, m)[of] * u
+            ph = rnd.uniform(0, 6.28, m)[of]
+            w = 0.030 * np.sin(math.pi * u) * np.sin(0.8 * ph) + 0.022 * u * np.sin(9 * u * it["long"] + ph) + rnd.normal(0, 0.035, m)[of] * u
+            E = np.stack([np.cos(a) * L - np.sin(a) * w, np.sin(a) * L + np.cos(a) * w, 0 * u], 1) + self.LAY * 0.42
+            X = it["X"].reshape(-1, n, 3)
+            E += np.clip((X - X[np.arange(len(X)) % m]).reshape(-1, 3), -0.02, 0.02) * [0.8, 0.8, 0.3]
+            E[:, 2] += 0.20 - 0.085 * _s(u) - 0.03 * u + 0.012 * np.sin(9 * u + ph)
+            return _mix(P, E, _s(k, 0.05, 1.0))
+        Q = _mix(P, self.heap(P, 0.0, 0.5 if part == "skirt" else 0.0), k)
+        Q[:, :2] *= belly
         return Q
 
 

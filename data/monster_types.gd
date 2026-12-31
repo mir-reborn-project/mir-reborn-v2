@@ -174,9 +174,9 @@ const TYPES := {
 	},
 	"hollow_mother": {
 		"level": 12, "name": "Vael, the Hollow Mother", "hp": 7300, "dmg": [53, 67], "slam": 65, "embers": 52, "move": 0.7, "attack": 1.6, "xp": 400,
-		"aggro": 6, "respawn": -1.0, "set": "vael", "scale": 1.0, "tint": Color(1, 1, 1), "boss": true, "blob": 42.0, "tap": 2.0,
+		"aggro": 6, "respawn": -1.0, "set": "vael", "scale": 1.0, "tint": Color(1, 1, 1), "boss": true, "blob": 42.0, "tap": 2.0, "tall": 225.0,
 		"resist": {"chill": 0.5, "freeze": 0.0},
-		# T209: a finger finds her as it did the fox drawn at 1.8 (`tap`); she glides (her Idle is her walk too), at her own pace; enraged, her colours turn over (negative.gdshader) in place of ENRAGED's red;
+		# T209: a finger finds her as it did the fox drawn at 1.8 (`tap`), and the numbers rise from over her head (`tall`, px); she glides (her Idle is her walk too), at her own pace; enraged, her colours turn over (negative.gdshader) in place of ENRAGED's red;
 		# whom she calls; what her fall does to the hero is pale, for it is cold; and her words (placeholders)
 		"glides": true, "pace": {"Idle": 0.7, "Death": 0.6}, "negative": true, "calls": "her_dead", "burn": Color(0.72, 0.92, 1.0),
 		"says": {"calls": "Vael calls up her dead!", "slam": "Vael lifts her hands — get clear!", "firefall": "Grave cold falls — move!"},

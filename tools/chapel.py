@@ -38,6 +38,7 @@ PIECES = {
     "laid_chapel": ("chapel", (85, 246), 8, 9, "........" "..###..." ".pppppp." "..ppppp." "...pp..." "...pp..." "........" "........" "........"),
     "chapel_shell": ("chapel", (85, 245), 7, 9, "#####o#" + "#......" * 8),
     "chapel_altar": ("chapel", (87, 246), 3, 1, "###"),
+    "chapel_glow": ("chapel", (89, 246), 1, 1, "#"),               # T212: the great crystal with the light in it, over the altar's own picture of it
     "chapel_font": ("chapel", (86, 249), 1, 1, "#"),
     "chapel_pews_l": ("chapel", (86, 250), 2, 4, "########"),
     "chapel_pews_r": ("chapel", (88, 250), 4, 4, "..##" "..##" "####" "####"),
@@ -59,7 +60,7 @@ PIECES = {
 GLASS = {"chapel_altar": (-1.36, 3.68, 1.74)}
 LAID = ("laid_chapel", "laid_graves")
 TOLVAR = (88, 240)                 # by the open grave
-HIDDEN_BY = {"chapel_front": ("chapel_shell",), "chapel_shell": ("laid_chapel",), "chapel_altar": ("laid_chapel",), "chapel_font": ("laid_chapel",)}      # where a layer is buried in another: cut there (the floor and the ground cut all)
+HIDDEN_BY = {"chapel_front": ("chapel_shell",), "chapel_shell": ("laid_chapel",), "chapel_altar": ("laid_chapel",), "chapel_glow": ("laid_chapel", "chapel_altar"), "chapel_font": ("laid_chapel",)}      # where a layer is buried in another: cut there (the floor and the ground cut all)
 
 
 def placed():
@@ -492,7 +493,7 @@ class Kit:
             L.new(tr.outputs[0], ms.inputs[2])
             L.new(ms.outputs[0], out.inputs["Surface"])
 
-    def picture(self, layer, tmp, samples=48):
+    def picture(self, layer, tmp, samples=48, pad=8):
         import numpy as np
         from PIL import Image
         import render_device
@@ -509,6 +510,15 @@ class Kit:
         sc.cycles.samples = render_device.samples(samples)
         sc.cycles.sampling_pattern = "TABULATED_SOBOL"               # (the automatic one left a hatch in the denoised stone)
         sc.cycles.sample_clamp_direct = sc.cycles.sample_clamp_indirect = 3.0
+        r = sc.render
+        if layer in ("chapel_altar", "chapel_glow") and pad >= 0:    # T212: only where it is and `pad` px round it, a quarter of the time (-1: the last one's)
+            from bpy_extras.object_utils import world_to_camera_view
+            at = [world_to_camera_view(sc, sc.camera, o.matrix_world @ Vector(c)) for o in sc.objects if o.type == "MESH" and o.get("layer") == layer for c in o.bound_box]
+            w, h = r.resolution_x * r.resolution_percentage / 100, r.resolution_y * r.resolution_percentage / 100
+            r.use_crop_to_border = False
+            r.border_min_x, r.border_max_x = max(0.0, min(q.x for q in at) - pad / w), min(1.0, max(q.x for q in at) + pad / w)
+            r.border_min_y, r.border_max_y = max(0.0, min(q.y for q in at) - pad / h), min(1.0, max(q.y for q in at) + pad / h)
+        r.use_border = layer in ("chapel_altar", "chapel_glow")
         p = os.path.join(tmp, layer + "_pass.png")
         sc.render.filepath = p
         self.bpy.ops.render.render(write_still=True)
@@ -792,6 +802,7 @@ def altar(k):
     salt = P.salt_mat()
     P.tint_mat(salt, (0.55, 0.57, 0.60))
     salt = k.node_mat("saltgrain", "sand.png", (1.34, 1.22, 1.02), 0.90, tex=1.1, damp=0.0, stain=0.34, bump=0.06)
+    k.mats["salt_heap"] = salt
     k.on("laid_chapel")
     from mathutils import noise as mn
 
@@ -856,6 +867,88 @@ def altar(k):
     o = P.loft("hagstone", rings, hag, k.root, tex_m=0.5)
     for p in o.data.polygons:
         p.use_smooth = True
+
+
+# T212: metres: where each stands in the salt, which way it leans, its length and half its thickness; the first is the great one, its point broken.
+# None leans at the camera (+x -y): seen along its length it is a slab lying down.
+GREAT = [((0.40, 3.20, 0.34), (0.28, 0.10, 1.0), 1.42, 0.142), ((0.60, 3.24, 0.36), (0.42, 0.34, 0.9), 0.78, 0.09), ((0.25, 3.05, 0.46), (-0.27, -0.33, 1.0), 0.66, 0.09),
+         ((0.50, 3.00, 0.34), (0.20, -0.06, 1.0), 0.58, 0.078), ((0.15, 3.13, 0.50), (-0.52, -0.42, 0.8), 0.44, 0.062), ((0.68, 3.09, 0.28), (0.42, 0.14, 0.85), 0.42, 0.06), ((0.36, 2.86, 0.38), (-0.06, -0.22, 1.0), 0.32, 0.052)]
+
+
+def great_crystal(k):
+    """T212: the great salt crystal out of the heap at the altar's corner, smaller ones round its foot, by the dungeons' builder
+    (tools/render_crystals.py), salt crusted on their lower halves. It stands on the altar's layer; `render` takes its picture once more
+    with the light in it ("chapel_glow")."""
+    import render_crystals as C
+    from mathutils import Vector
+    rng = random.Random(212)
+    k.on("chapel_altar")
+    day, salt = C.stone_mat(), k.mats["salt_heap"]
+    for i, (at, lean, length, r) in enumerate(GREAT):
+        o = C.crystal("great%d" % i, at, lean, length, r, day, k.root, rng, snapped=i in (0, 3))
+        C.worn(o, r, rng, 0.5 if i == 0 else 0.3)
+        o["crystal"] = True
+        d = Vector(lean).normalized()
+        u = d.cross(Vector((0, 0, 1))).normalized()
+        v = d.cross(u)
+        for _ in range(round(150 * length * r / (1.42 * 0.142))):
+            t, a = 0.12 + min(0.55, rng.expovariate(1 / 0.13)), rng.uniform(0, math.tau)
+            c = k.boulder(Vector(at) + d * length * t + (u * math.cos(a) + v * math.sin(a)) * r * 0.86, 0.016 + 0.045 * rng.random() ** 2, rng, salt, sink=0.42, squash=(1, 0.9, 0.8), sub=1)
+            c["crust"] = True
+    k.tag()
+
+
+def light_up(k):
+    """The crystals of `great_crystal` with the light in them, on a layer of their own."""
+    import render_crystals as C
+    lit = C.crystal_mat("salt")
+    for o in k.sc.objects:
+        if o.get("crust"):
+            o["layer"] = "chapel_glow"
+        if o.get("crystal"):
+            o["layer"] = "chapel_glow"
+            o.data.materials.clear()
+            o.data.materials.append(lit)
+
+
+LIT_AT, LIT_R = (0.42, 3.10, 0.60), 1.15                                  # m: the middle of its light on what stands round it, and how far that reaches
+
+
+def lit_picture(k, tmp):
+    """The crystals with the light in them, and that light on the salt, the steps and the altar's side: the same stones in the same place, so the
+    picture lies over the floor's and the altar's and dies away into them. (The candles light that corner as far as the game's own lighting
+    goes, so a light there shows no colour.)"""
+    import numpy as np
+    from PIL import Image
+    light_up(k)
+    alone = np.asarray(k.picture("chapel_glow", tmp, pad=LIT_R * 97)).astype(float) / 255
+    stones = k.bpy.data.collections.new("lit_by_it")                          # (not the crystals: a lamp on their faces burnt them white)
+    for o in k.sc.objects:
+        if o.get("layer") in ("laid_chapel", "chapel_altar"):
+            stones.objects.link(o)
+    for o in k.sc.objects:                                                    # (by night most of what light there is comes from it)
+        if o.type == "LIGHT":
+            o.data.energy *= 0.5
+    for at, watts in (((0.52, 2.98, 0.98), 8.5), ((0.13, 3.02, 0.92), 5.0)):      # before it and to the altar's side of it
+        li = k.bpy.data.lights.new("own", "POINT")
+        li.energy, li.shadow_soft_size, li.color = watts, 0.16, (0.42, 1.0, 0.8)
+        o = k.bpy.data.objects.new("own", li)
+        o.parent, o.location = k.root, at
+        k.sc.collection.objects.link(o)
+        o.light_linking.receiver_collection = stones
+    for o in k.sc.objects:
+        if o.get("layer") in ("laid_chapel", "chapel_altar"):
+            o["layer"] = "chapel_glow"
+    both = np.asarray(k.picture("chapel_glow", tmp, pad=-1)).astype(float) / 255      # (the same window)
+    _, _, gx, gy = SCENES["chapel"]["canvas"]
+    X, Y, Z = LIT_AT
+    yy, xx = np.mgrid[0:alone.shape[0], 0:alone.shape[1]]
+    d = np.hypot(xx / K - gx - (X + Y) / T * 48, (yy / K - gy - (X - Y) / T * 32 + Z * 48.1) * 1.3) / (LIT_R * 64.5)
+    near = np.clip(1 - d, 0, 1)
+    near = near * near * (3 - 2 * near) * both[..., 3]
+    near[near < 0.03] = 0
+    both[..., 3] = alone[..., 3] + (1 - alone[..., 3]) * near
+    return Image.fromarray((both * 255 + 0.5).astype("uint8"))
 
 
 def font(k):
@@ -1224,6 +1317,7 @@ def chapel(k, dead=False):
         nave_floor(k)
         k.on("chapel_altar")
         altar(k)
+        great_crystal(k)
         k.on("chapel_font")
         font(k)
         k.on("chapel_front")
@@ -1553,19 +1647,28 @@ def render(scene, layers, work):
     else:
         {"chapel": chapel, "yard": yard, "wall": wall}[scene](k)
     os.makedirs(work, exist_ok=True)
+    layers = sorted(layers, key=lambda n: (n == "chapel_glow") + 2 * (n == "shadow"))      # (lit crystals would light the other pictures)
     w, h, gx, gy = SCENES[scene]["canvas"]
     with tempfile.TemporaryDirectory() as tmp:
         for name in layers:
             if name == "shadow":
                 shadow(k, tmp, work, scene)
                 continue
-            img = picture_of_sitters(k, name, tmp) if name in SITTERS else k.picture(name, tmp)
+            img = picture_of_sitters(k, name, tmp) if name in SITTERS else lit_picture(k, tmp) if name == "chapel_glow" else k.picture(name, tmp)
             if name in ("chapel_altar", "chapel_font"):            # what slips past the floor's holdout beside the piece: off
                 a = np.asarray(img).copy()
                 on = Image.fromarray(((a[..., 3] > 5) * 255).astype(np.uint8)).copy()
-                y = int((a[..., 3] > 5).sum(1).argmax())
-                ImageDraw.floodfill(on, (int(np.median(np.where(a[y, :, 3] > 5)[0])), y), 128)
-                a[(np.asarray(on) == 255)] = 0
+                bits = []
+                while np.asarray(on).max() == 255 and len(bits) < 250:
+                    y, x = np.argwhere(np.asarray(on) == 255)[0]
+                    was = np.asarray(on) == 255
+                    ImageDraw.floodfill(on, (int(x), int(y)), 0)
+                    bits.append(was & (np.asarray(on) == 0))
+                most = max(int(b.sum()) for b in bits)
+                for b in bits:                                     # (the altar's crystals stand clear of it: all that is big enough to be one stays)
+                    if b.sum() < (most if name == "chapel_font" else 120):
+                        a[b] = 0
+                print(name, "in bits of", sorted(int(b.sum()) for b in bits)[-9:], flush=True)
                 img = Image.fromarray(a)
             box = img.getchannel("A").point(lambda a: 255 if a > 5 else 0).getbbox()
             m = SWAY + 2 if name in SITTERS else 1

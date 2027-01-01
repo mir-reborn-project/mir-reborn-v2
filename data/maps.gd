@@ -277,7 +277,8 @@ const MAPS := {
 		"fires": [{"at": Vector2(41.0, 44.6) + Vector2(TOWN), "lift": 40, "size": 1.7}],
 		"lights": [{"tile": Vector2i(41, 45) + TOWN, "lift": 45, "radius": 360.0, "strength": 1.3},
 			{"tile": Vector2i(88, 247), "lift": 92, "radius": 430.0, "strength": 1.25},     # T205: the candles on the salt chapel's altar
-			{"tile": Vector2i(88, 252), "lift": 30, "radius": 420.0, "strength": 0.62, "colour": Color(0.5, 0.8, 0.78), "night": true}],     # T207: the drowned in its pews
+			{"tile": Vector2i(88, 252), "lift": 30, "radius": 420.0, "strength": 0.62, "colour": Color(0.5, 0.8, 0.78), "night": true},     # T207: the drowned in its pews
+			{"tile": Vector2i(89, 246), "lift": 34, "radius": 240.0, "strength": 0.5, "colour": Color(0.56, 1.0, 0.82), "night": true}],     # T212: the great salt crystal by its altar
 		"npcs": {"G": "sentry", "v": "townsfolk", "u": "farmer", "M": "merchant", "Q": "questgiver", "q": "gravedigger",
 			"0": "trainer_sellsword", "9": "trainer_ashcaller", ";": "trainer_saltbinder"},   # T121: the trainers
 		"crowds": true,

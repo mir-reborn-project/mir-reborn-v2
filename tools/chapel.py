@@ -813,7 +813,10 @@ def altar(k):
         return floor_z(x, y)
     px, py, pz, step = X0 + 0.94, 3.14, 0.80, 0.012         # poured at the altar's corner, lying at its own slope down over the steps
     n_ = 130
-    pile = lambda x, y: pz - 0.92 * math.hypot(x - px, (y - py) * 1.08) * (1 + 0.24 * mn.noise((x * 2.6, y * 2.6, 3.0))) - 0.10 * math.exp(-math.hypot(x - px, y - py) / 0.12) + 0.02 * mn.noise((x * 5, y * 5, 5.0)) + 0.022 * mn.noise((x * 16, y * 16, 1.0)) + 0.012 * mn.noise((x * 38, y * 38, 2.0))
+    poured = lambda x, y: pz - 0.92 * math.hypot(x - px, (y - py) * 1.08) * (1 + 0.24 * mn.noise((x * 2.6, y * 2.6, 3.0))) - 0.10 * math.exp(-math.hypot(x - px, y - py) / 0.12) + 0.02 * mn.noise((x * 5, y * 5, 5.0)) + 0.022 * mn.noise((x * 16, y * 16, 1.0)) + 0.012 * mn.noise((x * 38, y * 38, 2.0))
+    def pile(x, y):                                        # T212: and heaped up again round the crystals that grew in it
+        return poured(x, y) + 0.15 * math.exp(-((x - 0.42) ** 2 + (y - 3.10) ** 2) / 0.09) + 0.085 * max(math.exp(-((x - c[0]) ** 2 + (y - c[1]) ** 2) / (r * 1.7) ** 2) for c, _, _, r in GREAT)
+    k.heap = lambda x, y: max(under(x, y), pile(x, y))
     V = [(px + (i - n_ / 2) * step, py + (j - n_ / 2) * step) for i in range(n_ + 1) for j in range(n_ + 1)]
     Z = [pile(x, y) for x, y in V]
     F = [(i * (n_ + 1) + j, (i + 1) * (n_ + 1) + j, (i + 1) * (n_ + 1) + j + 1, i * (n_ + 1) + j + 1) for i in range(n_) for j in range(n_)]
@@ -828,7 +831,7 @@ def altar(k):
         x, y = px + r * math.cos(a), py + r * math.sin(a)
         if y < 3.2:
             k.boulder((x, y, max(under(x, y), pile(x, y))), 0.014 + 0.05 * rng.random() ** 2.2, rng, salt, sink=0.1, squash=(1, 0.9, 0.8), sub=1)
-    k.beam((px + 0.02, py + 0.02, 0.70), (px + 0.24, py - 0.18, 0.98), 0.035, 0.03, k.grey_oak(), 460, cuts=2)
+    k.beam((0.10, 2.80, k.heap(0.10, 2.80) - 0.10), (-0.20, 2.60, k.heap(0.10, 2.80) + 0.25), 0.05, 0.036, k.grey_oak(), 460, cuts=2)      # (across the screen: pointed at the camera it was a hole in the salt)
     k.on("chapel_altar")
     # over it, where another faith would hang its sign: an old ship's rib stood on end, a holed stone hung from it
     rib = k.node_mat("rib", "weathered_brown_planks", (0.85, 0.75, 0.63), 0.5, tex=1.4, damp=0.0, stain=0.55, bump=0.03)
@@ -871,8 +874,8 @@ def altar(k):
 
 # T212: metres: where each stands in the salt, which way it leans, its length and half its thickness; the first is the great one, its point broken.
 # None leans at the camera (+x -y): seen along its length it is a slab lying down.
-GREAT = [((0.40, 3.20, 0.34), (0.28, 0.10, 1.0), 1.42, 0.142), ((0.60, 3.24, 0.36), (0.42, 0.34, 0.9), 0.78, 0.09), ((0.25, 3.05, 0.46), (-0.27, -0.33, 1.0), 0.66, 0.09),
-         ((0.50, 3.00, 0.34), (0.20, -0.06, 1.0), 0.58, 0.078), ((0.15, 3.13, 0.50), (-0.52, -0.42, 0.8), 0.44, 0.062), ((0.68, 3.09, 0.28), (0.42, 0.14, 0.85), 0.42, 0.06), ((0.36, 2.86, 0.38), (-0.06, -0.22, 1.0), 0.32, 0.052)]
+GREAT = [((0.40, 3.20, 0.36), (0.25, 0.09, 1.0), 1.50, 0.158), ((0.57, 3.19, 0.34), (0.50, 0.34, 0.9), 0.68, 0.105), ((0.24, 3.07, 0.46), (-0.30, -0.36, 1.0), 0.54, 0.095),
+         ((0.47, 3.00, 0.38), (0.12, -0.10, 1.0), 0.42, 0.088), ((0.12, 3.14, 0.60), (-0.62, -0.38, 0.8), 0.36, 0.074), ((0.60, 3.06, 0.32), (0.52, 0.02, 0.9), 0.36, 0.07), ((0.33, 2.90, 0.42), (-0.22, -0.16, 1.0), 0.26, 0.062)]
 
 
 def great_crystal(k):
@@ -886,22 +889,37 @@ def great_crystal(k):
     day, salt = C.stone_mat(), k.mats["salt_heap"]
     for i, (at, lean, length, r) in enumerate(GREAT):
         o = C.crystal("great%d" % i, at, lean, length, r, day, k.root, rng, snapped=i in (0, 3))
-        C.worn(o, r, rng, 0.5 if i == 0 else 0.3)
+        C.worn(o, r, rng, 0.5 if i == 0 else 0.35, chips=3 if i == 0 else 1)
         o["crystal"] = True
         d = Vector(lean).normalized()
+        if i == 0:                                         # thickest at its foot
+            for w in o.data.vertices:
+                t = (w.co - Vector(at)).dot(d)
+                on = Vector(at) + d * t
+                w.co = on + (w.co - on) * (1.0 + 0.24 * max(0.0, 1.0 - t / length))
         u = d.cross(Vector((0, 0, 1))).normalized()
         v = d.cross(u)
-        for _ in range(round(150 * length * r / (1.42 * 0.142))):
-            t, a = 0.12 + min(0.55, rng.expovariate(1 / 0.13)), rng.uniform(0, math.tau)
-            c = k.boulder(Vector(at) + d * length * t + (u * math.cos(a) + v * math.sin(a)) * r * 0.86, 0.016 + 0.045 * rng.random() ** 2, rng, salt, sink=0.42, squash=(1, 0.9, 0.8), sub=1)
+        for _ in range(round(300 * length * r / (1.50 * 0.158))):      # salt crusted on it, thick at the foot, thin a third of the way up
+            t, a = 0.2 + min(0.5, rng.expovariate(1 / 0.11)), rng.uniform(0, math.tau)
+            c = k.boulder(Vector(at) + d * length * t + (u * math.cos(a) + v * math.sin(a)) * r * (0.9 + (0.16 * (1 - t) if i == 0 else 0)), 0.018 + 0.055 * rng.random() ** 2, rng, salt, sink=0.42, squash=(1, 0.9, 0.7), sub=1)
             c["crust"] = True
+    k.on("laid_chapel")                                    # what broke off it, flat on the steps, most of it by the heap
+    for i in range(34):
+        a, far = rng.uniform(math.pi * 0.95, math.tau * 0.93), 0.56 + min(0.6, rng.expovariate(1 / 0.16))
+        x, y = 0.19 + far * math.cos(a), 3.14 + far * math.sin(a)
+        if i % 4:
+            k.boulder((x, y, k.heap(x, y)), 0.035 + 0.075 * rng.random() ** 2, rng, day, sink=0.2, squash=(1, 0.6, 0.35), sub=1)
+        else:
+            b, r = rng.uniform(0, math.tau), rng.uniform(0.022, 0.042)
+            C.worn(C.crystal("shard%d" % i, (x, y, k.heap(x, y) + r * 0.5), (math.cos(b), math.sin(b), rng.uniform(-0.03, 0.03)), r * rng.uniform(2.6, 4.2), r, day, k.root, rng), r, rng, 0.5, chips=1)
+    k.on("chapel_altar")
     k.tag()
 
 
 def light_up(k):
     """The crystals of `great_crystal` with the light in them, on a layer of their own."""
     import render_crystals as C
-    lit = C.crystal_mat("salt")
+    lit = C.crystal_mat("salt", root=1.8, fade=1.5, core=0.5)      # (its light low down inside, its points dim)
     for o in k.sc.objects:
         if o.get("crust"):
             o["layer"] = "chapel_glow"
@@ -924,12 +942,12 @@ def lit_picture(k, tmp):
     alone = np.asarray(k.picture("chapel_glow", tmp, pad=LIT_R * 97)).astype(float) / 255
     stones = k.bpy.data.collections.new("lit_by_it")                          # (not the crystals: a lamp on their faces burnt them white)
     for o in k.sc.objects:
-        if o.get("layer") in ("laid_chapel", "chapel_altar"):
+        if o.get("layer") in ("laid_chapel", "chapel_altar") or o.get("crust"):
             stones.objects.link(o)
     for o in k.sc.objects:                                                    # (by night most of what light there is comes from it)
         if o.type == "LIGHT":
-            o.data.energy *= 0.5
-    for at, watts in (((0.52, 2.98, 0.98), 8.5), ((0.13, 3.02, 0.92), 5.0)):      # before it and to the altar's side of it
+            o.data.energy *= 0.42
+    for at, watts in (((0.52, 2.98, 0.98), 4.5), ((0.13, 3.02, 0.92), 2.6)):      # before it and to the altar's side of it
         li = k.bpy.data.lights.new("own", "POINT")
         li.energy, li.shadow_soft_size, li.color = watts, 0.16, (0.42, 1.0, 0.8)
         o = k.bpy.data.objects.new("own", li)
@@ -1666,7 +1684,7 @@ def render(scene, layers, work):
                     bits.append(was & (np.asarray(on) == 0))
                 most = max(int(b.sum()) for b in bits)
                 for b in bits:                                     # (the altar's crystals stand clear of it: all that is big enough to be one stays)
-                    if b.sum() < (most if name == "chapel_font" else 120):
+                    if b.sum() < (most if name == "chapel_font" else 45):
                         a[b] = 0
                 print(name, "in bits of", sorted(int(b.sum()) for b in bits)[-9:], flush=True)
                 img = Image.fromarray(a)

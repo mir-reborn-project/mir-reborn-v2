@@ -10,6 +10,7 @@ have a real shape. Item ids must match data/items.gd.
     python3 tools/render_items.py            (every icon)
     python3 tools/render_items.py --stones   (T124: only the 18 stones, ~1 min)
     python3 tools/render_items.py --weapons  (T198: only the 13 weapons, ~1 min)
+    python3 tools/render_items.py --lights   (T212: only what he sees by: a candle, a small crystal, a great one)
 """
 import math
 import os
@@ -358,6 +359,50 @@ def build_stones(tmp):
             save(stone(kind, grade), "%s_%s" % (kind, grade), tmp, fit=False)
 
 
+# ------------------------------------------------------------------ what he sees by (T211, T212)
+
+# the crystals, by the dungeons' builder: where each stands, its lean, its length and half its thickness. One frame for both, so the size shows
+GLIMS = {"salt_glim": [((0.04, 0.0, -0.58), (0.16, 0.0, 1.0), 1.2, 0.25), ((-0.2, -0.06, -0.58), (-0.5, -0.1, 1.0), 0.62, 0.155)],
+         "deep_glim": [((0.05, 0.0, -0.85), (0.2, 0.0, 1.0), 1.85, 0.27), ((-0.25, -0.05, -0.85), (-0.42, -0.1, 1.0), 1.12, 0.19), ((0.34, -0.1, -0.85), (0.62, 0.0, 1.0), 0.86, 0.16), ((0.04, -0.3, -0.85), (0.02, -0.25, 1.0), 0.56, 0.13)]}
+
+
+def glim(item):
+    import random
+    import render_crystals as C
+    import render_props3d as P
+    sc = scene()
+    rng = random.Random(item)
+    root = P.prop_root(item, 0)
+    lit = C.crystal_mat("salt")
+    for i, (at, lean, length, r) in enumerate(GLIMS[item]):
+        C.worn(C.crystal("c%d" % i, at, lean, length, r, lit, root, rng, snapped=False), r, rng, 0.25)
+    return sc
+
+
+def tallow_candle():
+    """A short thick candle of tallow in its own wax, burning."""
+    import random
+    import render_props3d as P
+    sc = scene()
+    rng = random.Random(3)
+    root = P.prop_root("candle", 0)
+    wax = P.tinted_mat("wax", "marble_rock_02", (0.92, 0.80, 0.55), 0.5, grey=0.2, stain=0.3, stain_scale=3)
+    P.lathe("foot", [(0.50, -0.90), (0.46, -0.86), (0.33, -0.82), (0.2, -0.80)], wax, root, at=(0, 0, 0), seg=18, rng=rng)
+    P.lathe("tallow", [(0.27, -0.86), (0.245, -0.5), (0.235, 0.1), (0.23, 0.42), (0.18, 0.47), (0.08, 0.42), (0.01, 0.41)], wax, root, at=(0, 0, 0), seg=18, rng=rng)
+    for a, low, r in ((-2.2, -0.45, 0.05), (-1.2, -0.1, 0.06), (-0.5, -0.62, 0.045)):      # what ran down its side
+        c, s = math.cos(a) * 0.235, math.sin(a) * 0.235
+        P.spar("run", (c, s, 0.42), (c * 1.06, s * 1.06, low), r * 0.8, r, wax, root, 8)
+    P.spar("wick", (0, 0, 0.4), (0.02, 0, 0.56), 0.022, 0.018, mat("wick", (0.1, 0.08, 0.06), 1.0), root, 6)
+    P.lathe("flame", [(0.02, 0.50), (0.085, 0.58), (0.09, 0.67), (0.05, 0.84), (0.005, 1.0)], mat("flame", (0.9, 0.5, 0.16), 0.5, emit=1.0, emit_rgb=(1.0, 0.68, 0.26)), root, at=(0.02, 0, 0), seg=14, rng=rng)
+    return sc
+
+
+def build_lights(tmp):
+    save(tallow_candle(), "tallow_candle", tmp)
+    for item in GLIMS:
+        save(glim(item), item, tmp, fit=False)
+
+
 # ------------------------------------------------------------------ all icons
 
 def build_all(tmp):
@@ -373,6 +418,7 @@ def build_all(tmp):
     save(potion(), "potion", tmp)
     save(gold(), "gold", tmp)
     build_stones(tmp)
+    build_lights(tmp)
 
 
 if __name__ == "__main__":
@@ -380,6 +426,8 @@ if __name__ == "__main__":
         if "--stones" in sys.argv:   # T124: only the 18 stones
             scene()
             build_stones(tmp)
+        elif "--lights" in sys.argv:
+            build_lights(tmp)
         elif "--weapons" in sys.argv:
             build_weapons(tmp)
         else:

@@ -27,7 +27,7 @@ THEMES = ("warrens", "hollow")
 # linear colours: the crystal's dark, its body, its hottest. Muted at the ends, bright only as light (STYLE.md 4).
 HUES = {"warrens": ((0.045, 0.011, 0.002), (0.78, 0.3, 0.045), (1.0, 0.8, 0.44)),
         "hollow": ((0.0, 0.018, 0.026), (0.035, 0.4, 0.45), (0.6, 0.97, 1.0)),
-        "salt": ((0.02, 0.055, 0.046), (0.235, 0.47, 0.4), (0.84, 1.0, 0.93))}      # T212: the salt chapel's (tools/chapel.py), paler
+        "salt": ((0.045, 0.088, 0.076), (0.2, 0.375, 0.325), (0.64, 0.87, 0.78))}      # T212: the salt chapel's (tools/chapel.py), paler
 STONE = {"warrens": (1.25, 0.95, 0.7), "hollow": (0.95, 1.0, 0.86)}
 FACES = {"0": -45, "1": 45, "x": -45, "y": 45}
 NAMES = ["wall_%d_%d" % (f, n) for f in (0, 1) for n in range(4)] + ["vein_%d_%d" % (f, n) for f in (0, 1) for n in range(2)] \
@@ -78,9 +78,10 @@ def crystal(name, base, d, L, r, mat, root, rng, snapped=None):
     return o
 
 
-def crystal_mat(theme):
+def crystal_mat(theme, root=1.5, fade=1.3, core=0.4):
     """Cloudy crystal lit from inside: hottest at its root and heart, darker to its edges and point, clouded by a photographed
-    marble's veins; glossy, so its faces catch the light."""
+    marble's veins; glossy, so its faces catch the light. `root`: how
+    hot it is there, `fade`: how much of that is gone at its point; `core`: how much darker its edges."""
     import bpy
     import render_props3d as P
     from polyhaven import photo
@@ -119,8 +120,8 @@ def crystal_mat(theme):
         vein.inputs[k].default_value = x
     link(bw.outputs["Val"], vein.inputs["Value"])
     veil = math_("MULTIPLY", vein.outputs["Result"], math_("ADD", 0.62, math_("MULTIPLY", nz.outputs["Fac"], 0.76)))
-    along = math_("SUBTRACT", 1.5, math_("MULTIPLY", sep.outputs["X"], 1.3))    # hot where it leaves the rock, its point nearly clear
-    heart = math_("SUBTRACT", 1.0, math_("MULTIPLY", lw.outputs["Facing"], 0.4))
+    along = math_("SUBTRACT", root, math_("MULTIPLY", sep.outputs["X"], fade))    # hot where it leaves the rock, its point nearly clear
+    heart = math_("SUBTRACT", 1.0, math_("MULTIPLY", lw.outputs["Facing"], core))
     geo, dot = N("ShaderNodeNewGeometry"), N("ShaderNodeVectorMath")      # each face its own tone, as cut stone has
     dot.operation = "DOT_PRODUCT"
     dot.inputs[1].default_value = (0.62, -0.3, 0.72)
@@ -203,12 +204,12 @@ def stone_mat(name="crystal_day"):
     link(mp.outputs["Vector"], im.inputs["Vector"])
     bw = N("ShaderNodeRGBToBW")
     link(im.outputs["Color"], bw.inputs["Color"])
-    cloud, grit = node("ShaderNodeTexNoise", Scale=5.0, Detail=5.0), node("ShaderNodeTexNoise", Scale=38.0, Detail=4.0)
+    cloud, grit = node("ShaderNodeTexNoise", Scale=6.5, Detail=6.0), node("ShaderNodeTexNoise", Scale=38.0, Detail=4.0)
     link(co.outputs["Object"], cloud.inputs["Vector"])
     link(co.outputs["Object"], grit.inputs["Vector"])
     edge = node("ShaderNodeLayerWeight", Blend=0.4)
     vein = ramp(bw.outputs["Val"], 0.24, 0.46)
-    col = mix((0.12, 0.155, 0.14), (0.46, 0.49, 0.45), ramp(cloud.outputs["Fac"], 0.4, 0.6))             # clear and milky by turns
+    col = mix((0.085, 0.115, 0.1), (0.5, 0.52, 0.47), ramp(cloud.outputs["Fac"], 0.42, 0.58))             # clear and milky by turns
     col = mix((0.1, 0.105, 0.085), col, vein)
     col = mix(col, (0.3, 0.37, 0.34), math_("MULTIPLY", edge.outputs["Facing"], 0.5))
     geo, dot = N("ShaderNodeNewGeometry"), N("ShaderNodeVectorMath")                                    # each face its own tone, as in `crystal_mat`
@@ -220,8 +221,8 @@ def stone_mat(name="crystal_day"):
         link(ramp(dot.outputs["Value"], -0.5, 0.95, 0.5, 1.12), face.inputs[k])
     col = mix(col, face.outputs["Color"], 1.0, "MULTIPLY")
     dirt = math_("SUBTRACT", math_("ADD", sep.outputs["X"], math_("MULTIPLY", grit.outputs["Fac"], 0.55)), math_("MULTIPLY", vein, 0.06))
-    foul = ramp(dirt, 0.86, 0.5)                                                                        # thick at the foot, gone by half way up
-    col = mix(col, (0.3, 0.26, 0.19), math_("MULTIPLY", foul, 0.85))
+    foul = ramp(dirt, 0.95, 0.6)                                                                        # thick at the foot, gone by half way up
+    col = mix(col, (0.4, 0.36, 0.28), math_("MULTIPLY", foul, 0.85))
     link(col, b.inputs["Base Color"])
     link(math_("ADD", 0.26, math_("MULTIPLY", foul, 0.6)), b.inputs["Roughness"])
     b.inputs["Subsurface Weight"].default_value, b.inputs["Subsurface Scale"].default_value = 0.35, 0.05
@@ -232,13 +233,14 @@ def stone_mat(name="crystal_day"):
     return m
 
 
-def worn(o, r, rng, deep=0.2):
-    """T212: one seen close and alone: its edges knocked in here and there, its faces no longer quite flat."""
+def worn(o, r, rng, deep=0.2, chips=0):
+    """T212: one seen close and alone: its edges knocked in here and there, its faces no longer quite flat, `chips` pieces struck off its edges."""
     import bmesh
     from mathutils import Vector, noise as mn
     bm = bmesh.new()
     bm.from_mesh(o.data)
     bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=7, use_grid_fill=True)
+    bm.verts.index_update()
     ring = {v for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > 0.35 for v in e.verts}
     off, bm_n = Vector((rng.uniform(0, 99), rng.uniform(0, 99), 0)), {}
     bm.normal_update()
@@ -250,6 +252,15 @@ def worn(o, r, rng, deep=0.2):
         if v in ring:
             k += deep * max(0.0, mn.noise(q * 1.1 + off * 1.3) - 0.12) + 0.03 * max(0.0, mn.noise(q * 4.0 + off))
         v.co -= bm_n[v] * k * r
+    edge = sorted(ring, key=lambda v: v.index)
+    for _ in range(chips):                                               # a flat break across an edge
+        c = rng.choice(edge)
+        n, at = (bm_n[c] + Vector([rng.uniform(-0.35, 0.35) for _ in range(3)])).normalized(), c.co.copy()
+        cut = r * rng.uniform(0.16, 0.34)
+        for v in bm.verts:
+            over = (v.co - at).dot(n) + cut
+            if over > 0 and (v.co - at).length < r * 1.5:
+                v.co -= n * over
     bm.to_mesh(o.data)
     bm.free()
 

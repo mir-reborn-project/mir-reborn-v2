@@ -1,5 +1,6 @@
 # Day and night test: at midnight Saltmere is darker, lamps are lit and shadows
-# are off; at noon the lighting pass has no lights. T207: the drowned in the salt chapel's pews come and go with the lanterns' glass.
+# are off; at noon the lighting pass has no lights. T207: the drowned in the salt chapel's pews come and go with the lanterns' glass,
+# and so does the light in the great salt crystal by its altar (T212), which stands there by day too.
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/daynight.gd
 extends SceneTree
 var g
@@ -101,10 +102,13 @@ func _process(delta: float) -> bool:
 # T207: who sits in the pews: columns of a picture among the lamp glows, and nothing else in the game knows of them.
 func the_drowned(h: Array) -> void:
 	var there: Array[float] = []
+	var glow: Array[float] = []      # T212: the crystal's columns
 	var lamp := -1.0
 	for n: Node2D in g.lamp_glows:
 		var pic: Sprite2D = n.get_child(0)
-		if pic.material is ShaderMaterial:
+		if n.get_meta(&"of", "") == "chapel_glow":
+			glow.append(pic.modulate.a if n.visible else 0.0)
+		elif pic.material is ShaderMaterial:
 			there.append(pic.modulate.a if n.visible else 0.0)
 		elif lamp < 0.0:
 			lamp = pic.modulate.a if n.visible else 0.0
@@ -113,8 +117,12 @@ func the_drowned(h: Array) -> void:
 		return
 	var want: float = lamp if h[1] < 0.0 else h[1]
 	check(absf(there.min() - want) < 0.01 and absf(there.max() - want) < 0.01, "%s: the drowned are %.2f in (%.2f to %.2f)" % [h[2], want, there.min(), there.max()])
+	check(glow.size() > 0 and absf(glow.min() - want) < 0.01 and absf(glow.max() - want) < 0.01, "%s: the light in the great crystal is %.2f in (%d columns)" % [h[2], want, glow.size()])
 	if h[1] < 0.0:
 		check(lamp > 0.1 and lamp < 0.9, "%s: part of the way, as the lanterns' glass (%.2f)" % [h[2], lamp])
 	var taken: Array = (g.npcs + g.monsters).filter(func(m: Dictionary) -> bool: return PEWS.has_point(m["pos"]))
 	check(taken.is_empty() and g.npcs.size() == souls, "%s: none of them is a villager or a foe" % h[2])
 	check(g.buildings.all(func(b: Dictionary) -> bool: return not (b.get("rock", "") as String).begins_with("chapel_dead")), "%s: none of them is on the list of buildings" % h[2])
+	check(g.buildings.any(func(b: Dictionary) -> bool: return b.get("rock", "") == "chapel_altar") and g.buildings.all(func(b: Dictionary) -> bool: return b.get("rock", "") != "chapel_glow"),
+			"%s: the crystal itself stands with the altar, its light on no list" % h[2])
+	check(g.is_solid(Vector2i(89, 246)), "%s: nobody walks through it" % h[2])

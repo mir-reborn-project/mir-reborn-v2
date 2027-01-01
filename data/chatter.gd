@@ -117,6 +117,7 @@ const LINES := {
 		"Salt on them, salt round them. Then they lie down. Mostly.",
 		"The sea wants the chapel. I've asked it to wait.",
 		"Mind your boots. I gave up on mine years ago.",
+		"It was a grain when I came. I've been here a while.",     # T212: the great crystal
 	],
 	"innkeeper": [
 		"Wipe your feet, mud muncher!",

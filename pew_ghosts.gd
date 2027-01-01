@@ -39,6 +39,7 @@ static func dress(game, g: Dictionary) -> void:
 		var holder := Node2D.new()
 		holder.position = spr.position + Vector2(0, 0.25)      # a hair in front of the pews' own column
 		holder.visible = false
+		holder.set_meta(&"of", g["id"])
 		game.actors.remove_child(spr)
 		holder.add_child(spr)
 		spr.position = Vector2(0, -0.25)

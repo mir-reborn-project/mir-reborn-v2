@@ -45,7 +45,7 @@ func rules() -> void:
 	check(Inventory.SLOTS.size() == 14 and g.bag_ui.slot_buttons.size() == 14, "fourteen slots")
 	for slot: String in Inventory.SLOTS:
 		check(g.bag_ui.SLOT_NAMES.has(slot), "%s has a name" % slot)
-		check(g.bag_ui.slot_buttons[slot].get_node("Glyph").texture != null, "%s has its carving" % slot)
+		check(ResourceLoader.exists(g.bag_ui.shown[g.bag_ui.slot_buttons[slot].get_node("Glyph")]), "%s has its carving" % slot)
 	dress("sellsword", "m", 5, {}, ["copper_band", "cinder_ring", "mending_ring", "ashwood_sabre", "potion"])
 	check(inv.bonus_dmg() == Vector2i.ZERO and inv.bonus_hp() == 0, "nothing worn gives nothing")
 	inv.equip(inv.bag.find("copper_band"))
@@ -109,7 +109,7 @@ func rules() -> void:
 		if c is Control and c.name != "Shade":
 			check(within.encloses(Rect2(c.position, c.size)), "%s is inside the window (%s)" % [c, Rect2(c.position, c.size)])
 	g.toggle_bag()
-	check(ui.niche.texture == null and ui.figure.texture == null and ui.held.texture == null, "shut again, the pictures are let go")
+	check(ui.figure.texture == null and ui.held.texture == null and ui.shown.keys().all(func(n): return n.texture == null), "shut again, the pictures are let go")
 
 
 func _process(delta: float) -> bool:

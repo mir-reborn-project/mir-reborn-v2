@@ -45,6 +45,7 @@ var niche: TextureRect
 var figure: TextureRect       # his body, in the chest's armour
 var held: TextureRect         # his weapon, on the same canvas
 var torch: TextureRect
+var shown := {}               # picture node -> its file, for all that is this window's alone: in memory only while it is open
 var wearing: Array[String] = ["", ""]    # the pictures up now; ["", ""] while the window is shut (they are let go)
 var clock := 0.0
 static var icons := {}
@@ -109,7 +110,8 @@ func _slot_button(pos: Vector2, side: float, cb: Callable) -> Button:
 
 func _pic(path: String, r: Rect2, into: Node, added := false) -> TextureRect:
 	var t := TextureRect.new()
-	t.texture = load(path) if path != "" else null
+	if path != "":
+		shown[t] = path
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_SCALE
 	t.position = r.position
@@ -125,7 +127,7 @@ func _pic(path: String, r: Rect2, into: Node, added := false) -> TextureRect:
 
 func _nine(path: String, margin: int, r: Rect2) -> NinePatchRect:
 	var n := NinePatchRect.new()
-	n.texture = load(path)
+	shown[n] = path
 	for side in ["left", "top", "right", "bottom"]:
 		n.set("patch_margin_" + side, margin)
 	n.position = r.position
@@ -205,7 +207,7 @@ func _build_hero() -> void:
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(box)
 	var all := Rect2(Vector2.ZERO, box.size)
-	niche = _pic("", all, box)
+	niche = _pic("res://ui/hero/niche.png", all, box)
 	niche.modulate = Color(0.66, 0.63, 0.62)
 	_pic("res://ui/vignette.png", all, box).modulate = Color(1, 1, 1, 0.8)
 	torch = _pic("res://ui/glow.png", Rect2(all.get_center() - Vector2(230, 290), Vector2(460, 500)), box, true)
@@ -220,7 +222,7 @@ func _build_hero() -> void:
 	figure.material = breath
 	held.material = breath
 	var dust := CPUParticles2D.new()
-	dust.texture = load("res://ui/glow.png")
+	shown[dust] = "res://ui/glow.png"
 	dust.amount = 14
 	dust.lifetime = 9.0
 	dust.preprocess = 9.0
@@ -231,7 +233,7 @@ func _build_hero() -> void:
 	dust.direction = Vector2(1, -0.4)
 	dust.initial_velocity_min = 2.0
 	dust.initial_velocity_max = 6.0
-	var px := 1.0 / dust.texture.get_width()
+	var px := 1.0 / 256.0      # glow.png's width
 	dust.scale_amount_min = 4.0 * px
 	dust.scale_amount_max = 9.0 * px
 	var fade := Gradient.new()
@@ -250,15 +252,16 @@ func _process(delta: float) -> void:
 	torch.modulate = Color(1.0, 0.62, 0.3, 0.3 + 0.035 * sin(clock * 7.3) + 0.03 * sin(clock * 3.1 + 1.0))
 
 
-# Puts him in what he wears. The pictures are held only while the window is open: 4 MB a phone need not carry through a fight.
+# Puts him in what he wears. The pictures are held only while the window is open: 6 MB a phone need not carry through a fight.
 func _dress() -> void:
 	if not is_visible_in_tree():
 		wearing = ["", ""]
-		for p: TextureRect in [niche, figure, held]:
-			p.texture = null
+		for n: Node in shown.keys() + [figure, held]:
+			n.texture = null
 		return
 	if niche.texture == null:
-		niche.texture = load("res://ui/hero/niche.png")
+		for n: Node in shown:
+			n.texture = load(shown[n])
 	var now := HeroLook.picture(inv)
 	if now == wearing:
 		return

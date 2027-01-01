@@ -97,3 +97,7 @@ That script also (1) never tells Godot a frame under 100 px: with aspect "expand
 the game aside, made the picture endless, and the UI and the taps never came back or the engine stopped; and (2) on a lost WebGL
 context, or an error that stops the engine, saves the hero and loads the page again: once by itself, at a tap if it happens again
 within three minutes. A new thing that sizes itself from the picture must not be told 0 either (the app has no such guard).
+
+## The light he carries (T211)
+`light.gd` (`game.light`) decides what burns and what `painter.gd` `update_lights` draws round him; numbers in `data/lights.gd`. It is dark (`wanted()`) in every map with a `"mouth"` and outdoors while the lamps are on, but not in Saltmere's first two `"ambience_zones"` (town, island) nor a room: there he has today's light for nothing, and a lit candle is that same light.
+Candles and crystals are belt things (`inv.lights`, the one begun among them; `inv.light_left`), slot `"light"` (`light` in `data/items.gd` names the kind), kept out of `Items.elite_pool`. Armour with `"light": true` would burn nothing (none has it: T215). The three from the Gull add a candle end each, last in the list, so the 24 drop them first. Dev -> Hero -> "Light". `tools/tests/light.gd`.

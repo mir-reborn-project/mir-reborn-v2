@@ -287,6 +287,11 @@ func _build_hero() -> void:
 		g.inv.save()
 		g.set_picture()
 		picture_button.text = picture_text())
+	var light_cell := {"b": null}   # T211
+	light_cell["b"] = _cell(grid, "Light: as it is", func() -> void:
+		var modes := ["", "endless", "none"]
+		g.light.dev = modes[(modes.find(g.light.dev) + 1) % modes.size()]
+		(light_cell["b"] as Button).text = "Light: %s" % (g.light.dev if g.light.dev != "" else "as it is"))
 	_cell(grid, "Party: one 10 above", func() -> void:     # the rare one (data/party.gd CARRY), for whoever waits or is asked next
 		g.party.throw_levels(true)
 		g.show_banner("%s is level %d" % [g.party.Data.MATES[g.party.carries()]["name"], g.party.level_of(g.party.carries())], true))

@@ -10,7 +10,7 @@ names, art or data go into the game. ○ marks what is from memory.
 
 "We need a AAA equipment window. All the conventional armour slots and an image of the hero." Built: head, neck, shoulders, cloak, chest, wrists, hands, belt,
 legs, feet, two rings, weapon and off hand (`inventory_ui.gd`). This answers "Five pieces showing, or more?" for what he can *wear*. The owner, the same day,
-on what to fill first and on the second ring: "Start with helmets, and keep the two rings". Helmets are T219 (`plan/cards/T219.md`), HELD for their pictures. Still open: what fills the other ten, and how many of them
+on what to fill first and on the second ring: "Start with helmets, and keep the two rings". Helmets are T219 (`plan/cards/T219.md`), HELD for their pictures. Still open: what fills the other nine, and how many of them
 are drawn on him in the field.
 
 | Helmet (T219, proposed) | Level | Where | Gives |

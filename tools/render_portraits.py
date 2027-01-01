@@ -10,6 +10,8 @@ carved niche he stands in. Owner request, 2027-01-01: "a AAA equipment window ..
   niche.png                     the alcove behind him
   body_<class>_<m|f>_<look>.png him in each armour (hero_look.gd's looks), nothing in his hand
   arm_<m|f>_<look>.png          each weapon alone, cut where the hand covers it, on the same canvas as the body
+  helm_<class>_<m|f>_<look>.png each helmet alone on that head (T219, helmets.py); body_sellsword_f_<look>_tucked.png is her
+                                without her knots of hair, which stand out past a helmet
 
 The bodies, outfits, dyes and weapons are render_chars.py's own, so the picture and the field never disagree: a new
 armour or weapon there is a new picture here by its name. Only the camera and the lights are this file's.
@@ -240,6 +242,10 @@ def hero(name, spec):
             bpy.data.objects.remove(o)
         else:
             man.append(o)                       # its eyes: cut out of a weapon's picture like the rest of him
+    if spec.get("helm") or spec.get("tucked"):      # the hair only after the body was brought to its height with it, as the other pictures
+        for o in [o for o in man if o.name.startswith("Hair")]:
+            man.remove(o)
+            bpy.data.objects.remove(o)
     true_maps()
     relief(man)
     if spec.get("holdout"):
@@ -247,6 +253,10 @@ def hero(name, spec):
             o.is_holdout = True
     if spec.get("weapon"):
         R.gear_weapon(rig, spec["weapon"])
+    if spec.get("helm"):
+        import helmets
+        helmets.FINE = True
+        R.gear_helm(rig, *spec["helm"])
     sc = bpy.context.scene
     camera(sc)
     lights(sc)
@@ -326,6 +336,11 @@ def names():
         for g in "mf":
             for look in R.HERO_ARMOUR:
                 out["body_%s_%s_%s" % (c, g, look)] = R.CHARS["hero_%s_%s_%s" % (c, g, look)]
+                if (c, g) == ("sellsword", "f"):
+                    out["body_%s_%s_%s_tucked" % (c, g, look)] = dict(R.CHARS["hero_%s_%s_%s" % (c, g, look)], tucked=True)
+            for look in R.HELM_LOOKS:
+                out["helm_%s_%s_%s" % (c, g, look)] = dict(R.CHARS["hero_%s_%s_bare" % (c, g)], holdout=True,
+                                                           helm=(look, g + ("h" if R.HERO_CLASSES[c].get("hood") else "")))
     if "TRY" in os.environ:     # a look at stances ("clip:turn,..."): him with a sword in his hand, in one picture
         out["try"] = dict(R.CHARS["hero_sellsword_m_leather"], weapon="sabre")
         out["tryf"] = dict(R.CHARS["hero_ashcaller_f_ember"], weapon="charred_rod")

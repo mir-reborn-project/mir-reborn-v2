@@ -285,6 +285,15 @@ for _g in "mf":
     for _w in ("rusty", "bronze", "sabre", "fang", "hatchet", "cutlass", "bell", "charred_rod", "marsh_hook", "barrow", "candle", "tidebone", "keeper"):
         CHARS["hero_w_%s_%s" % (_g, _w)] = dict(hero_spec("sellsword", _g, "bare"), holdout=True, weapon=_w)
         CHARS["hero_w_%s_%s" % (_g, _w)]["ue"]["newer"] = "all"
+# T219: helmets the same way (tools/helmets.py), a set for each head they fit: a man's, a woman's, and each in the Ashcaller's cowl.
+# The body that cuts them is bald: a helmet covers the hair, of whatever class, and only the cowl's folds lie over it.
+# Iron and bronze have nothing to reflect under the field's one sun and came out near black: each look's (lift of its darks, colour).
+HELM_LOOKS = {"cap": (1.45, 0.8), "watch": (1.8, 1.2), "brush": (1.7, 1.05), "shell": (1.75, 1.0)}
+for _g in "mf":
+    for _h in ("", "h"):
+        for _w in HELM_LOOKS:
+            _s = hero_spec("ashcaller" if _h else "sellsword", _g, "bare")
+            CHARS["hero_h_%s%s_%s" % (_g, _h, _w)] = dict(_s, holdout=True, helm=(_w, _g + _h), lift=HELM_LOOKS[_w])
 # T77: the start screen's figures: the class's bare look with its weapon, Idle facing 180, twice the size.
 FIGURE_WEAPON = {"sellsword": "sabre", "ashcaller": None, "saltbinder": "fang"}   # data/classes.gd
 for _c in HERO_CLASSES:
@@ -1368,6 +1377,20 @@ def gear_weapon(rig, kind):
         attach(o, rig, hb)
 
 
+def gear_helm(rig, kind, fit):
+    """T219: one of the hero's helmets on his head (tools/helmets.py); its objects."""
+    import helmets
+    b = rig.data.bones[B(rig, "DEF-head")]
+    at = rig.matrix_world @ b.head_local
+    for o in [o for o in bpy.data.objects if "Head_Hood" in o.name and o.type == "MESH"]:
+        helmets.flatten(o, at, fit)
+    objs = helmets.HELMS[kind](sys.modules[__name__], at, fit)
+    bpy.context.view_layer.update()
+    for o in objs:
+        attach(o, rig, "DEF-head")
+    return objs
+
+
 GEAR = {"hood": gear_hood, "coat": gear_coat, "pack": gear_pack, "straps": gear_straps, "purse": gear_purse, "helmet": gear_helmet, "hair": gear_hair, "strawhat": gear_strawhat, "sword": gear_sword,
         "sockets": gear_sockets, "weedhair": gear_weedhair, "rustsword": gear_rustsword}
 
@@ -1631,12 +1654,26 @@ def drink_pose(rig, s, i, n):
     bpy.context.view_layer.update()
 
 
+def lifted(im, lift, colour):
+    """A picture with its darks raised (1: as it is) and its colours stronger."""
+    import numpy as np
+    a = np.asarray(im).astype(np.float32)
+    c = 1 - (1 - a[..., :3] / 255) ** lift
+    grey = c.mean(-1, keepdims=True)
+    a[..., :3] = np.clip(grey + (c - grey) * colour, 0, 1) * 255
+    return Image.fromarray(a.round().astype(np.uint8))
+
+
 def render_char(name, spec, tmp):
     frame = spec.get("frame", FRAME)
-    src, blade = None, []
+    src, blade, seen = None, [], None
     ZOOM[0] = spec.get("zoom", 1.0)
     if "ue" in spec:
         rig, man, src = setup_ue(spec)
+        if spec.get("helm"):         # T219: gone only now that the body was brought to its height with it, as the other sets were
+            for o in [o for o in man if o.name.startswith("Hair")]:
+                man.remove(o)
+                bpy.data.objects.remove(o)
         if spec.get("holdout"):      # the body only cuts the weapon where it covers it; it draws nothing itself
             for o in man:
                 o.is_holdout = True
@@ -1646,6 +1683,11 @@ def render_char(name, spec, tmp):
             bare = set(bpy.data.objects)
             gear_weapon(rig, spec["weapon"])
             blade = [o for o in bpy.data.objects if o not in bare]
+        if spec.get("helm"):        # the face is in its picture: eyes and brows draw nothing either
+            for o in bpy.data.objects:
+                if o.type == "MESH":
+                    o.is_holdout = True
+            seen = gear_helm(rig, *spec["helm"])
     else:
         rig, man = setup_scene(frame, spec.get("feet", FEET), spec.get("model"))
     if "ue" in spec:
@@ -1717,10 +1759,12 @@ def render_char(name, spec, tmp):
                 if stage:
                     (drink_pose if "stage" in spec else piano_pose)(rig, stage, i, len(frames))
                 if spec.get("holdout") and not os.environ.get("WHOLE"):
-                    weapon_window(blade)
+                    weapon_window(seen or blade)
                 p = os.path.join(tmp, "f.png")
                 render_frame(rig, p)
                 strip.paste(shrink(Image.open(p), sup), (i * frame, 0))
+            if spec.get("lift"):
+                strip = lifted(strip, *spec["lift"])
             if sup == 1:        # 256-colour PNG: ~5x smaller; a 2x set keeps its colours (T138: 256 banded its shading)
                 strip = strip.quantize(256, method=Image.Quantize.FASTOCTREE)
             strip.save(os.path.join(out_dir, "%s_Body_%03d.png" % (anim, d)), optimize=True)
@@ -3481,7 +3525,8 @@ for _n in TWO_X + TWO_X_SELLSWORD + TWO_X_ASHCALLER + TWO_X_SALTBINDER:
 
 
 # T114: names for a group of sets, so the Kaggle page's COMMAND stays one short line
-GROUPS = {"heroes": [n for n in CHARS if n.startswith(("hero_", "figure_")) and not n.startswith("hero_w_")],
+GROUPS = {"heroes": [n for n in CHARS if n.startswith(("hero_", "figure_")) and not n.startswith(("hero_w_", "hero_h_"))],
+          "t219": [n for n in CHARS if n.startswith("hero_h_")],
           "t149": list(dict.fromkeys(TWO_X)), "t150a": TWO_X_SELLSWORD,
           "t131": [n for n in ANIMALS if "garb" in ANIMALS[n]],
           "t150b": TWO_X_ASHCALLER,

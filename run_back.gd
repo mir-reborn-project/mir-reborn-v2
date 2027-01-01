@@ -56,6 +56,7 @@ func _judge() -> void:
 	var here: Array = game.party.here
 	if game.hero_dead and wiped == "" and not here.is_empty() and here.all(func(m: Dictionary) -> bool: return m["back"] in ["lies", "road"]):
 		wiped = game.party.sent_to()
+		game.smoulders.clear()      # the floors they left burning go out with them, or they burn a boss that is whole again
 		game.show_banner("All four have fallen", true)
 
 

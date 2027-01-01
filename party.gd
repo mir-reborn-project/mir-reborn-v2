@@ -398,6 +398,11 @@ func _awake(n: Dictionary, most: int) -> Variant:
 	return best
 
 
+# The hero has run on without him.
+func left(n: Dictionary) -> bool:
+	return not game.hero_dead and game.cheb(n["pos"] - game.player) > BREAK_OFF
+
+
 # Tiles a second: the hero's pace, a little more when they have fallen behind.
 func pace(n: Dictionary) -> float:
 	var off: int = game.cheb(n["pos"] - game.player)

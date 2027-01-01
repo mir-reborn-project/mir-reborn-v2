@@ -114,6 +114,7 @@ func _run() -> void:
 		run_and_leave()
 		await hero_first()
 		await wipes()
+		await runs_on()
 		await boss_whole()
 	if part != "trade":
 		old_save()
@@ -1467,6 +1468,29 @@ func wipes() -> void:
 	check(mates().size() == 3, "a minute later they are")
 
 
+# The hero runs off while one is in a blow: he stands it out with the hero near, and until it has landed; then he is free to run, and
+# strikes again no sooner than if he had stood.
+func runs_on() -> void:
+	await on_open_floor()
+	var n := mate("garrick")
+	var foe := awake_foe("fox")
+	put(n, g.party.near(foe["pos"], 1, 1)[0])
+	var here: Vector2i = g.player
+	var away: Vector2i = g.party.near(n["pos"], 9, 1)[0]
+	for how: Array in [[here, true, true, "near"], [away, false, true, "far off, before it has landed"], [away, true, false, "far off, once it has"]]:
+		stand(how[0])
+		n["victim"] = foe
+		n["busy"] = true
+		n["clip"] = "Attack"
+		n["anim"] = "Attack"
+		n["anim_t"] = 0.2 if how[1] else 0.0
+		n["hit_done"] = how[1]
+		n["shot_t"] = 0.0
+		await wait(1)
+		check(n["busy"] == how[2], "the hero %s: he %s" % [how[3], "stands out his blow" if how[2] else "runs on"])
+	check(n["victim"] == null and float(n["shot_t"]) > g.party.REST + 0.1, "and strikes no sooner for it (%.2f s)" % float(n["shot_t"]))
+
+
 # A boss nobody fights is whole again: he leaves the chamber, or all are dead; not while the party fights on over his body.
 func boss_whole() -> void:
 	g.inv.boss_kills = {}
@@ -1501,6 +1525,11 @@ func boss_whole() -> void:
 		await wait(300)
 		check(boss["engaged"] and int(boss["hp"]) < int(boss["maxhp"]) - 60, "%s: he is dead, they fight it on (%d of %d)" % [room, boss["hp"], boss["maxhp"]])
 		check(boss["cast"] == null or boss["called_cubs"] == false, "nor is he struck again")
+		boss["mark_t"] = 6.0       # the Saltbinder's mark is on it as she falls: it goes with the fight
+		boss["salt_t"] = 6.0
+		boss["mark_dps"] = 40.0
+		boss["mark_more"] = 0.2
+		boss["mark_by"] = "morwen"
 		for x: Dictionary in mates():
 			die(x)
 		for i in 60:      # (a bite it has begun it finishes first)
@@ -1508,6 +1537,8 @@ func boss_whole() -> void:
 			if not boss["engaged"] and i > 18:
 				break
 		check(not boss["engaged"] and boss["hp"] == boss["maxhp"], "%s: all four dead, it is whole again (%s, %d of %d)" % [room, "awake" if boss["engaged"] else "at rest", boss["hp"], boss["maxhp"]])
+		await wait(60)
+		check(boss["hp"] == boss["maxhp"] and not boss["engaged"], "%s: and stays so, whatever still ate at it" % room)
 		g.respawn_hero()
 	g.inv.gold = 0
 	g.load_map("saltmere", "S")
@@ -1526,6 +1557,13 @@ func old_save() -> void:
 		SaveFile.write("user://save.json", data)
 		g.inv.load_save()
 		check(g.inv.party["to"] == "", "nor one that says %s" % [junk])
+
+
+# A foe beside him holds him: he is in a blow at it, or has found no way past.
+func held(x: Dictionary) -> bool:
+	if not x["busy"] and float(x.get("think_t", 0.0)) <= 0.0:
+		return false
+	return g.monsters.any(func(m: Dictionary) -> bool: return m["alive"] and m["engaged"] and g.cheb(m["pos"] - x["pos"]) <= 1)
 
 
 # Down every stair with them, everything awake that wakes, to the boss's chamber.
@@ -1548,8 +1586,10 @@ func walked(d: String, alone := "") -> void:
 			if p.get("stair", false) and p.get("down", true):
 				down = p["tile"]
 		var far := 0
-		var apart := 0         # frames in a row that one of them is a long way behind, and the most
+		var apart := {}        # one of them -> frames in a row that he is a long way behind with no foe holding him (3 s is 60)
 		var most := 0
+		var gone := {}         # ... and held or not: foes that run after the hero shut a narrow way behind him, and he cuts through
+		var longest := 0
 		var stood := 0         # and on a stair's tile, standing
 		var door := 0
 		var frames := 0
@@ -1568,13 +1608,17 @@ func walked(d: String, alone := "") -> void:
 				break
 			var worst := 0
 			for x: Dictionary in mates():
-				worst = maxi(worst, g.cheb(x["pos"] - g.player))
+				var off: int = g.cheb(x["pos"] - g.player)
+				var who: String = g.party.of(x)["id"]
+				worst = maxi(worst, off)
+				gone[who] = int(gone.get(who, 0)) + 1 if off > 10 else 0
+				apart[who] = int(apart.get(who, 0)) + 1 if off > 10 and not held(x) else 0
+				most = maxi(most, apart[who])
+				longest = maxi(longest, gone[who])
 			far = maxi(far, worst)
-			apart = apart + 1 if worst > 10 else 0
-			most = maxi(most, apart)
 			stood = stood + 1 if on_door() else 0
 			door = maxi(door, stood)
 		check(g.map_id != id, "%s: the stair is reached in %d frames" % [id, frames])
-		check(most < 60 and door < 30, "%s: nobody left behind (%d tiles at most, over 10 for %d frames), nobody stands on a stair (%d)" % [id, far, most, door])
+		check(most < 60 and longest < 160 and door < 30, "%s: nobody left behind (%d tiles at most, over 10 for %d frames free to run, %d with foes in the way), nobody stands on a stair (%d)" % [id, far, most, longest, door])
 	g.load_map("saltmere", "S")
 	check(mates().is_empty(), "%s: they stay behind at its mouth" % d)

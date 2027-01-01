@@ -9,6 +9,7 @@ const Inventory := preload("res://inventory.gd")
 const Fx := preload("res://fx.gd")   # strike and spell effects in motion (EFFECTS.md)
 const Edges := preload("res://edges.gd")     # T196: the picture's shape
 const DayNight := preload("res://daynight.gd")
+const Lights := preload("res://data/lights.gd")
 
 const STAIR_LABEL := 3        # T70: a stair's label shows only within this many tiles
 const MAX_LIGHTS := 24      # must match lighting.gdshader
@@ -230,7 +231,8 @@ func update_lights() -> void:
 		ls.append(Vector4(p.x, p.y, radius, strength))
 		cs.append(Vector4(col.r, col.g, col.b, pool[0]))
 	# The hero's light first so it is never dropped.
-	add.call(game.grid_to_screen(game.draw_grid) + Vector2(0, -20), 360.0, 1.0 if game.crystals.look.is_empty() else game.crystals.HERO, Color(1.0, 0.88, 0.7))
+	var own: Dictionary = game.light.now()      # T211: what he carries (light.gd)
+	add.call(game.grid_to_screen(game.draw_grid) + Vector2(0, -20), float(own["reach"]), float(own["strength"]) * (1.0 if game.crystals.look.is_empty() else game.crystals.HERO), own["colour"])
 	game.fx.add_lights(add)
 	for m: Dictionary in game.monsters:
 		if m["cast"] != null:
@@ -302,6 +304,9 @@ func update_lights() -> void:
 		var fl := 0.8 + 0.2 * sin(now * 7.0 + ph) * sin(now * 2.3 + ph)
 		var big: bool = g["vent"]
 		add.call(game.grid_to_screen(Vector2(g["tile"])), 220.0 if big else 120.0, (0.9 if big else 0.55) * fl * gp, gc)
+	for n: Dictionary in game.npcs:      # T211: the party's candle ends, last, so the first to be dropped
+		if n.get("kind", "") == "mate" and n.get("alive", true) and (n["spr"] as Sprite2D).visible:
+			add.call((n["spr"] as Sprite2D).position + Vector2(0, -20), float(Lights.MATE["reach"]), float(Lights.MATE["strength"]), Lights.MATE["colour"])
 	var count := ls.size()
 	while ls.size() < MAX_LIGHTS:
 		ls.append(Vector4.ZERO)

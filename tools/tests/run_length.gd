@@ -31,6 +31,7 @@ const Skills := preload("res://data/skills.gd")
 var g
 var dir := ""
 var part := ""
+var candle_gold := 0      # T211: what he paid for light this part
 var rows: Array = []
 var row: Dictionary = {}
 var clock := 0.0               # game seconds this part
@@ -256,7 +257,7 @@ func _lesson_due() -> String:
 
 
 func _trip_due() -> bool:
-	return _lesson_due() != "" or (g.inv.potions < POTIONS_LOW and g.inv.gold >= 3 * g.Inventory.buy_price("potion"))
+	return _lesson_due() != "" or (g.inv.lights["candle"] < 2 and g.inv.gold >= 2 * g.Inventory.buy_price("light_candle")) or (g.inv.potions < POTIONS_LOW and g.inv.gold >= 3 * g.Inventory.buy_price("potion"))
 
 
 func _town_if_due() -> void:
@@ -284,6 +285,9 @@ func _town_visit() -> void:
 				break
 		while g.inv.salts.get("salt_home", 0) < 2 and g.inv.gold - keep >= g.Inventory.buy_price("salt_home"):
 			g.inv.buy("salt_home")
+		while g.inv.lights["candle"] < 10 and g.inv.gold - keep >= g.Inventory.buy_price("light_candle"):   # T211
+			g.inv.buy("light_candle")
+			candle_gold += g.Inventory.buy_price("light_candle")
 		while g.inv.potions < POTIONS_WANTED and g.inv.gold - keep >= g.Inventory.buy_price("potion"):
 			g.inv.buy("potion")
 		while g.inv.tonics < 5 and g.inv.gold - keep >= g.Inventory.buy_price("tonic"):
@@ -584,6 +588,7 @@ func _save_part() -> void:
 		DirAccess.copy_absolute(OS.get_user_data_dir() + "/" + f, out + "/" + f)
 	var file := FileAccess.open("%s/%s.json" % [dir, part], FileAccess.WRITE)
 	file.store_string(JSON.stringify(rows))
+	FileAccess.open("%s/%s_candles.txt" % [dir, part], FileAccess.WRITE).store_string(str(candle_gold))
 	print("level %d, gold %d, gear %s, lessons %s, hale %d/3, tolvar %d/3" % [g.inv.level, g.inv.gold, g.inv.equipped, g.skills.learned,
 		g.quests.turned_in("hale"), g.quests.turned_in("tolvar")])
 
@@ -613,6 +618,10 @@ func _report() -> void:
 			for k: String in sum:
 				sum[k] += r[k]
 		print("| **%s** | **%s** |  |  |  |  |  |  |  |  |" % [p, _mm(part_total)])
+	var lit := 0
+	for p: String in PARTS:
+		lit += int(FileAccess.get_file_as_string("%s/%s_candles.txt" % [dir, p]))
+	print("Candles (T211): %d gold" % lit)
 	var total: float = sum["walk"] + sum["fight"] + sum["wait"] + sum["read"]
 	print("Total x1.0 %s, x%.1f %s (walk %s, fight %s, wait %s, read %s, deaths %d)" % [_mm(total), PERSON, _mm(total * PERSON),
 		_mm(sum["walk"]), _mm(sum["fight"]), _mm(sum["wait"]), _mm(sum["read"]), int(sum["deaths"])])

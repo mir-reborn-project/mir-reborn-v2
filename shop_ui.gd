@@ -94,12 +94,12 @@ func _build() -> void:
 	_label("Sell from your bag", Vector2(330, 62), 20, Color(0.6, 0.56, 0.5))
 
 	# One slot per ware in the whole list; refresh() shows only the ones this
-	# hero's level allows. Five columns so ten wares fit left of the bag.
+	# hero's level allows. Six columns so eighteen wares fit left of the bag, over the text (T211: sixteen).
 	for k in Inventory.Items.SHOP_STOCK.size():
-		var pos := Vector2(24 + (k % 5) * 60, 96 + (k / 5) * 112)
-		stock_buttons.append(_slot_button(pos, _select.bind({"buy": k}), Vector2(56, 56)))
-		var price := _label("", pos + Vector2(0, 58), 16, GOLD)
-		price.size = Vector2(56, 20)
+		var pos := Vector2(24 + (k % 6) * 51, 96 + (k / 6) * 74)
+		stock_buttons.append(_slot_button(pos, _select.bind({"buy": k}), Vector2(50, 50)))
+		var price := _label("", pos + Vector2(0, 51), 16, GOLD)
+		price.size = Vector2(50, 20)
 		price.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		stock_prices.append(price)
 
@@ -207,6 +207,9 @@ func refresh() -> void:
 			text += "\n[color=#9a9288]On your belt: %d / %d[/color]" % [inv.potions, Inventory.BELT_MAX]
 		if slot == "tonic":
 			text += "\n[color=#9a9288]On your belt: %d / %d[/color]" % [inv.tonics, Inventory.TONIC_MAX]
+		if slot == "light":
+			var k: String = Inventory.info(id)["light"]
+			text += "\n[color=#9a9288]%s\nYou carry: %d / %d[/color]" % [Inventory.info(id)["text"], inv.lights[k], Inventory.Lights.MAX[k]]
 		if slot == "salt":
 			text += "\n[color=#9a9288]%s\nOn your belt: %d / %d[/color]" % [Inventory.info(id)["text"], inv.salts[id], Inventory.SALT_MAX]
 		action_button.text = "Buy  %dg" % Inventory.buy_price(id)

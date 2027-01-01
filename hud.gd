@@ -8,6 +8,9 @@ extends Control
 # main.gd calls refresh() every frame and rebuild_skills() when talents change.
 
 const Inventory := preload("res://inventory.gd")
+const Lights := preload("res://data/lights.gd")
+const LIGHT_POS := Vector2(12, 336)   # above the chat (434), under the quest line
+const LIGHT_SZ := 92.0
 const OrbShader := preload("res://ui_orb.gdshader")
 const HP_COL := Color(0.62, 0.05, 0.04)
 const MP_COL := Color(0.09, 0.2, 0.75)
@@ -57,6 +60,12 @@ var salt_art: TextureRect
 var salt_panel: Control          # T69: the Salts ring opens it; one button per salt
 var tip: Control                   # owner request (2026-12-11): a salt reads on the first tap, is used on the second
 var salt_rows := {}              # salt id -> its Button
+var light_button: Button          # T211: what he sees by: a ring above the potions, and its list
+var light_count: Label
+var light_art: TextureRect
+var light_sweep: TextureProgressBar
+var light_panel: Control
+var light_rows := {}              # kind -> its Button
 var bag_button: Button
 var talent_button: Button
 var talent_label: Label
@@ -177,6 +186,7 @@ func setup(game) -> void:
 		salt_panel.add_child(b)
 		salt_rows[id] = b
 		si += 1
+	build_light()
 	# skills
 	skill_layer = g.edges.corner(self, Edges.BR)
 	rebuild_skills()
@@ -213,6 +223,83 @@ func setup(game) -> void:
 	into = self
 	tip = TapTip.new()
 	add_child(tip)
+
+
+# T211: the light's ring, with as much of it left as the light has, and the number he carries; a tap lists the three.
+func build_light() -> void:
+	var p := LIGHT_POS
+	var sz := LIGHT_SZ
+	pic("ui/flask_ring.png", p, Vector2(sz, sz))
+	light_art = pic("items/light_candle.png", p + Vector2(sz, sz) * 0.2, Vector2(sz, sz) * 0.6)
+	light_sweep = TextureProgressBar.new()
+	light_sweep.texture_progress = load("res://ui/cd_round.png")
+	light_sweep.fill_mode = TextureProgressBar.FILL_COUNTER_CLOCKWISE
+	light_sweep.nine_patch_stretch = true
+	light_sweep.max_value = 1.0
+	light_sweep.step = 0.001
+	light_sweep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	into.add_child(light_sweep)
+	light_sweep.position = p + Vector2(sz, sz) * 0.16
+	light_sweep.size = Vector2(sz, sz) * 0.68
+	light_count = label("0", head(), 22, CREAM, p + Vector2(sz - 40, sz - 36), Vector2(30, 30), HORIZONTAL_ALIGNMENT_RIGHT, 5)
+	light_button = flat_button(Rect2(p, Vector2(sz, sz)))
+	light_button.pressed.connect(func() -> void:
+		var was := light_panel.visible
+		g.close_panels()
+		light_panel.visible = not was)
+	light_panel = Control.new()
+	light_panel.visible = false
+	into.add_child(light_panel)
+	var at := p + Vector2(sz + 10, -76)
+	var back := ColorRect.new()
+	back.color = Color(0.05, 0.045, 0.05, 0.92)
+	back.position = at - Vector2(4, 6)
+	back.size = Vector2(300, 176)
+	back.mouse_filter = Control.MOUSE_FILTER_STOP
+	light_panel.add_child(back)
+	var rows: Array = Lights.ORDER + [""]
+	for i in rows.size():
+		var kind: String = rows[i]
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_override("font", head())
+		b.add_theme_font_size_override("font_size", 20)
+		b.position = at + Vector2(0, i * 42)
+		b.size = Vector2(292, 38)
+		if kind == "":
+			b.text = "Put it out"
+			b.pressed.connect(func() -> void:
+				tip.dismiss()
+				g.light.put_out()
+				light_panel.visible = false)
+		else:
+			b.pressed.connect(func() -> void:
+				var it: Dictionary = g.Inventory.info(Lights.KINDS[kind]["item"])
+				if not tip.tap("light_" + kind, b, it["name"], str(it.get("text", "")), "Tap again to light it."):
+					return
+				g.light.choose(kind)
+				light_panel.visible = false)
+		light_panel.add_child(b)
+		light_rows[kind] = b
+
+
+func refresh_light() -> void:
+	var inv = g.inv
+	var kind: String = g.light.pick()
+	var shown: String = kind if kind != "" else inv.light_kind
+	var path := "res://items/%s.png" % Lights.KINDS[shown]["item"]
+	if light_art.texture.resource_path != path:
+		light_art.texture = load(path)
+	var free: bool = g.light.armoured()
+	# put out, it is still his to tap (the Lookout: at a potion's grey it read as dead); only none left greys it out
+	var dim := 0.4 if g.hero_dead or (not free and int(inv.lights[shown]) <= 0) else (0.75 if not free and kind == "" else 1.0)
+	light_art.modulate = Color(dim, dim, dim, 1.0)
+	light_count.text = "" if free else str(inv.lights[shown])
+	light_sweep.value = 1.0 - g.light.share(shown) if not free and int(inv.lights[shown]) > 0 else 0.0
+	for k: String in Lights.ORDER:
+		var b: Button = light_rows[k]
+		b.text = "%s   x%d" % [g.Inventory.info(Lights.KINDS[k]["item"])["name"], inv.lights[k]]
+		b.disabled = inv.lights[k] <= 0
 
 
 # The ability rings: the first owned ability big, the rest small round it.
@@ -356,6 +443,7 @@ func refresh() -> void:
 	for id: String in salt_rows:
 		(salt_rows[id] as Button).text = "%s   x%d" % [g.Inventory.info(id)["name"], inv.salts[id]]
 		(salt_rows[id] as Button).disabled = inv.salts[id] <= 0
+	refresh_light()
 	var busy: bool = g.potion_cd > 0.0 or g.hero_dead
 	potion_art.modulate = Color.WHITE if inv.potions > 0 and not busy else Color(0.4, 0.4, 0.4, 0.8)
 	tonic_art.modulate = Color(0.45, 0.6, 1.6) if inv.tonics > 0 and not busy else Color(0.25, 0.3, 0.4, 0.8)

@@ -2512,7 +2512,7 @@ func build_rock(g: Dictionary) -> void:
 		game.buildings[-1]["rock"] = g["id"]
 		if on != null and on[0] == PewGhosts.SHEET:      # T207: the salt chapel, and the drowned in its pews while the lamps burn
 			PewGhosts.dress(game, g)
-			if g["id"] in PewGhosts.SITTERS:
+			if g["id"] in PewGhosts.NIGHT:
 				return
 		flow_on(game.buildings[-1]["slices"], stem)
 		if g["id"] == "launder":      # T180

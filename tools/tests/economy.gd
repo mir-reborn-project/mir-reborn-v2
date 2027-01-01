@@ -122,10 +122,10 @@ func targets(tiers: Dictionary, fails: Array[String]) -> void:
 	print("potion = %.1f wilds kills (target 3-6)" % kills_per_potion)
 	if kills_per_potion < 3.0 or kills_per_potion > 6.0:
 		fails.append("potion price")
-	# Target 2: wares unlocked at 3, 5, 7 cost 35-100% of the gold earned by then
+	# Target 2: wares unlocked at 3, 5, 7 cost 35-100% of the gold earned by then (gear, which is kept: T211's lights burn away)
 	for w in Items.SHOP_STOCK:
 		var lv: int = int(w.get("lv", 1))
-		if lv in [3, 5, 7]:
+		if lv in [3, 5, 7] and Items.ITEMS[w["id"]]["slot"] != "light":
 			var share: float = float(Inventory.buy_price(w["id"])) / maxf(1.0, earned[lv])
 			print("%s (lv %d) = %.0f%% of gold earned (target 35-100%%)" % [w["id"], lv, share * 100.0])
 			if share < 0.35 or share > 1.0:

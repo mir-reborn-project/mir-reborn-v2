@@ -1614,10 +1614,10 @@
   "verdict": "PASS"
  },
  "tiles/saltmere/rock_laid_chapel.png": {
-  "date": "2026-12-29",
-  "hash": "bd570bd531ad",
-  "note": "T205: 5/10, then 6/10 on the 8-sample draft; its points (bone, salt, holed stone, floor, wall ends) were worked into the full renders, which the owner had approved to go ahead and Weatherby has not seen",
-  "verdict": "REVISE"
+  "date": "2027-01-01",
+  "hash": "7c7f72204d99",
+  "note": "T212: art lead PASS 7 on draft 2 (REVISE 6 on draft 1); owner on the target: Yes, that's it",
+  "verdict": "PASS"
  },
  "tiles/saltmere/rock_laid_graves.png": {
   "date": "2026-12-29",

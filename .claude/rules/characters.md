@@ -190,3 +190,6 @@ here, not to CLAUDE.md.
   (`negative.gdshader`, `monsters.gd` `turn_over`; the owner: "goes into negative colour"), not red; the sprite keeps the shader as its `mat`, and the hero's
   window is inside it, for one sprite wears one shader (`painter.gd` `see_past_boss`). `meta.json` `"room"`: px kept clear round each frame for its glow.
   Shots: `tools/tests/t209_shots.gd`; clips: `tools/tests/t209_film.gd` (neither in `run_all.sh`).
+- Old Ember (T210, not in the game yet; `tools/ember.py`): a beast built in code. Her skin is drawn round a list of muscles (`parts`: capsules and balls, each on a bone; marching cubes), and the same list gives the weights and which way, how long and how steep
+  the fur lies. Hair is Blender's `hair_curves` filled from numpy, rendered without the denoiser. In a dark den a coat must be painted much paler than its picture, tails need blunt full ends (pointed ones read as palm fronds), and bare
+  skin reads as burnt only in one joined piece. The owner asked for a Meshy body instead (the card says what is kept).

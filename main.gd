@@ -154,6 +154,7 @@ var abilities
 var feedback := Feedback.new()
 var fx: Node2D   # fx.gd, made in _ready
 var crew = Crew.new(self)   # crew.gd
+var light = preload("res://light.gd").new(self)   # T211: the candle or crystal he sees by
 var run_back = preload("res://run_back.gd").new(self)   # T204: death, and the way back from the chapel
 var party = preload("res://party.gd").new(self)   # T201: the Tarred Gull's regulars, in a dungeon
 var guard_yard = preload("res://guard_yard.gd").new(self)   # T129c: the barracks' yard, shut until leave
@@ -849,6 +850,7 @@ func close_panels() -> void:
 	party_ui.close()
 	boat.close()
 	hud.salt_panel.visible = false
+	hud.light_panel.visible = false
 	hud.tip.dismiss()
 
 
@@ -1003,6 +1005,7 @@ func load_map(id: String, at) -> void:
 	load_turns()
 	crew.follow(kept)
 	party.arrive()        # T201
+	light.snap()          # T211: a new place is a cut, not a change
 
 
 # Maps a sprite's local space onto the ground: a pixel h px above the sprite's
@@ -2330,6 +2333,7 @@ func _process(delta: float) -> void:
 	sync_actor_shadows()
 	shallows.tick()
 	release_sheets(delta)
+	light.tick(delta)
 	update_ui(delta)
 	fx.tick(delta)
 	landmarks.tick()

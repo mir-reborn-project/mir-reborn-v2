@@ -312,6 +312,12 @@ Shared rules: [`group_crystals.md`](plan/cards/group_crystals.md)
 - [ ] **T214** Crystals down the floors
 - [ ] **T215** The Hollow Deep's armour, with its own light
 
+### The party's abilities, as the reviewers left them (owner, 2027-01-01; side cards, in any order, T217 not beside another that draws figures)
+
+- [ ] **T216** The hero found in the thick of it
+- [ ] **T217** The Sellsword's own moves: the rush, the heavy blow, the brace
+- [ ] **T218** Marks and effects that get lost
+
 ### The seams pass (owner, Gates 16b and 17)
 
 Shared rules: [`group_seams.md`](plan/cards/group_seams.md)

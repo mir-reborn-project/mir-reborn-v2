@@ -40,13 +40,13 @@ func weapons() -> void:
 	for c: String in others:
 		g.inv.hero_class = c
 		g.ground_items.clear()
-		for i in 150:
+		for i in 450:      # (the Hollow Deep's give a barrow blade 75 times in 1000: of 150 chests, half of them its own, one run in 115 found none: CI run 820)
 			g.landmarks.open_chest(g.player, "warrens" if i % 2 == 0 else "hollow")
 		var found := {}
 		for it: Dictionary in g.ground_items:
 			found[it["id"]] = true
 		var wrong: Array = others[c].filter(func(id: String): return found.has(id))
-		check(wrong.is_empty() and found.has(I.own("ashwood_sabre", c)) and found.has(I.own("barrow_blade", c)), "150 chests give a %s their own weapons and nobody else's %s" % [c, wrong])
+		check(wrong.is_empty() and found.has(I.own("ashwood_sabre", c)) and found.has(I.own("barrow_blade", c)), "450 chests give a %s their own weapons and nobody else's %s" % [c, wrong])
 	g.inv.hero_class = was
 	g.ground_items.assign(kept)
 	for far: String in ["tidewardens_cutlass", "barrow_blade", "hollow_bell", "keepers_light"]:

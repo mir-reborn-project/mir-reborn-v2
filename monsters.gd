@@ -554,14 +554,17 @@ func tick_mark(m: Dictionary, delta: float) -> void:
 	m["mark_acc"] -= whole
 	if whole > 0:
 		m["raw"] = true
-		m["salt_ride"] = int(m.get("salt_ride", 0)) + hurt_monster(m, whole, false, Color(0.5, 0.75, 1.0))
+		var hers: bool = m.get("mark_by", "") != ""      # the party's Saltbinder marked it: her numbers, and no stone of the hero's rides it
+		var dealt := hurt_monster(m, whole, false, game.party.NUMBERS if hers else Color(0.5, 0.75, 1.0), false, hers)
+		m["salt_ride"] = int(m.get("salt_ride", 0)) + (0 if hers else dealt)
 		m["raw"] = false
 	m["salt_ride_t"] = float(m.get("salt_ride_t", 0.0)) + delta
 	if float(m["salt_ride_t"]) >= 1.0:   # T124: the ring's stones ride the salt once a second
 		m["salt_ride_t"] = 0.0
 		var ride := int(m.get("salt_ride", 0))
 		m["salt_ride"] = 0
-		game.stones.on_hit("bitter_mark", m, ride)
+		if m.get("mark_by", "") == "":
+			game.stones.on_hit("bitter_mark", m, ride)
 
 
 func add_dot(m: Dictionary, kind: String, total: float, secs: float) -> void:

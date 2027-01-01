@@ -223,7 +223,7 @@ func _process(delta: float) -> bool:
 		if left.is_empty() or t > 400:
 			print("%.1f looted: gold=%d potions=%d bag=%s" % [t, g.inv.gold, g.inv.potions, g.inv.bag])
 			print("  before equip: ", g.stats_text())
-			for slot in ["weapon", "armour", "ring", "head"]:
+			for slot in ["weapon", "armour", "ring"]:
 				for i in g.inv.bag.size():
 					if g.Inventory.info(g.inv.bag[i])["slot"] == slot:
 						g.inv.equip(i)

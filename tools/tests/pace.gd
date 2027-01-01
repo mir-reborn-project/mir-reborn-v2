@@ -81,15 +81,14 @@ func turns() -> void:
 	check(sweep("090", "270", "Attack") == ["270", 0], "a blow faces its foe at once: %s" % [sweep("090", "270", "Attack")])
 	g.inv.equipped["armour"] = "studded_leather"
 	g.inv.equipped["weapon"] = "dens_fang"
-	g.inv.equipped["head"] = "watchmans_helm"
 	g.inv.changed.emit()
 	for when: String in ["a change of gear", "a map load"]:
 		var cold := 0
-		for s: String in [g.hero_body_set, g.hero_weapon_set, g.hero_helm_set]:
+		for s: String in [g.hero_body_set, g.hero_weapon_set]:
 			for a: String in ["Run", "Idle"]:
 				for k in 8:
 					cold += int(g.tex_cache.get("%s_%s_%03d" % [s, a, k * 45]) == null)
-		check(cold == 0 and g.hero_weapon_set != "" and g.hero_helm_set != "", "his running and standing sheets are loaded after %s (%d missing)" % [when, cold])
+		check(cold == 0 and g.hero_weapon_set != "", "his running and standing sheets are loaded after %s (%d missing)" % [when, cold])
 		if when == "a change of gear":
 			g.load_map("saltmere", "S")
 

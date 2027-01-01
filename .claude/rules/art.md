@@ -50,7 +50,7 @@ Rebuild order:
 4. `gen_props.py` → the cave mouth (hand-drawn; T107 replaces it).
 5. Blender (`pip install bpy`): `render_chars.py` (people/monsters →
    `tools/.cache/chars_raw`), `render_buildings.py` (→ `tiles/saltmere/bld_<x0>_<y0>.png`,
-   re-run after moving buildings), `render_items.py` (→ `items/`), `render_portraits.py` (→ `ui/hero/`; re-run a new armour's, helmet's or weapon's, by name),
+   re-run after moving buildings), `render_items.py` (→ `items/`), `render_portraits.py` (→ `ui/hero/`; re-run a new armour's or weapon's, by name),
    `render_props3d.py` (CC0 Poly Haven 3D models → `prop_*`, `shadow_*`,
    `decal_*` PNGs + `data/props.gd`: kegs, crates, goods, rocks, stumps, trees,
    pines, bushes, ground cover; `"@stall"`, `"@well"`, `"@lamppost"` are built

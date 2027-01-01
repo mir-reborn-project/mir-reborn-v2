@@ -239,8 +239,6 @@ var hero: Sprite2D
 var hero_weapon: Sprite2D  # weapon overlay, child of `hero` (hero_look.gd)
 var hero_body_set := "hero_sellsword_m_bare"
 var hero_weapon_set := ""
-var hero_helm: Sprite2D    # T219: the helmet the same way, under the weapon: a raised blade passes before it
-var hero_helm_set := ""
 var cast_clip := "Cast"   # T78: the clip an ability plays ("Cast", or the talent's "clip")
 var cast_t := 0.0        # seconds left of that clip
 var spin_from := ""      # T152: while Salt Charm's power move spins him, the target's direction ("" otherwise)
@@ -366,8 +364,7 @@ func release_sheets(delta: float) -> void:
 			(pair[1] as Sprite2D).texture = null
 	for key: String in tex_cache.keys():
 		if sheet_clock - float(sheet_used.get(key, 0.0)) > SHEET_KEEP and not key.begins_with(hero_body_set + "_") \
-				and (hero_weapon_set == "" or not key.begins_with(hero_weapon_set + "_")) \
-				and (hero_helm_set == "" or not key.begins_with(hero_helm_set + "_")):
+				and (hero_weapon_set == "" or not key.begins_with(hero_weapon_set + "_")):
 			tex_cache.erase(key)
 			sheet_used.erase(key)
 
@@ -606,8 +603,6 @@ func _ready() -> void:
 	hero = Sprite2D.new()
 	hero.visible = false
 	actors.add_child(hero)
-	hero_helm = Sprite2D.new()
-	hero.add_child(hero_helm)
 	hero_weapon = Sprite2D.new()  # child of the hero: shares his modulate and position
 	hero.add_child(hero_weapon)
 	add_actor_shadow(hero)
@@ -1795,11 +1790,10 @@ func rebuild_ability_row() -> void:
 
 
 func refresh_hero_look() -> void:
-	var was := hero_body_set + hero_weapon_set + hero_helm_set
+	var was := hero_body_set + hero_weapon_set
 	hero_body_set = HeroLook.body_set(inv)
 	hero_weapon_set = HeroLook.weapon_set(inv)
-	hero_helm_set = HeroLook.helm_set(inv)
-	if hero_body_set + hero_weapon_set + hero_helm_set != was:
+	if hero_body_set + hero_weapon_set != was:
 		load_turns()
 
 
@@ -1938,7 +1932,7 @@ func turn_shown(delta: float) -> String:
 # A sheet loads the first time it shows, and a turn shows up to four in 0.1 s: his standing and running ones load with the
 # map and with a change of gear, not in the middle of a turn.
 func load_turns() -> void:
-	for set_id: String in [hero_body_set, hero_weapon_set, hero_helm_set]:
+	for set_id: String in [hero_body_set, hero_weapon_set]:
 		if set_id != "":
 			for k in 8:
 				get_tex(set_id, "Run", "%03d" % (k * 45))
@@ -2024,11 +2018,10 @@ func update_hero(delta: float) -> void:
 	var loop := anim == "Idle" or anim == "Run"
 	var seen := turn_shown(delta)
 	var prog := show_frame(hero, hero_body_set, anim, seen, anim_time, fps, loop)
-	for over: Array in [[hero_helm, hero_helm_set], [hero_weapon, hero_weapon_set]]:
-		if over[1] != "" and hero.visible:
-			show_frame(over[0], over[1], anim, seen, anim_time, fps, loop)
-		else:
-			over[0].visible = false
+	if hero_weapon_set != "" and hero.visible:
+		show_frame(hero_weapon, hero_weapon_set, anim, seen, anim_time, fps, loop)
+	else:
+		hero_weapon.visible = false
 	if anim == "Attack":
 		if not attack_hit_done and int(anim_time * ATTACK_FPS) >= BLOW_FRAME:
 			attack_hit_done = true

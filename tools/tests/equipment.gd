@@ -1,5 +1,5 @@
 # The equipment window (owner request, 2027-01-01): fourteen slots, two rings, an old save's three pieces kept, a picture of the hero for
-# everything he can be and wear, a helmet on his head (T219), and the pictures let go when it shuts. With a screen and SHOT_DIR: equipment_*.png.
+# everything he can be and wear, and the pictures let go when it shuts. With a screen and SHOT_DIR: equipment_*.png.
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/equipment.gd
 extends SceneTree
 
@@ -7,7 +7,6 @@ const Inventory := preload("res://inventory.gd")
 const HeroLook := preload("res://hero_look.gd")
 const Items := preload("res://data/items.gd")
 const Classes := preload("res://data/classes.gd")
-const Sprites := preload("res://data/sprites.gd").SPRITES
 var g
 var fails: Array[String] = []
 var shots := []
@@ -74,18 +73,10 @@ func rules() -> void:
 			inv.hero_class = c["id"]
 			inv.hero_gender = gender
 			for id: String in Items.ITEMS:
-				var slot: String = Items.ITEMS[id]["slot"]
-				if slot in ["weapon", "armour", "head"]:
-					inv.equipped = {slot: id}
-					if slot == "armour":      # and under a helmet: the woman Sellsword has pictures of her own for it
-						inv.equipped["head"] = "leather_cap"
+				if Items.ITEMS[id]["slot"] in ["weapon", "armour"]:
+					inv.equipped = {Items.ITEMS[id]["slot"]: id}
 					for p: String in HeroLook.picture(inv):
 						check(p == "" or ResourceLoader.exists("res://ui/hero/%s.png" % p), "ui/hero/%s.png (%s)" % [p, id])
-					var h := HeroLook.helm_set(inv)      # T219: and the helmet's sheets in the field, as many frames as the body's
-					if slot == "head":
-						check(h != "", "%s is a helmet he is seen in" % id)
-						for clip: String in Sprites[HeroLook.body_set(inv)]:
-							check(Sprites.has(h) and Sprites[h].has(clip) and int(Sprites[h][clip][2]) == int(Sprites[HeroLook.body_set(inv)][clip][2]), "%s's %s" % [h, clip])
 	# the window itself
 	dress("sellsword", "m", 8, {"weapon": "dens_fang"}, ["ashwood_sabre", "emberhide_vest", "bramble_pelt"])
 	check(g.bag_ui.figure.texture == null, "shut, it holds no picture")
@@ -117,22 +108,8 @@ func rules() -> void:
 	for c in ui.get_children():
 		if c is Control and c.name != "Shade":
 			check(within.encloses(Rect2(c.position, c.size)), "%s is inside the window (%s)" % [c, Rect2(c.position, c.size)])
-	# T219: a helmet goes on his head, in the window and in the field, and comes off both
-	dress("ashcaller", "f", 8, {"weapon": "dens_fang"}, ["emberbrush_helm", "tidewardens_helm"])
-	var hp: int = g.max_hp()
-	ui._select({"bag": 0})
-	check(ui.details.text.contains("slot is empty") and ui.details.text.contains("+18 health"), "a helmet says what it gives: %s" % ui.details.text)
-	ui._on_action()
-	check(inv.worn("head") == "emberbrush_helm" and g.max_hp() == hp + 18 and ui.helm.texture != null and g.hero_helm_set == "hero_h_fh_brush", "she puts on a helmet, over her hood (%s)" % g.hero_helm_set)
-	g.update_hero(0.0)
-	check(g.hero_helm.visible and g.hero_helm.texture != null and g.hero_helm.get_index() < g.hero_weapon.get_index(), "it is drawn on her, under her blade")
-	ui._select({"slot": "head"})
-	ui._on_action()
-	g.update_hero(0.0)
-	check(inv.worn("head") == "" and ui.helm.texture == null and not g.hero_helm.visible and g.hero_helm_set == "", "and takes it off again")
-	inv.equip(0)
 	g.toggle_bag()
-	check(ui.figure.texture == null and ui.helm.texture == null and ui.held.texture == null and ui.shown.keys().all(func(n): return n.texture == null), "shut again, the pictures are let go")
+	check(ui.figure.texture == null and ui.held.texture == null and ui.shown.keys().all(func(n): return n.texture == null), "shut again, the pictures are let go")
 
 
 func _process(delta: float) -> bool:
@@ -144,10 +121,9 @@ func _process(delta: float) -> bool:
 		rules()
 		if OS.get_environment("SHOT_DIR") != "" and DisplayServer.get_name() != "headless":
 			var full := ["ashwood_sabre", "padded_tunic", "mending_ring", "toadstone_rough", "toadstone_rough", "toadstone_rough", "coal_garnet_cut", "bramble_pelt", "wreckers_hatchet", "hagstone_polished"]
-			shots = [["equipment_worn", "sellsword", "m", 9, {"weapon": "dens_fang", "armour": "emberhide_vest", "head": "emberbrush_helm", "ring": "cinder_ring"}, full, {"bag": 0}],
-				["equipment_new", "ashcaller", "f", 1, {"weapon": "rusty_sword"}, ["padded_tunic", "leather_cap"], {"bag": 1}],
-				["equipment_salt", "saltbinder", "m", 13, {"weapon": "tidebone_sceptre", "armour": "studded_leather", "head": "tidewardens_helm", "ring": "mending_ring", "ring2": "cinder_ring"}, full, {"slot": "head"}],
-				["equipment_watch", "sellsword", "f", 6, {"weapon": "ashwood_sabre", "armour": "padded_tunic", "head": "watchmans_helm"}, full, {"bag": 0}]]
+			shots = [["equipment_worn", "sellsword", "m", 9, {"weapon": "dens_fang", "armour": "emberhide_vest", "ring": "cinder_ring"}, full, {"bag": 0}],
+				["equipment_new", "ashcaller", "f", 1, {"weapon": "rusty_sword"}, ["padded_tunic"], {"slot": "head"}],
+				["equipment_salt", "saltbinder", "m", 13, {"weapon": "tidebone_sceptre", "armour": "studded_leather", "ring": "mending_ring", "ring2": "cinder_ring"}, full, {"slot": "weapon"}]]
 			g.inv.gold = 1284
 			g.close_panels()
 			g.toggle_bag()

@@ -37,7 +37,7 @@ CLASSES = {   # data/classes.gd, with SKILLS.md's hp_per_level and mp_per_level
     "ashcaller": {"hp": 55, "hp_lv": 7, "mp": 90, "mp_lv": 6, "basic": 0.6, "regen": 0.0},
     "saltbinder": {"hp": 68, "hp_lv": 9, "mp": 70, "mp_lv": 4, "basic": 0.8, "regen": 0.0},
 }
-GEAR_HP = 63            # the Emberhide Vest, the Cinder Ring and the Emberbrush Helm (T219)
+GEAR_HP = 45            # the Emberhide Vest and the Cinder Ring
 RANK3 = 1.2             # an ability at rank 3: +20% to its main number
 
 AB = {   # SKILLS.md section 4, rank 1

@@ -3,7 +3,7 @@
 # Item fields:
 #   name, slot, rarity. Worn: "head" / "neck" / "shoulders" / "cloak" / "armour" (the chest) / "wrists" / "hands" / "belt" / "legs" /
 #                    "feet" / "ring" (two of them) / "weapon" / "offhand". Not worn: "potion" / "tonic" / "salt" / "light" / "stone" / "trophy".
-#                    Only weapon, armour, ring and head have items yet; one for another slot needs its row here, its icon and a place in LOOT,
+#                    Only weapon, armour and ring have items yet; one for another slot needs its row here, its icon and a place in LOOT,
 #                    CHESTS or SHOP_STOCK, and nothing else (elite_pool takes everything worn)
 #   dmg [min, max]   added to the hero's base damage
 #   hp               added to max HP
@@ -39,12 +39,6 @@ const ITEMS := {
 	"padded_tunic": {"name": "Padded Tunic", "slot": "armour", "look": "padded", "rarity": "common", "hp": 10, "value": 30},
 	"studded_leather": {"name": "Studded Leather", "slot": "armour", "look": "leather", "rarity": "magic", "hp": 20, "value": 220},
 	"emberhide_vest": {"name": "Emberhide Vest", "slot": "armour", "look": "ember", "rarity": "rare", "hp": 35, "regen": 0.5, "value": 450},
-
-	# T219: helmets, worn by every class (hero_look.gd's `helm_set`, tools/helmets.py). About half of what the chest piece of its tier gives
-	"leather_cap": {"name": "Oiled Leather Cap", "slot": "head", "look": "cap", "rarity": "common", "hp": 5, "value": 20},
-	"watchmans_helm": {"name": "Watchman's Helm", "slot": "head", "look": "watch", "rarity": "magic", "hp": 12, "value": 210},
-	"emberbrush_helm": {"name": "Emberbrush Helm", "slot": "head", "look": "brush", "rarity": "rare", "hp": 18, "value": 320},
-	"tidewardens_helm": {"name": "Tidewarden's Helm", "slot": "head", "look": "shell", "rarity": "rare", "hp": 26, "value": 500, "deep": true},
 
 	"copper_band": {"name": "Copper Band", "slot": "ring", "rarity": "common", "dmg": [0, 1], "value": 35},
 	"mending_ring": {"name": "Ring of Mending", "slot": "ring", "rarity": "magic", "regen": 1.0, "value": 150},
@@ -121,13 +115,11 @@ const SHOP_STOCK := [
 	{"id": "light_deep", "lv": 11},
 	{"id": "rusty_sword"},
 	{"id": "padded_tunic"},
-	{"id": "leather_cap"},
 	{"id": "copper_band"},
 	{"id": "bronze_blade"},
 	{"id": "wreckers_hatchet", "lv": 3},
 	{"id": "ashwood_sabre", "lv": 5},
 	{"id": "studded_leather", "lv": 5},
-	{"id": "watchmans_helm", "lv": 5},
 	{"id": "dens_fang", "lv": 7},
 ]
 const SELL_RATE := 0.3
@@ -150,26 +142,26 @@ const LOOT := {
 	"fox": [
 		{"chance": 0.6, "gold": [4, 12]},
 		{"chance": 0.10, "item": "potion"},
-		{"chance": 0.067, "one_of": ["rusty_sword", "padded_tunic", "copper_band", "leather_cap"]},
+		{"chance": 0.05, "one_of": ["rusty_sword", "padded_tunic", "copper_band"]},
 	],
 	"bramble": [
 		{"chance": 0.7, "gold": [6, 16]},
 		{"chance": 0.12, "item": "potion"},
-		{"chance": 0.1, "one_of": ["rusty_sword", "padded_tunic", "copper_band", "bronze_blade", "leather_cap"]},
-		{"chance": 0.027, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring", "watchmans_helm"]},
+		{"chance": 0.08, "one_of": ["rusty_sword", "padded_tunic", "copper_band", "bronze_blade"]},
+		{"chance": 0.02, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring"]},
 	],
 	"skeleton": [
 		{"chance": 0.8, "gold": [10, 24]},
 		{"chance": 0.15, "item": "potion"},
 		{"chance": 0.10, "one_of": ["rusty_sword", "bronze_blade", "copper_band"]},
-		{"chance": 0.053, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring", "watchmans_helm"]},
+		{"chance": 0.04, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring"]},
 		{"chance": 0.015, "stone": "rough"},   # T124: Saltmere's wilds, level 3 kinds and up
 	],
 	"drowned": [
 		{"chance": 0.7, "gold": [8, 28]},
 		{"chance": 0.2, "item": "potion"},
-		{"chance": 0.107, "one_of": ["padded_tunic", "copper_band", "bronze_blade", "leather_cap"]},
-		{"chance": 0.067, "one_of": ["studded_leather", "mending_ring", "ashwood_sabre", "watchmans_helm"]},
+		{"chance": 0.08, "one_of": ["padded_tunic", "copper_band", "bronze_blade"]},
+		{"chance": 0.05, "one_of": ["studded_leather", "mending_ring", "ashwood_sabre"]},
 		{"chance": 0.015, "stone": "rough"},   # T124: Saltmere's wilds, level 3 kinds and up
 	],
 	"cub": [
@@ -182,42 +174,42 @@ const LOOT := {
 	"ashen": [
 		{"chance": 0.8, "gold": [10, 24]},
 		{"chance": 0.2, "item": "potion"},
-		{"chance": 0.15, "one_of": ["bronze_blade", "padded_tunic", "copper_band", "wreckers_hatchet", "leather_cap"]},
-		{"chance": 0.08, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring", "watchmans_helm"]},
+		{"chance": 0.12, "one_of": ["bronze_blade", "padded_tunic", "copper_band", "wreckers_hatchet"]},
+		{"chance": 0.06, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring"]},
 		{"chance": 0.03, "stone": "rough"},   # T124: the Warrens' floors
 		{"chance": 0.01, "stone": "cut"},
 		{"chance": 0.0625, "item": "light_candle"},   # T211: nobody is stuck in the dark for want of 4 gold
 	],
 	"gloom": [
 		{"chance": 0.9, "gold": [35, 55]},
-		{"chance": 0.02, "one_of": ["tidewardens_cutlass", "tidewardens_helm"]},
+		{"chance": 0.01, "item": "tidewardens_cutlass"},
 		{"chance": 0.03, "stone": "cut"},   # T124: the Hollow Deep's floors
 		{"chance": 0.005, "stone": "polished"},
 		{"chance": 0.0625, "item": "light_candle"},   # T211: nobody is stuck in the dark for want of 4 gold
 	],
 	"barrow": [
 		{"chance": 0.9, "gold": [40, 60]},
-		{"chance": 0.02, "one_of": ["tidewardens_cutlass", "tidewardens_helm"]},
+		{"chance": 0.01, "item": "tidewardens_cutlass"},
 		{"chance": 0.03, "stone": "cut"},   # T124: the Hollow Deep's floors
 		{"chance": 0.005, "stone": "polished"},
 		{"chance": 0.0625, "item": "light_candle"},   # T211: nobody is stuck in the dark for want of 4 gold
 	],
 	"her_dead": [      # T209: as the pups they stand in for
 		{"chance": 0.9, "gold": [20, 35]},
-		{"chance": 0.02, "one_of": ["tidewardens_cutlass", "tidewardens_helm"]},
+		{"chance": 0.01, "item": "tidewardens_cutlass"},
 		{"chance": 0.03, "stone": "cut"},
 		{"chance": 0.005, "stone": "polished"},
 	],
 	"her_thrall": [],      # her waves: the many carry nothing, the four guards what her three dead did
 	"her_guard": [
 		{"chance": 0.7, "gold": [20, 35]},
-		{"chance": 0.02, "one_of": ["tidewardens_cutlass", "tidewardens_helm"]},
+		{"chance": 0.01, "item": "tidewardens_cutlass"},
 		{"chance": 0.03, "stone": "cut"},
 		{"chance": 0.005, "stone": "polished"},
 	],
 	"pup": [
 		{"chance": 0.9, "gold": [20, 35]},
-		{"chance": 0.02, "one_of": ["tidewardens_cutlass", "tidewardens_helm"]},
+		{"chance": 0.01, "item": "tidewardens_cutlass"},
 		{"chance": 0.03, "stone": "cut"},   # T124: the Hollow Deep's floors
 		{"chance": 0.005, "stone": "polished"},
 	],
@@ -225,8 +217,8 @@ const LOOT := {
 	"gnawer": [
 		{"chance": 0.8, "gold": [12, 26]},
 		{"chance": 0.2, "item": "potion"},
-		{"chance": 0.15, "one_of": ["bronze_blade", "padded_tunic", "copper_band", "wreckers_hatchet", "leather_cap"]},
-		{"chance": 0.08, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring", "watchmans_helm"]},
+		{"chance": 0.12, "one_of": ["bronze_blade", "padded_tunic", "copper_band", "wreckers_hatchet"]},
+		{"chance": 0.06, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring"]},
 		{"chance": 0.03, "stone": "rough"},   # T124: the Warrens' floors
 		{"chance": 0.01, "stone": "cut"},
 		{"chance": 0.0625, "item": "light_candle"},   # T211: nobody is stuck in the dark for want of 4 gold
@@ -234,29 +226,29 @@ const LOOT := {
 	"cinder_gnawer": [
 		{"chance": 0.8, "gold": [16, 32]},
 		{"chance": 0.2, "item": "potion"},
-		{"chance": 0.15, "one_of": ["bronze_blade", "padded_tunic", "copper_band", "wreckers_hatchet", "leather_cap"]},
-		{"chance": 0.08, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring", "watchmans_helm"]},
+		{"chance": 0.12, "one_of": ["bronze_blade", "padded_tunic", "copper_band", "wreckers_hatchet"]},
+		{"chance": 0.06, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring"]},
 		{"chance": 0.03, "stone": "rough"},   # T124: the Warrens' floors
 		{"chance": 0.01, "stone": "cut"},
 		{"chance": 0.0625, "item": "light_candle"},   # T211: nobody is stuck in the dark for want of 4 gold
 	],
 	"chitter": [
 		{"chance": 0.9, "gold": [40, 60]},
-		{"chance": 0.02, "one_of": ["tidewardens_cutlass", "tidewardens_helm"]},
+		{"chance": 0.01, "item": "tidewardens_cutlass"},
 		{"chance": 0.03, "stone": "cut"},   # T124: the Hollow Deep's floors
 		{"chance": 0.005, "stone": "polished"},
 		{"chance": 0.0625, "item": "light_candle"},   # T211: nobody is stuck in the dark for want of 4 gold
 	],
 	"crawler": [
 		{"chance": 0.9, "gold": [45, 65]},
-		{"chance": 0.02, "one_of": ["tidewardens_cutlass", "tidewardens_helm"]},
+		{"chance": 0.01, "item": "tidewardens_cutlass"},
 		{"chance": 0.03, "stone": "cut"},   # T124: the Hollow Deep's floors
 		{"chance": 0.005, "stone": "polished"},
 		{"chance": 0.0625, "item": "light_candle"},   # T211: nobody is stuck in the dark for want of 4 gold
 	],
 	"grubber": [
 		{"chance": 0.9, "gold": [50, 70]},
-		{"chance": 0.02, "one_of": ["tidewardens_cutlass", "tidewardens_helm"]},
+		{"chance": 0.01, "item": "tidewardens_cutlass"},
 		{"chance": 0.03, "stone": "cut"},   # T124: the Hollow Deep's floors
 		{"chance": 0.005, "stone": "polished"},
 		{"chance": 0.0625, "item": "light_candle"},   # T211: nobody is stuck in the dark for want of 4 gold
@@ -266,8 +258,7 @@ const LOOT := {
 		{"chance": 1.0, "item": "potion"},
 		{"chance": 1.0, "item": "potion"},
 		{"chance": 1.0, "one_of": ["dens_fang", "emberhide_vest", "cinder_ring"]},
-		{"chance": 0.33, "item": "emberbrush_helm"},   # T219: the fox's own brush
-		{"chance": 0.467, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring", "watchmans_helm"]},
+		{"chance": 0.35, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring"]},
 		{"chance": 1.0, "stone": "cut"},   # T124: Old Ember one cut, always
 	],
 	"hollow_mother": [
@@ -285,8 +276,7 @@ const CHESTS := {
 	"warrens": [
 		{"chance": 1.0, "gold": [40, 90]},
 		{"chance": 1.0, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring"]},
-		{"chance": 0.33, "item": "watchmans_helm"},
-		{"chance": 0.2, "one_of": ["dens_fang", "emberhide_vest", "cinder_ring", "emberbrush_helm"]},
+		{"chance": 0.15, "one_of": ["dens_fang", "emberhide_vest", "cinder_ring"]},
 		{"chance": 0.5, "stone": "cut"},
 		{"chance": 0.5, "item": "potion"},
 		{"chance": 1.0, "item": "light_candle"},   # T211
@@ -295,8 +285,7 @@ const CHESTS := {
 	"hollow": [
 		{"chance": 1.0, "gold": [90, 170]},
 		{"chance": 1.0, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring"]},
-		{"chance": 0.33, "item": "watchmans_helm"},
-		{"chance": 0.375, "one_of": ["tidewardens_cutlass", "barrow_blade", "emberhide_vest", "cinder_ring", "tidewardens_helm"]},
+		{"chance": 0.3, "one_of": ["tidewardens_cutlass", "barrow_blade", "emberhide_vest", "cinder_ring"]},
 		{"chance": 0.02, "item": "keepers_light"},   # T198: the one very rare find
 		{"chance": 0.35, "stone": "polished"},
 		{"chance": 0.5, "item": "tonic"},

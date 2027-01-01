@@ -178,6 +178,7 @@ func _process(delta: float) -> bool:
 			elif stage == 2:
 				g.hero.visible = false
 				g.hero_weapon.visible = false
+				g.hero_helm.visible = false
 				if g.painter.hero_rim != null:      # (the game is held: nothing else hides it)
 					g.painter.hero_rim.visible = false
 			else:

@@ -59,11 +59,11 @@ here, not to CLAUDE.md.
 
 - **The equipment window** (owner, 2027-01-01: "a AAA equipment window. All the conventional armour slots and an image of the hero"): `inventory_ui.gd`, still
   opened by the Bag tab, holds the hero, his fourteen slots (`Inventory.SLOTS`), his numbers (`main.hero_numbers`) and the bag. Read a slot through `inv.worn(slot)`,
-  never `equipped[slot]`; `inv.slot_for(id)` says where a thing would go (a free ring finger, else the cheaper ring's). **Only weapon, chest and rings have
-  items**; `data/items.gd`'s header says what one for another slot needs. His pictures are `ui/hero/` (`tools/render_portraits.py`, `hero_look.picture`): a body for
-  each class, man or woman and armour look, and each weapon on the same canvas; loaded as the window opens and let go as it shuts. A piece for another slot is not
-  drawn on him yet. The carvings in empty slots, `frame9.png` and `well9.png` are `python3 tools/gen_ui.py --equipment`. Keep the window's top right clear: the
-  Dev and Note buttons lie over it at 16:9. `tools/tests/equipment.gd`, with a screen, saves three shots.
+  never `equipped[slot]`; `inv.slot_for(id)` says where a thing would go (a free ring finger, else the cheaper ring's). **Only weapon, chest, rings and
+  (T219) head have items**; `data/items.gd`'s header says what one for another slot needs. His pictures are `ui/hero/` (`tools/render_portraits.py`, `hero_look.picture`): a body for
+  each class, man or woman and armour look, each helmet on each head and each weapon, on the same canvas; loaded as the window opens and let go as it shuts. A piece for a slot
+  without items is not drawn on him yet. The carvings in empty slots, `frame9.png` and `well9.png` are `python3 tools/gen_ui.py --equipment`. Keep the window's top right clear: the
+  Dev and Note buttons lie over it at 16:9. `tools/tests/equipment.gd`, with a screen, saves four shots.
 
 - `fps_label.gd` (owner, 2026-12-27): "58 fps, low 31" between the Dev button and the minimap, in builds with the dev menu only: the last second's average, and the pace its longest
   frame alone would make. By the clock, not `delta`; 60 is the most (`run/max_fps`).

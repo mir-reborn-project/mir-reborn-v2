@@ -57,7 +57,7 @@ func wade(spr: Sprite2D, at: Vector2, now: Dictionary) -> void:
 		mat = ShaderMaterial.new()
 		mat.shader = Wade
 		spr.material = mat
-		for over: Node in [spr.get_node_or_null("Arms"), game.hero_weapon if spr == game.hero else null]:
+		for over: Node in [spr.get_node_or_null("Arms"), game.hero_weapon if spr == game.hero else null, game.hero_helm if spr == game.hero else null]:
 			if over != null:
 				(over as Sprite2D).use_parent_material = true
 	elif mat.shader != Wade:      # (rising from the ground, a boss's own: left to it)

@@ -43,10 +43,11 @@ var action_button: Button
 var drop_button: Button
 var niche: TextureRect
 var figure: TextureRect       # his body, in the chest's armour
-var held: TextureRect         # his weapon, on the same canvas
+var helm: TextureRect         # T219: what is on his head, on the same canvas
+var held: TextureRect         # his weapon, the same
 var torch: TextureRect
 var shown := {}               # picture node -> its file, for all that is this window's alone: in memory only while it is open
-var wearing: Array[String] = ["", ""]    # the pictures up now; ["", ""] while the window is shut (they are let go)
+var wearing: Array[String] = ["", "", ""]    # the pictures up now; all "" while the window is shut (they are let go)
 var clock := 0.0
 static var icons := {}
 
@@ -214,12 +215,14 @@ func _build_hero() -> void:
 	var foot := Vector2(box.size.x * 0.49, box.size.y * 0.925)
 	_pic("res://ui/glow.png", Rect2(foot - Vector2(120, 30), Vector2(240, 60)), box).modulate = Color(0, 0, 0, 0.5)     # under the shadow in his own picture
 	figure = _pic("", all, box)
+	helm = _pic("", all, box)
 	held = _pic("", all, box)
 	var shader := Shader.new()
 	shader.code = BREATH
 	var breath := ShaderMaterial.new()
 	breath.shader = shader
 	figure.material = breath
+	helm.material = breath
 	held.material = breath
 	var dust := CPUParticles2D.new()
 	shown[dust] = "res://ui/glow.png"
@@ -255,8 +258,8 @@ func _process(delta: float) -> void:
 # Puts him in what he wears. The pictures are held only while the window is open: 6 MB a phone need not carry through a fight.
 func _dress() -> void:
 	if not is_visible_in_tree():
-		wearing = ["", ""]
-		for n: Node in shown.keys() + [figure, held]:
+		wearing = ["", "", ""]
+		for n: Node in shown.keys() + [figure, helm, held]:
 			n.texture = null
 		return
 	if niche.texture == null:
@@ -267,11 +270,11 @@ func _dress() -> void:
 		return
 	var opened := wearing[0] == ""
 	wearing = now
-	for i in 2:
+	for i in 3:
 		var path := "res://ui/hero/%s.png" % now[i]
-		[figure, held][i].texture = load(path) if now[i] != "" and ResourceLoader.exists(path) else null
+		[figure, helm, held][i].texture = load(path) if now[i] != "" and ResourceLoader.exists(path) else null
 	if not opened:      # the change catches the light
-		for p: TextureRect in [figure, held]:
+		for p: TextureRect in [figure, helm, held]:
 			p.modulate = Color(1.9, 1.7, 1.4)
 			create_tween().tween_property(p, "modulate", Color.WHITE, 0.45)
 
@@ -296,7 +299,7 @@ static func stat_lines(id: String) -> Array[String]:
 	if it.has("dmg"):
 		lines.append("+%d-%d damage" % [it["dmg"][0], it["dmg"][1]])
 	if it.has("hp"):
-		lines.append("+%d max HP" % it["hp"])
+		lines.append("+%d health" % it["hp"])
 	if it.has("regen"):
 		lines.append("+%.1f HP per second" % it["regen"])
 	if it.has("leech"):
@@ -381,7 +384,7 @@ func _read(id: String) -> void:
 		return
 	# its name, what it is and fetches, what it gives: three lines, so the comparison under them always fits
 	var it := Inventory.info(id)
-	var kind := "%s %s" % [Inventory.Items.RARITY[it["rarity"]]["name"], "Chest" if it["slot"] == "armour" else str(it["slot"]).capitalize()]
+	var kind := "%s %s" % [Inventory.Items.RARITY[it["rarity"]]["name"], {"armour": "Chest", "head": "Helmet"}.get(it["slot"], str(it["slot"]).capitalize())]
 	var text := "[font_size=25][color=#%s]%s[/color][/font_size]\n[color=%s]%s  ·  sells for %d gold[/color]" % [Inventory.rarity_color(id).to_html(false), it["name"], DIM, kind, Inventory.sell_price(id)]
 	if not stat_lines(id).is_empty():
 		text += "\n" + ", ".join(stat_lines(id))

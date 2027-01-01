@@ -38,16 +38,24 @@ const CARRY_ODDS := 0.1
 # ---- What each does in a fight (T202, party_fight.gd). The abilities are the hero's own of that class at the first rank (data/skills.gd), without
 # mana, stones or kill power, and `WAIT` s apart: longer than his. The first in the list whose turn has come and that has a use is the one.
 const DOES := {
-	"garrick": ["shout", "cleave"],
-	"ysolt": ["cleave"],
-	"perrin": ["flashfire", "firebolt"],
-	"morwen": ["mend", "salt_charm"],
+	"garrick": ["iron_skin", "shout", "shoulder_rush", "sunder", "cleave"],
+	"ysolt": ["iron_skin", "shoulder_rush", "sunder", "cleave"],
+	"perrin": ["flashfire", "cinder_step", "ash_ward", "firebolt"],
+	"morwen": ["mend", "bind_drowned", "bitter_mark", "salt_charm"],
 }
-const WAIT := {"shout": 12.0, "cleave": 9.0, "flashfire": 10.0, "firebolt": 5.0, "mend": 20.0, "salt_charm": 3.0}
+const WAIT := {"shout": 12.0, "cleave": 9.0, "flashfire": 10.0, "firebolt": 5.0, "mend": 16.0, "salt_charm": 3.0,
+	"iron_skin": 25.0, "shoulder_rush": 12.0, "sunder": 14.0, "cinder_step": 18.0, "ash_ward": 25.0, "bind_drowned": 60.0, "bitter_mark": 16.0}
+const AT_ONCE := ["flashfire", "cinder_step"]     # of these one thinks before he walks away from a foe beside him
+const TALENTS := {"perrin": {"wildfire": 1}}      # the one talent any of them has: his Firebolt burns the foes beside its target too, for half
 const OFF := {"ashcaller": [4, 6], "saltbinder": [4, 6]}      # tiles from their foe these keep: no nearer, no further
 const CROWD := 2                                  # foes beside the Ashcaller at which it is time for Flashfire
 const SHOUT := {"range": 4, "time": 5.0}          # tiles round the Sellsword, s the foes stay on them
-const MEND := {"under": 0.6, "range": 8}          # share of their health under which one is mended, tiles from the Saltbinder
+const MEND := {"under": 0.7, "range": 8}          # share of their health under which one is mended, tiles from the Saltbinder
+const BURN := {"foes": 3, "steps": 5}             # foes a Flashfire must reach for the Ashcaller to walk in among them, and how far he walks for it
+const GUARD := {"foes": 3, "under": 0.5}          # Iron Skin: so many foes on him, or one and less health than this share
+const WARD := {"foes": 3, "under": 0.7, "taken": 0.5}     # Ash Ward: a foe after him and near, so many within 6 tiles, or less health than this; what he then takes of a blow (no mana to pay with)
+const CREW := {"foes": 2, "most": 3}              # the Saltbinder's Drowned Captain: for so many foes awake, an elite or a boss; sailors at the most (the hero's: five)
+const WORTH := {"sunder": 3.0, "bitter_mark": 8.0}     # how many of his plain blows a foe must still have in it for these (Sunder also for one nearly dead)
 
 # The marked tiles of a boss's slam or embers: s after the mark at which one sees it and goes (most of the time; else `LATE`: too late).
 const SEES := Vector2(0.35, 0.8)

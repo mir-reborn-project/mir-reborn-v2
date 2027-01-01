@@ -285,7 +285,7 @@ func tick(delta: float) -> void:
 		n["since"] += delta
 		n["wait_t"] -= delta
 		n["think_t"] = float(n.get("think_t", 0.0)) - delta
-		if n["since"] > game.REGEN_DELAY and int(n["hp"]) < int(n["hp_max"]):    # as his own comes back
+		if n["since"] > game.REGEN_DELAY and int(n["hp"]) < int(n["hp_max"]) and fight.on_him(n) == 0:    # as his own comes back; not while a foe is after them (the Ashcaller, alone, wore Vael out so)
 			n["mend"] += game.REGEN_RATE * delta
 			var whole := int(n["mend"])
 			n["mend"] -= whole

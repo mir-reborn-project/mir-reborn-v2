@@ -470,7 +470,7 @@ func draw_overlay() -> void:
 		game.overlay.draw_string_outline(font, lp, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 4, Color.BLACK)
 		game.overlay.draw_string(font, lp, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, col)
 	for n: Dictionary in game.npcs:
-		if game.cheb(n["pos"] - game.player) > 9 or not game.NPC_TYPES[n["kind"]].get("label", true):
+		if game.cheb(n["pos"] - game.player) > 9 or not game.NPC_TYPES[n["kind"]].get("label", true) or (n["kind"] == "captain" and game.crew.whose != ""):      # (no names over the party's heads, nor over her Captain's)
 			continue
 		var nc := game.grid_to_screen(n["draw"] + game.NPC_TYPES[n["kind"]].get("nudge", Vector2.ZERO)) + Vector2(-80, -150)
 		var ncol: Color = game.NPC_TYPES[n["kind"]]["col"]

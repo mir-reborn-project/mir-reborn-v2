@@ -774,7 +774,7 @@ func build_ui() -> void:
 	bag_ui = InventoryUI.new()
 	bag_ui.visible = false
 	layer.add_child(bag_ui)
-	bag_ui.setup(inv, stats_text)
+	bag_ui.setup(inv, hero_numbers)
 	talent_ui = TalentUI.new()
 	talent_ui.visible = false
 	layer.add_child(talent_ui)
@@ -952,6 +952,15 @@ func stats_text() -> String:
 	return "Level %d (XP %d/%d)    HP %d / %d    Damage %d-%d    Regen %.1f/s" % [
 		inv.level, inv.xp, Inventory.xp_to_next(inv.level), hero_hp, max_hp(),
 		HERO_DMG_MIN + d.x + (inv.level_dmg() + talents.bonus_dmg()), HERO_DMG_MAX + d.y + (inv.level_dmg() + talents.bonus_dmg()), inv.bonus_regen() + talents.bonus_regen()]
+
+
+# The equipment window's row of numbers: what each is called and what it is now.
+func hero_numbers() -> Array:
+	var d: Vector2i = inv.bonus_dmg()
+	var more: int = inv.level_dmg() + talents.bonus_dmg()
+	return [["Health", "%d / %d" % [hero_hp, max_hp()]], ["Mana", "%d / %d" % [int(hero_mp), max_mp()]],
+		["Damage", "%d - %d" % [HERO_DMG_MIN + d.x + more, HERO_DMG_MAX + d.y + more]],
+		["Healing", "%.1f / s" % (inv.bonus_regen() + talents.bonus_regen())]]
 
 
 func class_data() -> Dictionary:
@@ -1416,7 +1425,7 @@ func hero_hit_monster() -> void:
 	mobs.give_way(m, draw_grid, 1.3 if r[1] else 1.0)
 	var dealt := mobs.hurt_monster(m, r[0], r[1])
 	stones.on_hit("strike", m, dealt)   # T124: the Strike's stone; Den Mother's Fang leeches
-	stones.leech(dealt * float(Items.ITEMS.get(inv.equipped["weapon"], {}).get("leech", 0.0)))
+	stones.leech(dealt * float(Items.ITEMS.get(inv.worn("weapon"), {}).get("leech", 0.0)))
 
 
 # His clip holds still on a blow (update_hero makes the time up again).

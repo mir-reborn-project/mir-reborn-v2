@@ -732,7 +732,149 @@ def panels():
     cv.save(s, "slot_rim.png")
 
 
+# ---------------------------------------------------------------- the equipment window (owner request, 2027-01-01)
+def _band(m, pts, w):
+    m.line(pts, w)
+
+
+def _sym(m, pts, cx=40):
+    """A closed shape given by its left half, top to bottom, and its mirror."""
+    P = np.asarray(pts, np.float64)
+    m.poly(np.concatenate([P, mirror_x(P, cx)[::-1]]))
+
+
+def _glyph(kind, n=80):
+    """What belongs in an empty slot, as a flat shape to be cut into the stone: (the shape, the lines left standing in it)."""
+    m, c = Mask(n, n), Mask(n, n)
+    if kind == "head":          # a helm with a nasal and a brow band
+        _sym(m, np.concatenate([bezier((40, 15), (24, 15), (19, 28), (19, 42)), [(19, 60), (27, 66), (31, 64), (31, 47), (37, 47), (37, 60), (40, 62)]]))
+        c.line([(19, 39), (61, 39)], 2.0)
+        c.line([(40, 15), (40, 38)], 1.8)
+    elif kind == "neck":        # a cord and a hung stone
+        m.line(bezier((20, 17), (20, 44), (33, 52), (40, 53)), 2.8)
+        m.line(bezier((60, 17), (60, 44), (47, 52), (40, 53)), 2.8)
+        m.poly([(40, 47), (49, 57), (40, 68), (31, 57)])
+        c.line([(31, 57), (49, 57)], 1.4)
+    elif kind == "shoulders":   # two lapped pauldrons
+        for f in (0, 1):
+            P = np.concatenate([bezier((37, 27), (28, 17), (13, 25), (11, 45)), bezier((11, 45), (18, 41), (30, 42), (35, 48))])
+            Q = np.concatenate([bezier((12, 48), (18, 44), (29, 45), (34, 51)), bezier((33, 60), (26, 55), (18, 54), (14, 59))])
+            for K in (P, Q):
+                m.poly(mirror_x(K, 40) if f else K)
+            e = bezier((14, 36), (20, 31), (29, 32), (36, 37))
+            c.line(mirror_x(e, 40) if f else e, 1.6)
+    elif kind == "cloak":       # a mantle gathered at the throat
+        _sym(m, np.concatenate([bezier((40, 15), (31, 15), (28, 19), (27, 24)), bezier((27, 24), (19, 38), (17, 54), (15, 66)), bezier((15, 66), (24, 61), (30, 69), (40, 64))]))
+        for x0, x1 in ((34, 28), (40, 40), (46, 52)):
+            c.line([(x0, 28), (x1, 62)], 1.6, 2.2)
+        c.dot(40, 22, 3.0)
+    elif kind == "armour":      # a cuirass
+        _sym(m, np.concatenate([[(40, 24)], bezier((40, 24), (33, 24), (31, 19), (30, 15)), [(21, 18)], bezier((21, 18), (25, 29), (22, 36), (17, 39)), bezier((17, 39), (22, 50), (22, 56), (20, 66)), [(40, 68)]]))
+        c.line([(40, 26), (40, 66)], 1.7)
+        c.line(bezier((22, 41), (29, 48), (36, 46), (40, 42)), 1.7)
+        c.line(bezier((58, 41), (51, 48), (44, 46), (40, 42)), 1.7)
+        c.line([(22, 57), (58, 57)], 1.6)
+    elif kind == "wrists":      # a laced bracer
+        m.poly([(24, 15), (56, 15), (51, 65), (29, 65)])
+        c.line([(24, 22), (56, 22)], 1.8)
+        c.line([(29, 58), (51, 58)], 1.8)
+        for y in (29, 37, 45):
+            c.line([(35, y), (45, y + 7)], 1.5)
+            c.line([(45, y), (35, y + 7)], 1.5)
+    elif kind == "hands":       # a gauntlet
+        m.poly(np.concatenate([[(27, 66), (24, 50)], bezier((24, 50), (21, 42), (20, 34), (22, 29)), [(27, 29), (30, 38), (30, 17), (36, 15), (37, 32), (38, 13), (44, 13), (44.5, 32), (46, 15), (52, 17), (51, 34), (53, 23), (58, 25)], bezier((58, 25), (58, 40), (56, 46), (53, 52)), [(55, 66)]]))
+        c.line([(25, 53), (54, 53)], 2.0)
+        c.line([(31, 41), (53, 39)], 1.5)
+    elif kind == "belt":        # a belt and its buckle
+        m.poly(np.concatenate([bezier((10, 34), (26, 40), (54, 40), (70, 34)), bezier((70, 48), (54, 54), (26, 54), (10, 48))]))
+        for r, k in ((4, m), (-0.2, c), (-3.0, m)):
+            k.rrect(31 - r, 36 - r, 49 + r, 55 + r, 3)
+        c.line([(40, 46), (54, 46)], 2.0)
+    elif kind == "legs":        # breeches with a knee plate
+        _sym(m, [(40, 16), (23, 16), (20, 42), (23, 67), (35, 67), (37, 42), (40, 31)])
+        c.line([(22, 23), (58, 23)], 1.8)
+        for x in (29, 51):
+            c.line(bezier((x - 6, 46), (x - 3, 52), (x + 3, 52), (x + 6, 46)), 1.7)
+    elif kind == "feet":        # a boot with a turned top
+        m.poly(np.concatenate([[(26, 14), (47, 14), (46, 44)], bezier((46, 44), (52, 50), (64, 50), (65, 60)), [(65, 66), (27, 66)], bezier((27, 66), (24, 54), (29, 42), (26, 14))]))
+        c.line([(26, 23), (47, 23)], 1.8)
+        c.line([(28, 61), (65, 61)], 1.7)
+        c.line([(37, 44), (46, 40)], 1.5)
+    elif kind == "ring":        # a band and its stone
+        for r, k in ((19, m), (13.5, c)):
+            k.dot(40, 48, r)
+        m.poly([(40, 12), (51, 21), (46, 32), (34, 32), (29, 21)])
+        c.line([(29, 21), (51, 21)], 1.4)
+    elif kind == "weapon":      # a sword, point up
+        d = np.array([0.66, -0.75])
+        k = np.array([0.75, 0.66])
+        at = np.array([31.0, 51.0])
+        m.poly([at - k * 3.6, at + d * 41 - k * 2.4, at + d * 49, at + d * 41 + k * 2.4, at + k * 3.6])
+        m.line([at - k * 11, at + k * 11], 4.2)
+        m.line([at, at - d * 13], 4.0)
+        m.dot(*(at - d * 16), 3.8)
+        c.line([at + d * 4, at + d * 38], 1.3)
+    elif kind == "offhand":     # a round-shouldered shield
+        _sym(m, np.concatenate([[(40, 13)], bezier((40, 13), (32, 18), (24, 19), (18, 18)), bezier((18, 18), (17, 44), (24, 58), (40, 68))]))
+        c.line([(40, 15), (40, 66)], 1.8)
+        c.line([(19, 36), (61, 36)], 1.8)
+        c.dot(40, 36, 6.5)
+        m2 = Mask(n, n)
+        m2.dot(40, 36, 4.2)
+        return np.maximum(m.get() * (1 - c.get()), m2.get())
+    return m.get() * (1 - c.get())
+
+
+GLYPHS = ("head", "neck", "shoulders", "cloak", "armour", "wrists", "hands", "belt", "legs", "feet", "ring", "weapon", "offhand")
+
+
+def equipment():
+    """ui/glyph_<slot>.png, what an empty slot is for, cut into its stone; the gold frame round the hero's niche; the
+    plate under a heading; the row a number stands on."""
+    s = ""
+    for i, k in enumerate(GLYPHS):
+        cv = Canvas(80, 80)
+        a = _glyph(k)
+        deep = blur(a, 0.7)
+        rgba = render("stone", np.clip(a * 1.02, 0, 1), (1 - deep) * 3.2, 300 + i, 7.0, 0.5)
+        rgba[..., :3] = np.clip(rgba[..., :3] * np.array((2.5, 2.2, 1.75)), 0, 1)     # the cut shows paler, warmer stone
+        cv.put(rgba)
+        lip = np.clip(np.roll(np.roll(a, 1, 0), 1, 1) - a, 0, 1)                        # and catches the light on its far lip
+        cv.tint(lip, (0.78, 0.62, 0.34), 0.5)
+        cv.save(s, "glyph_%s.png" % k)
+    # the niche's frame, a nine-patch with an empty middle: a stone moulding, two gold rules, a beaded run between, vines in the corners
+    n = 192
+    cv = Canvas(n, n)
+    so, si = sd_rrect(cv.x, cv.y, 3, 3, n - 3, n - 3, 9), sd_rrect(cv.x, cv.y, 19, 19, n - 19, n - 19, 4)
+    band = cover(so) * (1 - cover(si))
+    cv.shadow(band, 3, 4, 4.0, 0.9)
+    cv.put(render("stone", band, np.minimum(bevel(so, 5), bevel(-si, 5)) * 3.0, 331, 5.0))
+    gold_rule(cv, so, 3.5, 1.5, 332)
+    gold_rule(cv, so, 15.0, 1.7, 333)
+    gold_beads_rect(cv, 12.2, 12.2, n - 12.2, n - 12.2, 334, 8.4, 1.5)
+    m = Mask(n, n)
+    for px, py, sx, sy in ((19, 19, 1, 1), (n - 19, 19, -1, 1), (19, n - 19, 1, -1), (n - 19, n - 19, -1, -1)):
+        filigree_corner(m, px, py, sx, sy, 40, 2.4)
+    emboss(cv, m.get(), "gold", 335, 1.8, 0.6, 5.0, 0.8, 1.2)
+    for px in (11, n - 11):
+        for py in (11, n - 11):
+            gem(cv, px, py, 4.6, GARNET, "gold", 336)
+    cv.save(s, "frame9.png")
+    # a sunk field for writing on: the details and the numbers
+    cv = Canvas(64, 64)
+    sd = sd_rrect(cv.x, cv.y, 2, 2, 62, 62, 5)
+    cv.put(np.dstack([np.zeros((64, 64, 3)) + (0.022, 0.019, 0.02), cover(sd) * 0.72]))
+    cv.tint((1 - smooth(-sd / 7.0)) * cover(sd), (0, 0, 0), 0.5)
+    gold_rule(cv, sd, 1.2, 1.0, 341, 0.55)
+    cv.save(s, "well9.png")
+
+
 if __name__ == "__main__":
-    shared()
-    stone()
-    panels()
+    import sys
+    if "--equipment" in sys.argv:      # only the equipment window's own pieces
+        equipment()
+    else:
+        shared()
+        stone()
+        panels()
+        equipment()

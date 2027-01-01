@@ -6,6 +6,12 @@ sheets, the ideas behind them, what each choice costs, and the questions the own
 built, and nothing is decided until the owner picks.** Names of other games only point at a mechanic; none of their
 names, art or data go into the game. ○ marks what is from memory.
 
+## How many slots (owner, 2027-01-01): all of them
+
+"We need a AAA equipment window. All the conventional armour slots and an image of the hero." Built: head, neck, shoulders, cloak, chest, wrists, hands, belt,
+legs, feet, two rings, weapon and off hand (`inventory_ui.gd`). This answers "Five pieces showing, or more?" for what he can *wear*. Still open: what
+fills the eleven new slots (only weapon, chest and rings have items), and how many of them are drawn on him in the field.
+
 ## The direction now (owner, 2026-12-23): pictures first, then Meshy
 
 The owner on the sheets below: "it looks like a low budget nativity". The coded figures are not the look; they stay only

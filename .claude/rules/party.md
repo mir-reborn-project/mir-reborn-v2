@@ -47,8 +47,8 @@ words: `Chatter.PARTY` (each fits one chat row: `words()` in the test measures t
     her and do not follow down a stair. New crew code asks `whose` first.
   - Nobody of the three mends by himself while a foe is after him (`party.tick`): the Ashcaller, last alive, kept away from Vael for five minutes and was whole again each time.
   - **Once the hero is down nobody steps back** (`_step_back`, `_cinder_step`; off a boss's marks they still go): the two who keep off wore a boss down for up to five minutes, and a Sellsword who only stood there won 17 fights of 40.
-  - The Swordmaster 4, the Lookout 4, both REVISE, one look each (2027-01-01). Mended after: the Ashcaller's Flashfire dimmed again (`fx.gd` `FAINT_FIRE`). Left, for they want clips of their own: a brace for Iron Skin, a shield-first run for the
-    Rush, a wind-up for Sunder; a lasting sign over a foe with Bitter Mark; the hero under bars, numbers and bodies in the thick of it (older than this).
+  - The Swordmaster 4, the Lookout 4, both REVISE, one look each (2027-01-01). Mended after: the Ashcaller's Flashfire dimmed again (`fx.gd` `FAINT_FIRE`). The rest is three cards: the hero in
+    the thick of it T216, the Sellsword's own clips T217, marks and effects that get lost T218.
 - `npcs.gd` `update_thrall` asks `fight.act(n, foe)` each time one stands on his tile: "Cast" or "Attack" (begun), "go" (a better place), "" (his Strike or his walk). **An ability must be thought of before each plain blow**, or the next Strike is always first;
   what gets the Ashcaller out (`AT_ONCE`) before his step back, or he only ever walks.
 - The ranged two keep `OFF` 4 to 6 tiles from any foe awake, step back up to 3 tiles at most every `BACK` 2.2 s, never past `TETHER` 6 tiles from the hero; hemmed in they strike back. They take a foe in reach before the hero's further one: without that they paced.

@@ -1,7 +1,7 @@
 # T128, the town seen from inside: walking into a cottage and into the inn takes a still of the town, places the
 # building's top-left tile on the room's first floor tile, leaves the building, the hero and the HUD as they should be,
-# and frees the still on leaving. The lighthouse's still hides in the light room and comes back down the stair. A map
-# loaded any other way has none. (Headless: the still is blank, only its place and life are checked.)
+# and frees the still on leaving. The lighthouse's light room has a still of its own, its lamp on the lantern's glass, and
+# the storey's comes back down the stair. A map loaded any other way has none. (Headless: the still is blank, only its place and life are checked.)
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/inside_view.gd
 extends SceneTree
 const Interiors := preload("res://data/interiors.gd")
@@ -89,6 +89,25 @@ func placed(id: String) -> void:
 	check(id + " the hero and HP bars are back", g.hero.visible and g.overlay.visible and g.fx_layer.visible)
 
 
+# The light room's own still: the lantern's glass in it on the room's lamp, far up the tower from the storey's, all round the room.
+func on_top(glass: Vector2) -> void:
+	var o = g.outside
+	check("the light room loaded", g.map_id == "lighthouse_top")
+	check("the light room is not black", o.still != null and o.still.visible and o.still.mesh.get_surface_count() > 0)
+	if o.still == null:
+		return
+	check("taken at the lantern", o.town_anchor.is_equal_approx(glass))
+	check("high above the door", g.grid_to_screen(Vector2(o.foot.get_center())).y - glass.y > 900.0)
+	var lamp: Vector2 = g.grid_to_screen(Vector2(3, 3)) - Vector2(0, 80)
+	check("the glass on the lamp", (o.still.position + glass - o.town_pos).is_equal_approx(lamp))
+	var view: Vector2 = g.get_viewport().get_visible_rect().size
+	var drawn := Rect2(o.still.position, o.drawn_size)
+	for y in g.map_h:      # wherever he stands, the screen is covered
+		for x in g.map_w:
+			if not g.is_solid(Vector2i(x, y)):
+				check("covers the screen from (%d, %d)" % [x, y], drawn.encloses(Rect2(g.grid_to_screen(Vector2(x, y)) - view * 0.5, view)))
+
+
 func _process(delta: float) -> bool:
 	t += delta
 	if t < 0.5:
@@ -103,10 +122,12 @@ func _process(delta: float) -> bool:
 	g.load_map("lighthouse", "S")
 	check("no still without the door", g.outside.still == null)
 	g.load_map("saltmere", "S")
+	var tower: Dictionary = g.outside.building_at(portal("lighthouse")["tile"] + Vector2i.UP)
+	var glass: Vector2 = tower["glass"]
 	walk("lighthouse")
 	placed("lighthouse")
 	walk("lighthouse_top")
-	check("the light room is black", g.outside.still != null and not g.outside.still.visible)
+	on_top(glass)
 	walk("lighthouse")
 	placed("lighthouse")
 	g.load_map("cottage_east", "S")

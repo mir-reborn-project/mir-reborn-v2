@@ -185,8 +185,11 @@ here, not to CLAUDE.md.
   `_process` returns) and keeps the viewport's image, halved (`shot`). Drawn on layer 1 after the lighting pass (so the room's
   lights and darkness never touch it) with the room's outline cut out of its mesh, at `OUTSIDE_ALPHA` 0.22, shrunk
   `OUTSIDE_BLUR` 2 halvings (an eighth of the screen each way, drawn linear) and half desaturated (T183; Dev -> Lights ->
-  Outside, Blur; Copy writes both), placed footprint top-left on room tile (1, 1). `world.load_map_def` calls `on_load`: kept in its
-  room, hidden in the light room, freed elsewhere. Headless the still is blank and the load is immediate.
+  Outside, Blur; Copy writes both), placed footprint top-left on room tile (1, 1). `world.load_map_def` calls `on_load`: a room
+  in `views` shows its own still, anywhere else frees them. The light room has one of its own (owner, 2027-01-01: no black
+  round it), taken at the same door with the camera on the lantern's glass and the tower left in, by `force_draw(false)`
+  (drawn, never shown: no jump up the tower on screen; tried in WebGL too); the room's lamp lies on that glass, and `soften`
+  lifts its dark tones, since deep sea at 0.22 is black. Headless the still is blank and the load is immediate.
   `tools/tests/inside_view.gd`; shot `tools/tests/t128_shots.gd`. A save resumed indoors has none (black).
 
 - Room walls (T167): each as thick as what it is built of, `data/interiors.gd` `WALLS` (cottages 0.2 m, townhouses 0.25,

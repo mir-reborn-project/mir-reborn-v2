@@ -753,7 +753,6 @@ func load_map_def(id: String, def: Dictionary, at) -> void:
 	game.trade_road.on_load()    # T129a
 	game.guard_yard.on_load()    # T129c
 	game.outside.on_load(id)     # T128
-	game.outside.on_load(id)     # T128
 
 
 # ---------------------------------------------------------------- past the map's edge (T175)
@@ -2143,6 +2142,7 @@ func build_building(g: Dictionary) -> void:
 		keep(dglow)
 		game.lamp_glows.append(dglow)
 		game.buildings[-1]["glow"] = dglow     # T128
+		game.buildings[-1]["glass"] = g["glass"]
 	if tag == "kit_mill":      # T180
 		var wheel: Sprite2D = MillWheel.build(game, g)
 		game.actors.add_child(wheel)

@@ -4,6 +4,8 @@ extends CanvasLayer
 # he is. T183: faint, blurred and its colour half drained, so it is only a hint. It is placed by the footprint: the building's top-left tile falls on the room's first floor tile.
 # The layer draws over the lighting pass (the still was lit when it was taken) and under the HP bars, with the room's
 # outline cut out of it, so it reads as lying under the room. Leaving frees it.
+# The lighthouse's light room has a still of its own (owner, 2027-01-01: no black round it), taken at the same door from
+# the height of the lantern: the harbour and the sea behind it, and the tower going down below.
 
 const Interiors := preload("res://data/interiors.gd")
 
@@ -12,6 +14,8 @@ const OUTSIDE_BLUR := 2         # halvings of the half-size still (2: a quarter 
 const BLUR_MAX := 3
 const SATURATION := 0.5
 const TAKE_ZOOM := 0.7          # the still is taken from further out: the room's camera follows the hero round it
+const TOP := "lighthouse_top"   # the room up the lighthouse's stair
+const TOP_SATURATION := 0.8     # (most of what lies round it is deep sea: soften() lifts that off black)
 
 var game
 var taking := false             # one frame held while the still is taken (main.gd _process)
@@ -24,15 +28,13 @@ var blur := OUTSIDE_BLUR:
 	set(v):
 		blur = clampi(v, 0, BLUR_MAX)
 		if still != null:
-			var seen := still.visible
 			soften()
 			place()
-			still.visible = seen
 var shot: Image = null               # the half-size picture the still was made from, for the Dev menu's blur
 var still: MeshInstance2D = null      # the town round the room, or null
-var for_id := ""                # the interior it was taken for
+var views := {}                 # the rooms behind the door -> what take() took for each
 var foot := Rect2i()            # the building's footprint in Saltmere
-var town_anchor := Vector2.ZERO # the world position of the footprint's top-left tile when it was taken
+var town_anchor := Vector2.ZERO # the world position of the footprint's top-left tile (the light room: the lantern's glass)
 var town_pos := Vector2.ZERO    # ... and of the still's top-left
 var drawn_size := Vector2.ZERO  # world pixels the still covers
 
@@ -52,24 +54,39 @@ func enter(p: Dictionary) -> void:
 	if b.is_empty():
 		game.load_map(to, p["at"])
 		return
-	for_id = to
+	free_still()
 	foot = b["rect"]
-	var hidden := hide_for_still(b)
 	var at: Vector2 = game.camera.position
-	game.camera.position = game.grid_to_screen(Vector2(foot.position) + Vector2(foot.size - Vector2i.ONE) * 0.5)
-	game.camera.zoom = Vector2.ONE * TAKE_ZOOM
-	game.camera.force_update_scroll()
-	game.painter.update_lights()
 	var headless := DisplayServer.get_name() == "headless"    # the tests: nothing is drawn, the still is blank
+	if to == "lighthouse":      # drawn without being shown, so the screen never jumps up the tower and back
+		var hid := hide_for_still(b, true)
+		look_at_town(b["glass"])
+		if not headless:
+			RenderingServer.force_draw(false)
+		views[TOP] = take(headless, b["glass"])
+		show_again(hid)
+	var hidden := hide_for_still(b)
+	look_at_town(game.grid_to_screen(Vector2(foot.position) + Vector2(foot.size - Vector2i.ONE) * 0.5))
 	if not headless:
 		taking = true
 		await RenderingServer.frame_post_draw
 		taking = false
-	take(headless)
+	views[to] = take(headless, game.grid_to_screen(Vector2(foot.position)))
 	game.camera.zoom = Vector2.ONE
 	game.camera.position = at
 	game.load_map(to, p["at"])
-	for n: Node in hidden:
+	show_again(hidden)
+
+
+func look_at_town(middle: Vector2) -> void:
+	game.camera.position = middle
+	game.camera.zoom = Vector2.ONE * TAKE_ZOOM
+	game.camera.force_update_scroll()
+	game.painter.update_lights()
+
+
+func show_again(hidden: Array) -> void:
+	for n in hidden:
 		if is_instance_valid(n):
 			n.set("visible", true)
 
@@ -82,8 +99,8 @@ func building_at(t: Vector2i) -> Dictionary:
 
 
 # What must not be in the still: the building (its slices, shadow and lantern), the hero, the HP bars and the HUD.
-# Returns what was hidden.
-func hide_for_still(b: Dictionary) -> Array:
+# From the light room (`high`) the tower stays, all but its lantern's glow. Returns what was hidden.
+func hide_for_still(b: Dictionary, high := false) -> Array:
 	for spr: Sprite2D in game.faded:      # no see-through window left round the hero
 		if is_instance_valid(spr):
 			spr.material = null
@@ -95,14 +112,15 @@ func hide_for_still(b: Dictionary) -> Array:
 	for c in game.get_children():
 		if c is CanvasLayer and c.layer >= 10:
 			nodes.append(c)
-	nodes.append_array(b["slices"])
 	if b.has("glow"):
 		nodes.append(b["glow"])
-	var centre: Vector2 = game.grid_to_screen(Vector2(foot.position) + Vector2(foot.size - Vector2i.ONE) * 0.5)
-	for bin: Node in game.world.shadow_static.get_children():    # its ground shadow stands on the footprint's centre
-		for sh: Node2D in bin.get_children():
-			if sh.position.is_equal_approx(centre):
-				nodes.append(sh)
+	if not high:
+		nodes.append_array(b["slices"])
+		var centre: Vector2 = game.grid_to_screen(Vector2(foot.position) + Vector2(foot.size - Vector2i.ONE) * 0.5)
+		for bin: Node in game.world.shadow_static.get_children():    # its ground shadow stands on the footprint's centre
+			for sh: Node2D in bin.get_children():
+				if sh.position.is_equal_approx(centre):
+					nodes.append(sh)
 	var hidden: Array = []
 	for n: Node in nodes:
 		if n.get("visible"):
@@ -111,8 +129,8 @@ func hide_for_still(b: Dictionary) -> Array:
 	return hidden
 
 
-func take(blank: bool) -> void:
-	free_still()
+# What is on the screen, and where in the town it lies; `anchor` is the town's point that place() lays on the room's.
+func take(blank: bool, anchor: Vector2) -> Dictionary:
 	var vp := game.get_viewport() as Viewport
 	var size := vp.get_visible_rect().size
 	var img: Image
@@ -122,43 +140,52 @@ func take(blank: bool) -> void:
 		img = vp.get_texture().get_image()
 		img.resize(img.get_width() / 2, img.get_height() / 2, Image.INTERPOLATE_BILINEAR)
 	var to_world := vp.get_canvas_transform().affine_inverse()
-	town_pos = to_world * Vector2.ZERO
-	town_anchor = game.grid_to_screen(Vector2(foot.position))
-	still = MeshInstance2D.new()      # its mesh is the picture less the room: place()
-	shot = img
-	drawn_size = to_world * size - town_pos
-	still.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	soften()
-	still.self_modulate.a = alpha
-	add_child(still)
+	var from := to_world * Vector2.ZERO
+	return {"shot": img, "pos": from, "anchor": anchor, "size": to_world * size - from}
 
 
-# The still's texture from the shot: shrunk (each halving a box filter) and half drained of colour.
+# The still's texture from the shot: shrunk (each halving a box filter) and half drained of colour. The light room's has
+# its dark tones lifted too: at OUTSIDE_ALPHA the sea is black, and more alpha makes the tower glare before the sea shows.
 func soften() -> void:
 	var img: Image = shot.duplicate()
 	for n in blur:
 		img.shrink_x2()
-	img.adjust_bcs(1.0, 1.0, SATURATION)
+	if game.map_id == TOP:
+		img.linear_to_srgb()      # (only for its curve: a dark tone up threefold, a light one by half)
+	img.adjust_bcs(1.0, 1.0, TOP_SATURATION if game.map_id == TOP else SATURATION)
 	still.texture = ImageTexture.create_from_image(img)
 	still.scale = drawn_size / Vector2(img.get_size())
 
 
-# world.gd load_map_def: keep the still in its own room (and hidden in the light room above the lighthouse's storey,
-# to come back with it); anywhere else frees it.
+# world.gd load_map_def: a room behind the door shows its own still; anywhere else frees them.
 func on_load(id: String) -> void:
-	if still == null:
-		return
-	if id == "lighthouse_top" and for_id == "lighthouse":
-		still.visible = false
-	elif id == for_id:
-		place()
-	else:
+	if not views.has(id):
 		free_still()
+		return
+	var v: Dictionary = views[id]
+	shot = v["shot"]
+	town_pos = v["pos"]
+	town_anchor = v["anchor"]
+	drawn_size = v["size"]
+	if still == null:
+		still = MeshInstance2D.new()      # its mesh is the picture less the room: place()
+		still.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		still.self_modulate.a = alpha
+		add_child(still)
+	soften()
+	place()
+
+
+# The room's point that lies on town_anchor: its first floor tile, or the light room's lamp on the lantern's glass.
+func room_anchor() -> Vector2:
+	if game.map_id != TOP:
+		return game.grid_to_screen(Vector2.ONE)
+	var lamp: Dictionary = game.map_def["lights"][0]
+	return game.grid_to_screen(Vector2(lamp["tile"])) - Vector2(0, lamp["lift"])
 
 
 func place() -> void:
-	still.visible = true
-	still.position = town_pos - town_anchor + game.grid_to_screen(Vector2.ONE)
+	still.position = town_pos - town_anchor + room_anchor()
 	# the room as it is drawn is cut out of the still, in two halves so that neither has a hole in it
 	var room := outline()
 	var size := still.texture.get_size()
@@ -233,6 +260,7 @@ func area(p: PackedVector2Array) -> float:
 
 
 func free_still() -> void:
+	views.clear()
 	if still != null:
 		still.queue_free()
 		still = null

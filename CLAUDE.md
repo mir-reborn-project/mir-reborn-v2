@@ -46,6 +46,10 @@ here; a new system gets a new rule file with `paths:` (a rule file without `path
   embellished (scrolls, beads, set gems), **no steel and no rivets**, in a
   phone layout. The target is the mock-up in `tools/mockups/` (PLAN
   Milestone 11).
+- **Pictures before models** (owner, 2027-01-01, on four helmets built in code: "You are better at requesting images than
+  creating them, we are hitting the same problem as before, this is a workflow issue"): anything with a design of its own (a figure,
+  creature, armour, helmet, weapon, set piece) starts as prompts on the owner's picture board (`plan/pictures.md`), an owner request too.
+  The session stops there; nothing of it is modelled before the owner's picture is in. In full: "Art cards" in `plan/art.md`.
 - Free art for now (CC0 photos, Blender renders of CC0 models, generated
   textures); paid art later as fine-tuning. Every asset is a named PNG slot so
   it can be swapped.

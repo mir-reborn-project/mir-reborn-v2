@@ -1,7 +1,10 @@
 # Items, rarities and loot tables. Numbers are placeholders to tune by playing.
 #
 # Item fields:
-#   name, slot ("weapon" / "armour" / "ring" / "potion" / "tonic" / "salt" / "stone" / "trophy"), rarity
+#   name, slot, rarity. Worn: "head" / "neck" / "shoulders" / "cloak" / "armour" (the chest) / "wrists" / "hands" / "belt" / "legs" /
+#                    "feet" / "ring" (two of them) / "weapon" / "offhand". Not worn: "potion" / "tonic" / "salt" / "light" / "stone" / "trophy".
+#                    Only weapon, armour and ring have items yet; one for another slot needs its row here, its icon and a place in LOOT,
+#                    CHESTS or SHOP_STOCK, and nothing else (elite_pool takes everything worn)
 #   dmg [min, max]   added to the hero's base damage
 #   hp               added to max HP
 #   regen            extra HP per second, always on (even in combat)

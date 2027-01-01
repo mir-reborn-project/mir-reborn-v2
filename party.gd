@@ -171,7 +171,7 @@ func dress(whole: bool) -> void:
 		var row: Dictionary = Data.MATES[m["id"]]
 		var kit := Data.kit(level_of(m["id"]))
 		var arm: String = kit["weapon"]
-		if game.inv.equipped["armour"] == kit["armour"] and game.inv.equipped["weapon"] == arm:
+		if game.inv.worn("armour") == kit["armour"] and game.inv.worn("weapon") == arm:
 			arm = kit["spare"]
 		m["armour"] = kit["armour"]
 		m["weapon"] = arm

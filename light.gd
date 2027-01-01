@@ -35,7 +35,7 @@ func wanted() -> bool:
 
 
 func armoured() -> bool:
-	var worn: String = game.inv.equipped["armour"]
+	var worn: String = game.inv.worn("armour")
 	return worn in shining or bool(Inventory.info(worn).get("light", false))
 
 

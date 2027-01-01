@@ -1,6 +1,6 @@
 # The owner's pictures
 
-Read when your card names a picture, or makes a boss, an armour, the sheepfold or the dungeons' way out. The owner makes them with an image generator, a few a day.
+Read when your card names a picture, or makes anything with a design of its own (a figure, creature, armour, helmet, weapon, set piece): **its picture comes before any model** (`plan/art.md`, "Art cards"). The owner makes them with an image generator, a few a day.
 
 **Where they are.** On a private page of the owner's, "Mir Reborn picture board" (slug `06b71e25-7a56-48d0-90d3-98d3e7327eb1`, on claude.ai; nobody else can open it). A session with the `claude-artifacts` tools fetches one with `read_file` (the slug,
 `path` the file's name): it is shown and saved to disk. Without those tools, work from the notes named below, or ask the owner to attach it.
@@ -21,8 +21,11 @@ Read when your card names a picture, or makes a boss, an armour, the sheepfold o
 | `armour-hollow-sellsword-front-1.jpg` | the Sellsword in plates over a hide coat | the Hollow Deep's armour | `GEAR.md`, "The direction now" | the plates and the pose are right; a paler coat is wanted |
 | `sheepfold-1.jpg` | a ruined fold on a moor | a second pass on T190's fold | below | T190 had built its fold before the picture came |
 
-**Asked for next, in this order** (the prompts are on the page, each with a Copy button): Vael from the front with the side view's hem and sleeves; the Sellsword in pale sealskin; the way out of a dungeon
-(T191); then the Ashcaller's and the Saltbinder's armour. The owner is making the lit depths under the dungeons'
+**How to ask.** One prompt a thing, short, on the page with a Copy button: what it is, its parts from the top down, what it is made of and how it has aged; then the views, the plain mid-grey ground, "soft daylight, real photograph. No glow, no text."
+A loose object (helmet, weapon) is asked for three times in one wide picture, front, side and behind, so its views agree and the owner makes one; cut it in three for Meshy. A figure is a file a view. Take a prompt off the page when its card is done.
+
+**Asked for next, in this order** (the prompts are on the page, each with a Copy button): the four helmets (T219, 2027-01-01); the Sellsword in pale sealskin; then the Ashcaller's and the Saltbinder's armour. (Vael's second front and the way out of a
+dungeon came off the page on 2027-01-01: both are built, T209 and T191.) The owner is making the lit depths under the dungeons'
 drop-offs of their own accord (2026-12-31): T214, its prompt on the card.
 
 ## The sheepfold

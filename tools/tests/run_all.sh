@@ -48,6 +48,7 @@ run yard_leave 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/ya
 run pace 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/pace.gd
 run shop 300 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/shop.gd
 run mana 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/mana.gd
+run equipment 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/equipment.gd
 run classes 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/classes.gd
 run skills 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/skills.gd
 run stones 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/stones.gd

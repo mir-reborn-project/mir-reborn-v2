@@ -21,3 +21,9 @@ static func _look(inv, slot: String, fallback: String) -> String:
 		return fallback
 	var look: String = inv.info(id).get("look", "")
 	return look if look != "" else fallback
+
+
+# The equipment window's picture of him (ui/hero/, tools/render_portraits.py): his body, and what he holds on the same canvas ("" for nothing).
+static func picture(inv) -> Array[String]:
+	var out: Array[String] = [body_set(inv).replace("hero_", "body_"), weapon_set(inv).replace("hero_w_", "arm_")]
+	return out

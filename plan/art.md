@@ -125,6 +125,16 @@ A card that makes or re-makes art:
 - judges the look at **1920×1080**
   (`xvfb-run -a -s "-screen 0 1920x1080x24" <godot> --resolution 1920x1080 …`)
   and follows "Places made for the camera";
+- **asks for the owner's picture before it models anything** (owner, 2027-01-01: "You are better at requesting images than creating
+  them, we are hitting the same problem as before, this is a workflow issue"). It was the fourth time: the gear's figures in code
+  ("a low budget nativity"), the many-tailed fox, Old Ember's body, then T219's helmets, whose session had the right place for
+  pictures written down and never looked there. So, for anything with a design of its own (a figure, creature, armour, helmet,
+  weapon, set piece), and for an owner request as much as for a card:
+  1. look in `plan/pictures.md` for its picture; if there is none, write the prompt, put it on the board and **stop there**, the
+     card HELD for it. No shape, draft or panel of it is made in code first. Code that needs no look (a slot, an item's row, a test) may go ahead;
+  2. once the picture is in and the owner has said yes to it, the model comes from it (Meshy, which the owner runs, or our mesh wearing the
+     picture's own surface), and the target panel below shows the picture beside it;
+  3. it needs no picture when it is a piece of a kit the owner has passed (rocks, walls, hedges), a recolour, a re-render or a fix they named;
 - starts from a **target the owner approves** (owner, 2026-12-15, after
   the review of the reviewers: 5 of the 18 drafts Weatherby passed came
   back on how they read, and the fox, the fire and the cave spent their

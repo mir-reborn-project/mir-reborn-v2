@@ -67,6 +67,11 @@ const ITEMS := {
 	"hagstone_rough": {"name": "Rough Hagstone", "slot": "stone", "stone": "hagstone", "grade": "rough", "rarity": "common", "value": 40},
 	"hagstone_cut": {"name": "Cut Hagstone", "slot": "stone", "stone": "hagstone", "grade": "cut", "rarity": "magic", "value": 120},
 	"hagstone_polished": {"name": "Polished Hagstone", "slot": "stone", "stone": "hagstone", "grade": "polished", "rarity": "rare", "value": 300},
+	# T211: what he sees by in the dark (data/lights.gd); on the belt, not in the bag. Placeholder icons (T212's).
+	"light_candle": {"name": "Tallow Candle", "slot": "light", "light": "candle", "rarity": "common", "value": 4, "text": "One night of light in the dark."},
+	"light_glim": {"name": "Salt Glim", "slot": "light", "light": "glim", "rarity": "common", "value": 90, "text": "Half an hour of light."},
+	"light_deep": {"name": "Deep Glim", "slot": "light", "light": "deep", "rarity": "common", "value": 300, "text": "Two hours of light, and further."},
+
 	# T129c: what the captain's bounties ask for (data/quests.gd); they stack. Placeholder icons.
 	"bramble_pelt": {"name": "Bramble Pelt", "slot": "trophy", "rarity": "common", "value": 6},
 	"ashen_pelt": {"name": "Ashen Pelt", "slot": "trophy", "rarity": "common", "value": 9},
@@ -89,7 +94,7 @@ static func own(id: String, hero_class: String) -> String:
 static func elite_pool(rarity: String, deep: bool) -> Array:
 	return ITEMS.keys().filter(func(id: String) -> bool:
 		var it: Dictionary = ITEMS[id]
-		return it["rarity"] == rarity and it["slot"] not in ["potion", "tonic", "stone"] and not it.has("set_apart") and (deep or not it.has("deep")))
+		return it["rarity"] == rarity and it["slot"] not in ["potion", "tonic", "stone", "light"] and not it.has("set_apart") and (deep or not it.has("deep")))
 
 
 # The Saltmere merchant's wares. Each entry: "id" (an ITEMS key) and optional
@@ -102,6 +107,9 @@ const SHOP_STOCK := [
 	{"id": "salt_home"},
 	{"id": "salt_day"},
 	{"id": "salt_drift"},
+	{"id": "light_candle"},
+	{"id": "light_glim", "lv": 7},
+	{"id": "light_deep", "lv": 11},
 	{"id": "rusty_sword"},
 	{"id": "padded_tunic"},
 	{"id": "copper_band"},
@@ -158,6 +166,7 @@ const LOOT := {
 		{"chance": 0.08, "item": "potion"},
 		{"chance": 0.03, "stone": "rough"},   # T124: the Warrens' floors
 		{"chance": 0.01, "stone": "cut"},
+		{"chance": 0.0625, "item": "light_candle"},   # T211: nobody is stuck in the dark for want of 4 gold
 	],
 	"ashen": [
 		{"chance": 0.8, "gold": [10, 24]},
@@ -166,18 +175,21 @@ const LOOT := {
 		{"chance": 0.06, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring"]},
 		{"chance": 0.03, "stone": "rough"},   # T124: the Warrens' floors
 		{"chance": 0.01, "stone": "cut"},
+		{"chance": 0.0625, "item": "light_candle"},   # T211: nobody is stuck in the dark for want of 4 gold
 	],
 	"gloom": [
 		{"chance": 0.9, "gold": [35, 55]},
 		{"chance": 0.01, "item": "tidewardens_cutlass"},
 		{"chance": 0.03, "stone": "cut"},   # T124: the Hollow Deep's floors
 		{"chance": 0.005, "stone": "polished"},
+		{"chance": 0.0625, "item": "light_candle"},   # T211: nobody is stuck in the dark for want of 4 gold
 	],
 	"barrow": [
 		{"chance": 0.9, "gold": [40, 60]},
 		{"chance": 0.01, "item": "tidewardens_cutlass"},
 		{"chance": 0.03, "stone": "cut"},   # T124: the Hollow Deep's floors
 		{"chance": 0.005, "stone": "polished"},
+		{"chance": 0.0625, "item": "light_candle"},   # T211: nobody is stuck in the dark for want of 4 gold
 	],
 	"her_dead": [      # T209: as the pups they stand in for
 		{"chance": 0.9, "gold": [20, 35]},
@@ -206,6 +218,7 @@ const LOOT := {
 		{"chance": 0.06, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring"]},
 		{"chance": 0.03, "stone": "rough"},   # T124: the Warrens' floors
 		{"chance": 0.01, "stone": "cut"},
+		{"chance": 0.0625, "item": "light_candle"},   # T211: nobody is stuck in the dark for want of 4 gold
 	],
 	"cinder_gnawer": [
 		{"chance": 0.8, "gold": [16, 32]},
@@ -214,24 +227,28 @@ const LOOT := {
 		{"chance": 0.06, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring"]},
 		{"chance": 0.03, "stone": "rough"},   # T124: the Warrens' floors
 		{"chance": 0.01, "stone": "cut"},
+		{"chance": 0.0625, "item": "light_candle"},   # T211: nobody is stuck in the dark for want of 4 gold
 	],
 	"chitter": [
 		{"chance": 0.9, "gold": [40, 60]},
 		{"chance": 0.01, "item": "tidewardens_cutlass"},
 		{"chance": 0.03, "stone": "cut"},   # T124: the Hollow Deep's floors
 		{"chance": 0.005, "stone": "polished"},
+		{"chance": 0.0625, "item": "light_candle"},   # T211: nobody is stuck in the dark for want of 4 gold
 	],
 	"crawler": [
 		{"chance": 0.9, "gold": [45, 65]},
 		{"chance": 0.01, "item": "tidewardens_cutlass"},
 		{"chance": 0.03, "stone": "cut"},   # T124: the Hollow Deep's floors
 		{"chance": 0.005, "stone": "polished"},
+		{"chance": 0.0625, "item": "light_candle"},   # T211: nobody is stuck in the dark for want of 4 gold
 	],
 	"grubber": [
 		{"chance": 0.9, "gold": [50, 70]},
 		{"chance": 0.01, "item": "tidewardens_cutlass"},
 		{"chance": 0.03, "stone": "cut"},   # T124: the Hollow Deep's floors
 		{"chance": 0.005, "stone": "polished"},
+		{"chance": 0.0625, "item": "light_candle"},   # T211: nobody is stuck in the dark for want of 4 gold
 	],
 	"ember": [
 		{"chance": 1.0, "gold": [60, 100]},
@@ -259,6 +276,8 @@ const CHESTS := {
 		{"chance": 0.15, "one_of": ["dens_fang", "emberhide_vest", "cinder_ring"]},
 		{"chance": 0.5, "stone": "cut"},
 		{"chance": 0.5, "item": "potion"},
+		{"chance": 1.0, "item": "light_candle"},   # T211
+		{"chance": 1.0, "item": "light_candle"},
 	],
 	"hollow": [
 		{"chance": 1.0, "gold": [90, 170]},
@@ -267,5 +286,8 @@ const CHESTS := {
 		{"chance": 0.02, "item": "keepers_light"},   # T198: the one very rare find
 		{"chance": 0.35, "stone": "polished"},
 		{"chance": 0.5, "item": "tonic"},
+		{"chance": 1.0, "item": "light_candle"},   # T211
+		{"chance": 1.0, "item": "light_candle"},
+		{"chance": 0.1, "item": "light_glim"},
 	],
 }

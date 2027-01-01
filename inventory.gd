@@ -7,6 +7,7 @@ const Items := preload("res://data/items.gd")
 const Monsters := preload("res://data/monster_types.gd")
 const SaveFile := preload("res://savefile.gd")
 const Party := preload("res://data/party.gd")
+const Lights := preload("res://data/lights.gd")
 const SAVE_PATH := "user://save.json"
 const BAG_SIZE := 20
 const BELT_MAX := 20    # T69: the belt holds 20 of each
@@ -29,6 +30,11 @@ var xp := 0
 var potions := 5
 var tonics := 5
 var salts := {"salt_home": 0, "salt_day": 0, "salt_drift": 0}   # T69: counts on the belt
+var lights: Dictionary = Lights.START.duplicate()   # T211: how many of each he carries, the one begun among them
+var light_left := {"candle": 0.0, "glim": 0.0, "deep": 0.0}   # seconds left of the one begun (0: none begun)
+var light_kind := "candle"   # the one he last chose
+var light_out := false       # put out by hand: holds until he lights one
+var told_dark := false       # the banner for a dungeon with nothing to see by, once
 var saved_map := ""                 # T69: where the save was made (set by `where`, read by main.resume_position)
 var saved_tile := Vector2i.ZERO
 var where: Callable                 # returns [map id, tile]; main sets it
@@ -133,6 +139,11 @@ func add(id: String) -> bool:
 		if salts[id] >= SALT_MAX:
 			return false
 		salts[id] += 1
+	elif info(id).get("slot", "") == "light":
+		var k: String = info(id)["light"]
+		if int(lights[k]) >= int(Lights.MAX[k]):
+			return false
+		lights[k] = int(lights[k]) + 1
 	else:
 		if not has_room(id):
 			return false
@@ -159,6 +170,9 @@ func cannot_buy(id: String) -> String:
 		return "Tonic belt is full" if tonics >= TONIC_MAX else ""
 	if info(id).get("slot", "") == "salt":
 		return "Belt is full of that salt" if salts[id] >= SALT_MAX else ""
+	if info(id).get("slot", "") == "light":
+		var k: String = info(id)["light"]
+		return "You carry all of those you can" if int(lights[k]) >= int(Lights.MAX[k]) else ""
 	return "" if has_room(id) else "Bag is full"
 
 
@@ -348,7 +362,7 @@ func save() -> void:
 		var w: Array = where.call()
 		saved_map = str(w[0])
 		saved_tile = w[1]
-	SaveFile.write(SAVE_PATH, {"map": saved_map, "tile": [saved_tile.x, saved_tile.y], "salts": salts, "hero_class": hero_class, "hero_gender": hero_gender, "level": level, "xp": xp, "gold": gold, "potions": potions, "tonics": tonics, "palette": palette, "light_picture": light_picture, "picture_by_hand": picture_by_hand, "boss_kills": boss_kills, "told": told, "party": party, "bag": bag, "counts": counts, "equipped": equipped})
+	SaveFile.write(SAVE_PATH, {"map": saved_map, "tile": [saved_tile.x, saved_tile.y], "salts": salts, "hero_class": hero_class, "hero_gender": hero_gender, "level": level, "xp": xp, "gold": gold, "potions": potions, "tonics": tonics, "palette": palette, "light_picture": light_picture, "picture_by_hand": picture_by_hand, "boss_kills": boss_kills, "told": told, "lights": lights, "light_left": light_left, "light_kind": light_kind, "light_out": light_out, "told_dark": told_dark, "party": party, "bag": bag, "counts": counts, "equipped": equipped})
 
 
 func load_save() -> void:
@@ -364,6 +378,16 @@ func load_save() -> void:
 	var to: String = str(pt.get("to", "")) if pt is Dictionary else ""
 	var goes := Party.DUNGEONS.has(to)
 	party = {"to": to if goes else "", "done": goes and bool(pt.get("done", false)), "levels": Party.levels_saved(pt.get("levels") if pt is Dictionary else null)}
+	var lt = data.get("lights")        # an old save has none: it gets a new hero's
+	var ll = data.get("light_left")
+	for k: String in Lights.ORDER:
+		lights[k] = clampi(int(lt.get(k, 0)), 0, int(Lights.MAX[k])) if lt is Dictionary else int(Lights.START[k])
+		light_left[k] = clampf(float(ll.get(k, 0.0)), 0.0, float(Lights.KINDS[k]["burn"])) if ll is Dictionary else 0.0
+	light_kind = str(data.get("light_kind", "candle"))
+	if not Lights.KINDS.has(light_kind):
+		light_kind = "candle"
+	light_out = bool(data.get("light_out", false))
+	told_dark = bool(data.get("told_dark", false))
 	hero_gender = "f" if str(data.get("hero_gender", "m")) == "f" else "m"
 	gold = int(data.get("gold", 0))
 	level = clampi(int(data.get("level", 1)), 1, LEVEL_MAX)

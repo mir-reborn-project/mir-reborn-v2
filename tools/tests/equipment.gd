@@ -94,6 +94,7 @@ func rules() -> void:
 	ui._select({"bag": inv.bag.find("bramble_pelt")})
 	check(ui.action_button.disabled, "a pelt is not worn")
 	ui._select({"slot": "head"})
+	check(ui.slot_buttons["head"].get_node("Pick").visible and not ui.slot_buttons["neck"].get_node("Pick").visible, "the slot in hand has its frame, and it alone")
 	check(ui.details.text.contains("Nothing worn here") and ui.action_button.disabled, "an empty slot says so")
 	ui._select({"slot": "armour"})
 	ui._on_action()

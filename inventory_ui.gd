@@ -17,7 +17,7 @@ const CELL := 72.0                                   # the bag's
 const NICHE := Rect2(130, 66, 400, 586)              # its frame; the pictures lie 14 inside it, 2 wide to 3 high
 const SIDE := 654.0                                  # where the right half begins
 const WIDE := 538.0                                  # and how wide it is
-const DIM := "#9a9288"
+const DIM := "#b9b0a0"
 const MORE := "#8fc46a"
 const LESS := "#d9705a"
 # COLOR comes in with the texture already in it, so it is set, never multiplied. Both pictures breathe together: the chest and what is above it rise a little, his boots stay where they are.
@@ -163,22 +163,22 @@ func _build() -> void:
 		slot_buttons[slot] = b
 		var g := _pic("res://ui/glyph_%s.png" % ("ring" if slot == "ring2" else slot), Rect2(Vector2.ZERO, b.size), b)
 		g.name = "Glyph"
-		g.modulate = Color(1.5, 1.45, 1.35)
+		g.modulate = Color(0.95, 0.92, 0.86)      # faint: what he wears must stand out from what he could
 
 	for i in 4:
 		var r := Rect2(SIDE + i * 136.0, 66, 130, 62)
 		_nine("res://ui/well9.png", 12, r)
-		var n := _label("", r.position + Vector2(0, 5), 16, Vector2(r.size.x, 22), HORIZONTAL_ALIGNMENT_CENTER)
-		n.add_theme_color_override("font_color", UITheme.DIM)
-		var v := _label("", r.position + Vector2(0, 26), 22, Vector2(r.size.x, 30), HORIZONTAL_ALIGNMENT_CENTER)
+		var n := _label("", r.position + Vector2(0, 3), 18, Vector2(r.size.x, 24), HORIZONTAL_ALIGNMENT_CENTER)
+		n.add_theme_color_override("font_color", Color(DIM))
+		var v := _label("", r.position + Vector2(0, 27), 23, Vector2(r.size.x, 30), HORIZONTAL_ALIGNMENT_CENTER)
 		number_labels.append_array([n, v])
 	_nine("res://ui/well9.png", 12, Rect2(SIDE, 138, WIDE, 238))
 	details = RichTextLabel.new()
 	details.bbcode_enabled = true
 	details.scroll_active = false
-	details.position = Vector2(SIDE + 18, 148)
-	details.size = Vector2(WIDE - 186, 222)
-	details.add_theme_font_size_override("normal_font_size", 18)
+	details.position = Vector2(SIDE + 16, 146)
+	details.size = Vector2(WIDE - 182, 222)
+	details.add_theme_font_size_override("normal_font_size", 20)
 	details.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(details)
 	action_button = _button("Equip", Vector2(SIDE + WIDE - 154, 152), Vector2(140, 64), _on_action)
@@ -210,7 +210,7 @@ func _build_hero() -> void:
 	_pic("res://ui/vignette.png", all, box).modulate = Color(1, 1, 1, 0.8)
 	torch = _pic("res://ui/glow.png", Rect2(all.get_center() - Vector2(230, 290), Vector2(460, 500)), box, true)
 	var foot := Vector2(box.size.x * 0.49, box.size.y * 0.925)
-	_pic("res://ui/glow.png", Rect2(foot - Vector2(120, 30), Vector2(240, 60)), box).modulate = Color(0, 0, 0, 0.85)
+	_pic("res://ui/glow.png", Rect2(foot - Vector2(120, 30), Vector2(240, 60)), box).modulate = Color(0, 0, 0, 0.5)     # under the shadow in his own picture
 	figure = _pic("", all, box)
 	held = _pic("", all, box)
 	var shader := Shader.new()
@@ -357,7 +357,7 @@ func refresh() -> void:
 	for k in bag_buttons.size():
 		var it: String = inv.bag[k] if k < inv.bag.size() else ""
 		_style(bag_buttons[k], it, selected.has("bag") and selected["bag"] == k, inv.count_at(k) if it != "" else 1)
-		bag_buttons[k].modulate = Color(1, 1, 1, 0.35) if open_slot != "" and it != "" and open_slot not in Inventory.fits(it) else Color.WHITE
+		bag_buttons[k].modulate = Color(1, 1, 1, 0.45) if open_slot != "" and it != "" and open_slot not in Inventory.fits(it) else Color.WHITE
 	_read(id)
 	_dress()
 
@@ -379,7 +379,7 @@ func _read(id: String) -> void:
 	# its name, what it is and fetches, what it gives: three lines, so the comparison under them always fits
 	var it := Inventory.info(id)
 	var kind := "%s %s" % [Inventory.Items.RARITY[it["rarity"]]["name"], "Chest" if it["slot"] == "armour" else str(it["slot"]).capitalize()]
-	var text := "[font_size=23][color=#%s]%s[/color][/font_size]\n[color=%s]%s  ·  sells for %d gold[/color]" % [Inventory.rarity_color(id).to_html(false), it["name"], DIM, kind, Inventory.sell_price(id)]
+	var text := "[font_size=25][color=#%s]%s[/color][/font_size]\n[color=%s]%s  ·  sells for %d gold[/color]" % [Inventory.rarity_color(id).to_html(false), it["name"], DIM, kind, Inventory.sell_price(id)]
 	if not stat_lines(id).is_empty():
 		text += "\n" + ", ".join(stat_lines(id))
 	if selected.has("bag"):
@@ -430,6 +430,18 @@ func _style(b: Button, id: String, is_selected: bool, n: int = 1) -> void:
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		b.add_theme_stylebox_override(state, UITheme.slot_style(col, is_selected))
 	UITheme.rarity_rim(b, id)
+	var pick: NinePatchRect = b.get_node_or_null("Pick")
+	if pick == null:
+		pick = NinePatchRect.new()
+		pick.name = "Pick"
+		pick.texture = load("res://ui/slot_pick.png")
+		for side in ["left", "top", "right", "bottom"]:
+			pick.set("patch_margin_" + side, 24)
+		pick.position = Vector2(-10, -10)
+		pick.size = b.size + Vector2(20, 20)
+		pick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(pick)
+	pick.visible = is_selected
 
 
 func _on_action() -> void:

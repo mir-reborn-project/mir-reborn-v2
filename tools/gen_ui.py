@@ -860,6 +860,15 @@ def equipment():
         for py in (11, n - 11):
             gem(cv, px, py, 4.6, GARNET, "gold", 336)
     cv.save(s, "frame9.png")
+    # the frame round the slot in hand: pale gold, with light round it, wider than the slot by 10 px a side. Rarity has the slot's own rim
+    n = 104
+    cv = Canvas(n, n)
+    sd = sd_rrect(cv.x, cv.y, 10, 10, n - 10, n - 10, 6)
+    ring = np.clip(3.6 - np.abs(sd + 1.0), 0, 1)
+    cv.glow(ring, (1.0, 0.80, 0.42), 4.5, 1.5)
+    cv.put(render("gold", ring, np.clip(3.6 - np.abs(sd + 1.0), 0, 3.6) * 1.2, 351, 3.0, 1.6))
+    cv.tint(np.clip(1.5 - np.abs(sd + 1.0), 0, 1), (1.0, 0.95, 0.78), 0.85)
+    cv.save(s, "slot_pick.png")
     # a sunk field for writing on: the details and the numbers
     cv = Canvas(64, 64)
     sd = sd_rrect(cv.x, cv.y, 2, 2, 62, 62, 5)

@@ -567,9 +567,12 @@ def setup_ue(spec):
         bpy.ops.import_scene.gltf(filepath=path)
         added = list(set(bpy.data.objects) - b4)
         out = []
+        own = next((o for o in added if o.type == "ARMATURE"), None)
         for o in added:
             if o.type != "MESH" or o.name.startswith(("Icosphere", "Sphere")):
                 continue
+            if u.get("fit") and own:
+                fit_rest(o, own, trg)
             for md in o.modifiers:
                 if md.type == "ARMATURE":
                     md.object = trg
@@ -591,6 +594,20 @@ def setup_ue(spec):
         bm = bmesh.new(); bm.from_mesh(o.data)
         dl = bm.verts.layers.deform.verify()
         gone = [v for v in bm.verts if not any(i in keep and w > 0.5 for i, w in v[dl].items())]
+        if u.get("fit"):      # a large picture sees into the collar: all of the neck, and the throat down to the breastbone
+            base = (o.matrix_world.inverted() @ trg.matrix_world @ trg.data.bones["neck_01"].head_local)
+            gone = [v for v in gone if sum(w for i, w in v[dl].items() if i in keep) < 0.2
+                    and not (abs(v.co.x - base.x) < 0.075 and v.co.z > base.z - 0.11)]
+            bm.normal_update()
+            palm = {i for i, g in enumerate(o.vertex_groups) if g.name.startswith("hand_") or "_01_" in g.name}
+            dropped = set(gone)
+            for v in bm.verts:      # drawn in under the shirt and the glove, or it shows through them
+                if v in dropped:
+                    continue
+                if sum(w for i, w in v[dl].items() if i in palm) > 0.3:
+                    v.co -= v.normal * 0.009
+                elif v.co.z < base.z - 0.02 and sum(w for i, w in v[dl].items() if i in keep) < 0.6:
+                    v.co -= v.normal * 0.02
         bmesh.ops.delete(bm, geom=gone, context="VERTS")
         bm.to_mesh(o.data); bm.free()
     meshes += body
@@ -745,6 +762,25 @@ def wear_nodes(nt, col):
     damp = math("MULTIPLY", at.outputs["Fac"], 0.0 + 1.0)
     col = mix(math("MULTIPLY", math("SUBTRACT", damp, math("SUBTRACT", 0.5, fine, False), False), 0.5), col, (0.03, 0.026, 0.02, 1.0))
     return col, fine
+
+
+def fit_rest(o, own, trg):
+    """A part moved from the rest pose of the rig it came with to the target rig's ("fit": the equipment window's pictures).
+    The pack's parts rest in two poses: joined as they are, a man's glove and his hand hang a hand's width apart. The
+    field's sets were passed that way, at 88 px, and keep it."""
+    turn = {b.name: trg.data.bones[b.name].matrix_local @ b.matrix_local.inverted() for b in own.data.bones if b.name in trg.data.bones}
+    names = {g.index: g.name for g in o.vertex_groups}
+    here = own.matrix_world.inverted() @ o.matrix_world
+    back = here.inverted()
+    for v in o.data.vertices:
+        at, to, total = here @ v.co, Vector((0, 0, 0)), 0.0
+        for g in v.groups:
+            m = turn.get(names[g.group])
+            if m and g.weight > 0:
+                to += (m @ at) * g.weight
+                total += g.weight
+        if total > 0:
+            v.co = back @ (to / total)
 
 
 def retarget(src, trg):

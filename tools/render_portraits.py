@@ -69,6 +69,7 @@ def lights(sc, k=1.0):
     lamp(sc, "key", (-2.0, -3.0, 2.9), (0, 0, 1.2), 235 * k, (1.0, 0.83, 0.64), 0.9)
     lamp(sc, "fill", (2.6, -3.4, 1.3), (0, 0, 1.0), 48 * k, (0.72, 0.82, 1.0), 2.2)
     lamp(sc, "rim", (1.8, 1.7, 2.5), (0, 0, 1.2), 290 * k, (0.60, 0.76, 1.0), 0.6)
+    lamp(sc, "low", (-1.5, -2.2, 0.7), (0, 0, 0.35), 34 * k, (1.0, 0.74, 0.48), 0.8)      # his legs and boots, out of the shade
     lamp(sc, "rim2", (-1.9, 1.7, 1.9), (0, 0, 1.0), 130 * k, (1.0, 0.68, 0.40), 0.5)
 
 
@@ -133,15 +134,51 @@ def wear_close(nt, col):
     nt.links.new(grain.outputs["Val"], lift.inputs["Value"])
     col = mix(0.8, col, lift.outputs["Result"], "MULTIPLY")
     broad, fine = noise(4.0, 5.0), noise(150.0, 6.0)
-    col = mix(math_("MULTIPLY", math_("SUBTRACT", fine, 0.52), 1.3), col, (0.34, 0.29, 0.22, 1.0))
+    col = mix(math_("MULTIPLY", math_("SUBTRACT", fine, 0.55), 0.6), col, (0.34, 0.29, 0.22, 1.0))
     col = mix(math_("MULTIPLY", math_("SUBTRACT", broad, 0.52), 2.6), col, (0.018, 0.014, 0.011, 1.0))
+    crease = node("ShaderNodeMapRange")         # cloth and hide are never one tone: soft lights and darks a hand across
+    crease.inputs["From Min"].default_value, crease.inputs["From Max"].default_value = 0.35, 0.65
+    crease.inputs["To Min"].default_value, crease.inputs["To Max"].default_value = 0.62, 1.18
+    nt.links.new(noise(9.0, 3.0), crease.inputs["Value"])
+    col = mix(1.0, col, crease.outputs["Result"], "MULTIPLY")
     mud = node("ShaderNodeAttribute", attribute_type="GEOMETRY", attribute_name="grime")
     col = mix(math_("MULTIPLY", math_("ADD", math_("MULTIPLY", mud.outputs["Fac"], 0.8), math_("SUBTRACT", broad, 0.62)), 0.85), col, (0.036, 0.025, 0.017, 1.0))
     return col, grain.outputs["Val"]
 
 
+def dim_by(nt, rgb):
+    to = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"]
+    if to.links:
+        mx = nt.nodes.new("ShaderNodeMix")
+        mx.data_type, mx.blend_type, mx.inputs[0].default_value, mx.inputs[7].default_value = "RGBA", "MULTIPLY", 1.0, rgb
+        nt.links.new(to.links[0].from_socket, mx.inputs[6])
+        nt.links.new(mx.outputs[2], to)
+
+
+def weather(nt):
+    """Skin that has been outdoors: darker, blotched, dirt in patches; the pack's is clean and even."""
+    to = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"]
+    if not to.links:
+        return
+    at, last = nt.nodes.new("ShaderNodeTexCoord"), to.links[0].from_socket
+    for scale, lo, hi, rgb, most in ((26.0, 0.40, 0.72, (0.42, 0.17, 0.10, 1.0), 0.34), (9.0, 0.44, 0.70, (0.10, 0.065, 0.042, 1.0), 0.58)):
+        n, k, mx = nt.nodes.new("ShaderNodeTexNoise"), nt.nodes.new("ShaderNodeMapRange"), nt.nodes.new("ShaderNodeMix")
+        n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = scale, 6.0
+        nt.links.new(at.outputs["Object"], n.inputs["Vector"])
+        k.inputs["From Min"].default_value, k.inputs["From Max"].default_value = lo, hi
+        k.inputs["To Min"].default_value, k.inputs["To Max"].default_value = 0.14, most
+        nt.links.new(n.outputs["Fac"], k.inputs["Value"])
+        mx.data_type, mx.inputs[7].default_value = "RGBA", rgb
+        nt.links.new(k.outputs["Result"], mx.inputs[0])
+        nt.links.new(last, mx.inputs[6])
+        last = mx.outputs[2]
+    nt.links.new(last, to)
+    dim_by(nt, (0.74, 0.62, 0.55, 1.0))
+
+
 def relief(man):
     """The outfit's own seams and buckles (its normal map) under the grain, and leather that shines a little."""
+    boots = {sl.material for o in man if "Feet" in o.name for sl in o.material_slots}
     sleeves = {sl.material for o in man if "Arms" in o.name for sl in o.material_slots}
     for m in {sl.material for o in man for sl in o.material_slots if sl.material}:
         nt = m.node_tree
@@ -152,6 +189,10 @@ def relief(man):
                 dim.data_type, dim.inputs[0].default_value, dim.inputs[7].default_value = "RGBA", 0.66, (0.03, 0.023, 0.018, 1.0)
                 nt.links.new(to.links[0].from_socket, dim.inputs[6])
                 nt.links.new(dim.outputs[2], to)
+        if "Superhero" in m.name or "Regular" in m.name:
+            weather(nt)
+        if m in boots:
+            dim_by(nt, (0.42, 0.32, 0.24, 1.0))
         bump = next((n for n in nt.nodes if n.type == "BUMP"), None)
         seams = next((n for n in nt.nodes if n.type == "NORMAL_MAP"), None)
         if bump:
@@ -172,26 +213,33 @@ def true_maps():
             im.reload()
 
 
-def close_hand(rig):
-    """The right hand round its hilt (the clips leave the fingers open): each joint turned about the way the blade points."""
-    hand = rig.pose.bones["hand_r"]
+def close_hand(rig, s="r", bend=(62, 82, 48), thumb_bend=(24, 30)):
+    """A hand closed (the clips leave the fingers open): each joint turned about the way a blade would point. The right is
+    round its hilt, the left only easy."""
+    hand = rig.pose.bones["hand_" + s]
     m = (rig.matrix_world @ hand.matrix).to_3x3()
     along, blade = m.col[1].normalized(), m.col[2].normalized()
-    thumb = rig.matrix_world @ rig.pose.bones["thumb_02_r"].head - rig.matrix_world @ hand.head
+    thumb = rig.matrix_world @ rig.pose.bones["thumb_02_" + s].head - rig.matrix_world @ hand.head
     palm = blade.cross(along)
     if palm.dot(thumb) < 0:
         palm = -palm
     way = 1 if blade.cross(along).dot(palm) > 0 else -1
     for f in ("index", "middle", "ring", "pinky"):
-        for k, deg in ((1, 62), (2, 82), (3, 48)):
-            R.turn_bone(rig, "%s_0%d_r" % (f, k), blade, way * math.radians(deg))
-    for k, deg in ((2, 24), (3, 30)):
-        R.turn_bone(rig, "thumb_0%d_r" % k, blade, way * math.radians(deg))
+        for k, deg in zip((1, 2, 3), bend):
+            R.turn_bone(rig, "%s_0%d_%s" % (f, k, s), blade, way * math.radians(deg))
+    for k, deg in zip((2, 3), thumb_bend):
+        R.turn_bone(rig, "thumb_0%d_%s" % (k, s), blade, way * math.radians(deg))
 
 
 def hero(name, spec):
     R.wear_nodes = wear_close
+    spec = dict(spec, ue=dict(spec["ue"], fit=True))
     rig, man, src = R.setup_ue(spec)
+    for o in [o for o in bpy.data.objects if o.type == "MESH" and not o.hide_render and o not in man]:
+        if o.name.startswith("Eyebrows"):       # the base body's own brows, undyed, lie over the dyed pair
+            bpy.data.objects.remove(o)
+        else:
+            man.append(o)                       # its eyes: cut out of a weapon's picture like the rest of him
     true_maps()
     relief(man)
     if spec.get("holdout"):
@@ -202,6 +250,11 @@ def hero(name, spec):
     sc = bpy.context.scene
     camera(sc)
     lights(sc)
+    if not spec.get("holdout"):                 # his shadow on the niche's step, in his own picture
+        bpy.ops.mesh.primitive_plane_add(size=6)
+        ground = bpy.context.object
+        ground.is_shadow_catcher = True
+        ground.visible_diffuse = ground.visible_glossy = False      # white and unseen, it lit his boots from below
     off = R.facing_offset(rig, "ball_l")
     for clip, turn in [v.split(":") for v in os.environ["TRY"].split(",")] if "TRY" in os.environ else [(CLIP, TURN)]:
         act = R.set_action(src, clip)
@@ -210,6 +263,7 @@ def hero(name, spec):
         R.pin_root(src)
         R.retarget(src, rig)
         close_hand(rig)
+        close_hand(rig, "l", (20, 28, 18), (6, 8))
         shoot(name + ("_%s_%s" % (clip, turn) if "TRY" in os.environ else ""))
 
 
@@ -227,7 +281,7 @@ def niche():
         bpy.ops.mesh.primitive_cube_add(size=1, location=at)
         o = bpy.context.object
         o.name, o.scale = name, size
-        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        bpy.ops.object.transform_apply(location=True, rotation=False, scale=True)      # each stone its own part of the photo
         b = o.modifiers.new("b", "BEVEL")
         b.width, b.segments = bevel, 3
         o.data.materials.append(m)
@@ -244,14 +298,18 @@ def niche():
         m.operation, m.object, m.solver = "DIFFERENCE", c, "EXACT"
         c.hide_render = True
     for side in (-1, 1):                        # the dressed stones round it: jambs, then the arch's wedges
-        for k in range(4):
-            box("jamb", (side * (half + 0.065), front - 0.03, 0.19 + k * 0.38), (0.13, 0.2, 0.37), dress, 0.014)
+        z = 0.0
+        for k, tall in enumerate((0.44, 0.27, 0.36, 0.45) if side < 0 else (0.31, 0.42, 0.29, 0.50)):       # quoins, no two alike
+            wide = (0.13, 0.17, 0.12, 0.155)[(k + (side > 0)) % 4]
+            box("jamb", (side * (half + wide / 2), front - 0.03 - 0.012 * (k % 2), z + tall / 2), (wide, 0.2, tall - 0.012), dress, 0.02)
+            z += tall
     for k in range(11):
         a = math.pi * (k + 0.5) / 11
         big = 1.25 if k == 5 else 1.0
-        o = box("wedge", (math.cos(a) * (half + 0.065 * big), front - 0.03 * big, spring + math.sin(a) * (half + 0.065 * big)),
-                (0.13 * big, 0.2 * big, 0.172), dress, 0.014)
+        o = box("wedge", (0, 0, k * 0.4), (0.13 * big, 0.2 * big, 0.172), dress, 0.018)
         o.rotation_euler = (0, -a, 0)
+        o.location = (math.cos(a) * (half + 0.065 * big), front - 0.03 * big, spring + math.sin(a) * (half + 0.065 * big))
+        o.location -= o.rotation_euler.to_matrix() @ Vector((0, 0, k * 0.4))
     box("step", (0, -0.15, -0.06), (1.5, 1.75, 0.12), floor, 0.03)
     box("ground", (0, -1.5, -0.2), (6, 6, 0.1), floor, 0.0)
     w = sc.world.node_tree.nodes["Background"].inputs

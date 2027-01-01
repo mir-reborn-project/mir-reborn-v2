@@ -1493,6 +1493,7 @@ const ROCKS := {
 	Vector2i(88, 237): "grave_a",
 	Vector2i(88, 241): "grave_e",
 	Vector2i(88, 250): "chapel_pews_r|chapel_dead_r",
+	Vector2i(89, 246): "chapel_glow",
 	Vector2i(90, 237): "grave_b",
 	Vector2i(93, 242): "stone_pier",
 	Vector2i(93, 244): "stone_wall_s",

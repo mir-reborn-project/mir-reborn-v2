@@ -34,6 +34,7 @@ const KINDS := ["captain", "sailor", "turned", "mate"]   # all who follow the he
 const AFTER_ALL := 10      # tiles within which a foe goes for one of the party once the hero is dead
 const STICKS := 0.7        # tiles nearer the one it is on seems to a foe (T202)
 const HERO := "hero"
+const HANDS := 8           # foes the Grasping Deep's hands are drawn round at once, the nearest (all in reach are slowed): Vael's flood has a dozen, and four draw calls each
 const THROWN := 0.5        # s before one whom a slam has thrown strikes again (T202): the clip whole
 const BEAT := 1.73   # s from one blow of the Captain's to the next, however long its clip is
 const MonsterTypes := preload("res://data/monster_types.gd")
@@ -456,6 +457,7 @@ func tick(delta: float) -> void:
 		if hands_t <= 0.0:
 			hands_t = 1.0
 			var gd: Dictionary = Data.find("grasping_deep")
+			var caught: Array = []
 			for m: Dictionary in game.monsters:
 				if not m["alive"] or m["dummy"]:
 					continue
@@ -466,10 +468,13 @@ func tick(delta: float) -> void:
 						break
 				if near:
 					if float(m.get("slow_t", 0.0)) <= 0.0:
-						game.fx.hands(m)
+						caught.append(m)
 					m["slow_t"] = float(gd["slow_time"])
 					var r: Array = game.hero_roll(float(gd["mult"]))
 					game.mobs.hurt_monster(m, r[0], false, Color(0.78, 0.82, 0.74))
+			caught.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return game.cheb(a["pos"] - game.player) < game.cheb(b["pos"] - game.player))
+			for m: Dictionary in caught.slice(0, HANDS):
+				game.fx.hands(m)
 	else:
 		hands_t = 0.0
 

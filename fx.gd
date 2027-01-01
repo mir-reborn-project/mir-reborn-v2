@@ -535,11 +535,11 @@ func flash(at: Vector2, col: Color, size := 1.0, t := 0.22, hold := 0.02) -> voi
 	light(at + Vector2(0, 40), 220.0 * size, 1.2, col, hold + t + 0.1)
 
 
-func smoke_puff(at: Vector2, col: Color, size: float, t: float, drift := Vector2.ZERO, grow := 1.6) -> void:
+func smoke_puff(at: Vector2, col: Color, size: float, t: float, drift := Vector2.ZERO, grow := 1.6, into: Node2D = null) -> void:
 	# a puff of dust (normal blend: it gives off no light), sorted among the actors by its foot
 	var n := Node2D.new()
 	n.position = at
-	front.add_child(n)
+	(front if into == null else into).add_child(n)      # (into: one of several that are drawn together)
 	var s := spr("dust", n, Vector2.ZERO, col, false)   # fx_dust: 8 frames billowing out, two variants (rows)
 	s.hframes = 8
 	s.vframes = 2
@@ -1758,10 +1758,14 @@ func hands(m: Dictionary) -> void:
 	n.position = at + Vector2(0, 3)
 	n.modulate.a = 0.75
 	game.actors.add_child(n)
-	for k in 3:
-		var off := Vector2(randf_range(-22, 22), randf_range(-7, 9))
+	# The holes first, then the hands, then the mist, all in the one node: each kind is one draw call, not one a piece (nine a foe: with Vael's flood about
+	# him, seventeen foes, they were 200 of the 500 calls of CI run 828).
+	var offs: Array = range(3).map(func(_k: int) -> Vector2: return Vector2(randf_range(-22, 22), randf_range(-7, 9)))
+	for off: Vector2 in offs:
 		var hole := spr("glow", n, off, Color(0.02, 0.02, 0.02, 0.9), false)
 		hole.scale = Vector2(0.42, 0.42 * FLAT)
+	for k in 3:
+		var off: Vector2 = offs[k]
 		var h := spr("hand", n, off + Vector2(0, -2), Color(1, 1, 1), false)
 		h.hframes = 6   # fx_hand: 6 frames rising out of the floor, streaming, closing to grab (T119)
 		h.centered = false
@@ -1769,11 +1773,11 @@ func hands(m: Dictionary) -> void:
 		h.scale = Vector2.ONE * 1.2
 		h.flip_h = k % 2 == 1
 		h.create_tween().tween_property(h, "frame", 5, 0.42).set_delay(0.06 * k)
-		later(0.12 + 0.06 * k, func():   # the water running off it as it comes up
-			spray(n, off + Vector2(0, -18), "drop", 5, {"col": Color(WATER, 0.7), "add": false, "life": 0.5, "v0": 4.0,
-					"v1": 16.0, "gravity": Vector2(0, 220), "radius": 6.0, "s0": 0.8, "s1": 1.1}))
+	later(0.16, func():   # the water running off them as they come up
+		spray(n, Vector2(0, -17), "drop", 15, {"col": Color(WATER, 0.7), "add": false, "life": 0.5, "v0": 4.0,
+				"v1": 16.0, "gravity": Vector2(0, 220), "radius": 22.0, "s0": 0.8, "s1": 1.1}))
 	for k in 3:
-		smoke_puff(at + Vector2(randf_range(-16, 16), randf_range(-4, 4)), Color(0.62, 0.68, 0.7), 0.7, 1.0, Vector2(0, -8), 1.3)
+		smoke_puff(Vector2(randf_range(-16, 16), randf_range(-7, 1)), Color(0.62, 0.68, 0.7), 0.7, 1.0, Vector2(0, -8), 1.3, n)
 	life(n, 0.05, 0.7, 0.4, 0.75)
 
 

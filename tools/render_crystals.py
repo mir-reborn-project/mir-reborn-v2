@@ -26,7 +26,8 @@ sys.path.insert(0, HERE)
 THEMES = ("warrens", "hollow")
 # linear colours: the crystal's dark, its body, its hottest. Muted at the ends, bright only as light (STYLE.md 4).
 HUES = {"warrens": ((0.045, 0.011, 0.002), (0.78, 0.3, 0.045), (1.0, 0.8, 0.44)),
-        "hollow": ((0.0, 0.018, 0.026), (0.035, 0.4, 0.45), (0.6, 0.97, 1.0))}
+        "hollow": ((0.0, 0.018, 0.026), (0.035, 0.4, 0.45), (0.6, 0.97, 1.0)),
+        "salt": ((0.045, 0.088, 0.076), (0.2, 0.375, 0.325), (0.64, 0.87, 0.78))}      # T212: the salt chapel's (tools/chapel.py), paler
 STONE = {"warrens": (1.25, 0.95, 0.7), "hollow": (0.95, 1.0, 0.86)}
 FACES = {"0": -45, "1": 45, "x": -45, "y": 45}
 NAMES = ["wall_%d_%d" % (f, n) for f in (0, 1) for n in range(4)] + ["vein_%d_%d" % (f, n) for f in (0, 1) for n in range(2)] \
@@ -44,8 +45,9 @@ VEIN = [((0.16, ((1.3, 0.175), (0.86, 0.14), (0.6, 0.12), (0.42, 0.1), (0.28, 0.
         ((0.1, ((1.05, 0.16), (0.95, 0.13), (0.5, 0.13), (0.3, 0.09))), (0.98, ((0.8, 0.125), (0.46, 0.095), (0.3, 0.075))), (1.62, ((0.4, 0.085), (0.24, 0.065))))]
 
 
-def crystal(name, base, d, L, r, mat, root, rng):
-    """One crystal: a thick six-sided prism, no two sides alike, closed by a short blunt point off its middle, or snapped across."""
+def crystal(name, base, d, L, r, mat, root, rng, snapped=None):
+    """One crystal: a thick six-sided prism, no two sides alike, closed by a short blunt point off its middle, or snapped across
+    (`snapped` True or False; None: one in five)."""
     from mathutils import Vector
     import render_props3d as P
     d = Vector(d).normalized()
@@ -54,7 +56,8 @@ def crystal(name, base, d, L, r, mat, root, rng):
     a0, flat = rng.uniform(0, 1), rng.uniform(0.8, 1.0)
     ang = [a0 + k * math.tau / 6 + rng.uniform(-0.13, 0.13) for k in range(6)]
     rad = [r * rng.uniform(0.88, 1.12) for _ in range(6)]
-    snapped = rng.random() < 0.2
+    by_chance = rng.random() < 0.2
+    snapped = by_chance if snapped is None else snapped
     tip = (rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3))
     point = min(0.3, 1.15 * r / L)                                       # its slopes about 45 degrees, however long it is
     V, UV = [], []
@@ -75,9 +78,10 @@ def crystal(name, base, d, L, r, mat, root, rng):
     return o
 
 
-def crystal_mat(theme):
+def crystal_mat(theme, root=1.5, fade=1.3, core=0.4):
     """Cloudy crystal lit from inside: hottest at its root and heart, darker to its edges and point, clouded by a photographed
-    marble's veins; glossy, so its faces catch the light."""
+    marble's veins; glossy, so its faces catch the light. `root`: how
+    hot it is there, `fade`: how much of that is gone at its point; `core`: how much darker its edges."""
     import bpy
     import render_props3d as P
     from polyhaven import photo
@@ -116,8 +120,8 @@ def crystal_mat(theme):
         vein.inputs[k].default_value = x
     link(bw.outputs["Val"], vein.inputs["Value"])
     veil = math_("MULTIPLY", vein.outputs["Result"], math_("ADD", 0.62, math_("MULTIPLY", nz.outputs["Fac"], 0.76)))
-    along = math_("SUBTRACT", 1.5, math_("MULTIPLY", sep.outputs["X"], 1.3))    # hot where it leaves the rock, its point nearly clear
-    heart = math_("SUBTRACT", 1.0, math_("MULTIPLY", lw.outputs["Facing"], 0.4))
+    along = math_("SUBTRACT", root, math_("MULTIPLY", sep.outputs["X"], fade))    # hot where it leaves the rock, its point nearly clear
+    heart = math_("SUBTRACT", 1.0, math_("MULTIPLY", lw.outputs["Facing"], core))
     geo, dot = N("ShaderNodeNewGeometry"), N("ShaderNodeVectorMath")      # each face its own tone, as cut stone has
     dot.operation = "DOT_PRODUCT"
     dot.inputs[1].default_value = (0.62, -0.3, 0.72)
@@ -140,6 +144,125 @@ def crystal_mat(theme):
     link(veil, bump.inputs["Height"])
     link(bump.outputs["Normal"], b.inputs["Normal"])
     return m
+
+
+def stone_mat(name="crystal_day"):
+    """T212: the same crystal with no light in it: a lump of rock salt. Cloudy and grey-white with a breath of sea-green, clearer at its edges,
+    the same marble's veins in it, grains and dirt crusted on its lower half (UV x: how far along it)."""
+    import bpy
+    import render_props3d as P
+    from polyhaven import photo
+    if os.environ.get("RENDER_GREY"):
+        return P.flat_mat("crystal", (0.62, 0.62, 0.62), 0.5)
+    photo("marble_rock_02")
+    m = P.flat_mat(name, (0.4, 0.44, 0.41), 0.3)
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    N, link = nt.nodes.new, nt.links.new
+
+    def node(kind, **put):
+        n = N(kind)
+        for k, x in put.items():
+            n.inputs[k.replace("_", " ")].default_value = x
+        return n
+
+    def ramp(v, a, c, lo=0.0, hi=1.0):
+        n = N("ShaderNodeMapRange")
+        for k, x in (("From Min", a), ("From Max", c), ("To Min", lo), ("To Max", hi)):
+            n.inputs[k].default_value = x
+        link(v, n.inputs["Value"])
+        return n.outputs["Result"]
+
+    def mix(a, c, f, blend="MIX"):
+        n = N("ShaderNodeMix")
+        n.data_type, n.blend_type = "RGBA", blend
+        for sock, x in ((n.inputs[0], f), (n.inputs[6], a), (n.inputs[7], c)):
+            if isinstance(x, tuple):
+                sock.default_value = (*x, 1)
+            elif isinstance(x, float):
+                sock.default_value = x
+            else:
+                link(x, sock)
+        return n.outputs[2]
+
+    def math_(op, a, c):
+        n = N("ShaderNodeMath")
+        n.operation = op
+        for k, x in enumerate((a, c)):
+            if isinstance(x, (int, float)):
+                n.inputs[k].default_value = x
+            else:
+                link(x, n.inputs[k])
+        return n.outputs[0]
+    co, uv, sep = N("ShaderNodeTexCoord"), N("ShaderNodeUVMap"), N("ShaderNodeSeparateXYZ")
+    link(uv.outputs["UV"], sep.inputs["Vector"])
+    im = N("ShaderNodeTexImage")
+    im.image = bpy.data.images.load(os.path.join(HERE, ".cache", "marble_rock_02_diff_1k.jpg"))
+    im.projection, im.projection_blend = "BOX", 0.3
+    mp = node("ShaderNodeMapping", Scale=(1.5, 1.5, 1.5))
+    link(co.outputs["Object"], mp.inputs["Vector"])
+    link(mp.outputs["Vector"], im.inputs["Vector"])
+    bw = N("ShaderNodeRGBToBW")
+    link(im.outputs["Color"], bw.inputs["Color"])
+    cloud, grit = node("ShaderNodeTexNoise", Scale=6.5, Detail=6.0), node("ShaderNodeTexNoise", Scale=38.0, Detail=4.0)
+    link(co.outputs["Object"], cloud.inputs["Vector"])
+    link(co.outputs["Object"], grit.inputs["Vector"])
+    edge = node("ShaderNodeLayerWeight", Blend=0.4)
+    vein = ramp(bw.outputs["Val"], 0.24, 0.46)
+    col = mix((0.085, 0.115, 0.1), (0.5, 0.52, 0.47), ramp(cloud.outputs["Fac"], 0.42, 0.58))             # clear and milky by turns
+    col = mix((0.1, 0.105, 0.085), col, vein)
+    col = mix(col, (0.3, 0.37, 0.34), math_("MULTIPLY", edge.outputs["Facing"], 0.5))
+    geo, dot = N("ShaderNodeNewGeometry"), N("ShaderNodeVectorMath")                                    # each face its own tone, as in `crystal_mat`
+    dot.operation = "DOT_PRODUCT"
+    dot.inputs[1].default_value = (0.62, -0.3, 0.72)
+    link(geo.outputs["True Normal"], dot.inputs[0])
+    face = N("ShaderNodeCombineColor")
+    for k in range(3):
+        link(ramp(dot.outputs["Value"], -0.5, 0.95, 0.5, 1.12), face.inputs[k])
+    col = mix(col, face.outputs["Color"], 1.0, "MULTIPLY")
+    dirt = math_("SUBTRACT", math_("ADD", sep.outputs["X"], math_("MULTIPLY", grit.outputs["Fac"], 0.55)), math_("MULTIPLY", vein, 0.06))
+    foul = ramp(dirt, 0.95, 0.6)                                                                        # thick at the foot, gone by half way up
+    col = mix(col, (0.4, 0.36, 0.28), math_("MULTIPLY", foul, 0.85))
+    link(col, b.inputs["Base Color"])
+    link(math_("ADD", 0.26, math_("MULTIPLY", foul, 0.6)), b.inputs["Roughness"])
+    b.inputs["Subsurface Weight"].default_value, b.inputs["Subsurface Scale"].default_value = 0.35, 0.05
+    b.inputs["Subsurface Radius"].default_value = (0.7, 1.0, 0.9)
+    bump = node("ShaderNodeBump", Strength=0.45, Distance=0.014)
+    link(math_("ADD", vein, math_("MULTIPLY", math_("MULTIPLY", grit.outputs["Fac"], foul), 1.6)), bump.inputs["Height"])
+    link(bump.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
+def worn(o, r, rng, deep=0.2, chips=0):
+    """T212: one seen close and alone: its edges knocked in here and there, its faces no longer quite flat, `chips` pieces struck off its edges."""
+    import bmesh
+    from mathutils import Vector, noise as mn
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=7, use_grid_fill=True)
+    bm.verts.index_update()
+    ring = {v for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > 0.35 for v in e.verts}
+    off, bm_n = Vector((rng.uniform(0, 99), rng.uniform(0, 99), 0)), {}
+    bm.normal_update()
+    for v in bm.verts:
+        bm_n[v] = v.normal.copy()
+    for v in bm.verts:
+        q = v.co / r
+        k = 0.02 * mn.noise(q * 1.6 + off)
+        if v in ring:
+            k += deep * max(0.0, mn.noise(q * 1.1 + off * 1.3) - 0.12) + 0.03 * max(0.0, mn.noise(q * 4.0 + off))
+        v.co -= bm_n[v] * k * r
+    edge = sorted(ring, key=lambda v: v.index)
+    for _ in range(chips):                                               # a flat break across an edge
+        c = rng.choice(edge)
+        n, at = (bm_n[c] + Vector([rng.uniform(-0.35, 0.35) for _ in range(3)])).normalized(), c.co.copy()
+        cut = r * rng.uniform(0.16, 0.34)
+        for v in bm.verts:
+            over = (v.co - at).dot(n) + cut
+            if over > 0 and (v.co - at).length < r * 1.5:
+                v.co -= n * over
+    bm.to_mesh(o.data)
+    bm.free()
 
 
 def cluster(root, at, axis, sizes, mat, stone, hue, rng, tag="c", collar=1.0):

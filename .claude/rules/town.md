@@ -137,6 +137,10 @@ here, not to CLAUDE.md.
   first, `<who ...>` side by side), `chapel.py chapel chapel_dead_l chapel_dead_r --work <dir>` renders them (`clear`: how much of each is there), and `--file <dir>` keeps every piece not in the folder as it is on the sheet.
   `pew_ghosts.gd` hangs them among `game.lamp_glows`, so `fade_glows` brings them and takes them; the sway and the faintness are `pew_ghosts.gdshader`'s, worn by the whole chapel sheet. **A sprite whose `self_modulate` or
   `modulate` is not white draws by itself**: with the faintness there they cost 18 draw calls all night, now none (18 only while they fade at dusk and dawn). Hair must stay lighter than the black water, or they are headless.
+- The great salt crystal in the chapel's heap (T212; the target the owner approved: `tools/mockups/t212_target.png`): `chapel.py` `GREAT` (where each stands, its lean, length and thickness), `great_crystal`, by the dungeons' builder
+  (`render_crystals.py`: `crystal`, `worn` its knocked edges, `stone_mat` the crystal with no light in it, `HUES["salt"]`). By day it is in the altar's own picture (`chapel_altar`, solid as the altar was); by night `chapel_glow`, the same picture with the
+  light in it, lies over it from `game.lamp_glows` (`pew_ghosts.gd` `NIGHT`), and carries its light on the salt, the steps and the altar's side (`lit_picture`): the candles light that corner as far as the lighting pass goes, so the map's own light there
+  (`data/maps.gd`, 240 px at 0.5) shows no colour. Render `laid_chapel chapel_altar chapel_glow` together after moving any of it. A crystal leaning at the camera (+x -y) is a slab lying down. `RENDER_GREY=1` greys it alone.
 - The mill (T116, at T115's site; `gen_world.py` `MILL`): the kit one-off `mill` (`render_buildings.py --kit mill`, preset
   `village_mill`, 7x8 at (220, 47) since T166 (below the Millburn's fall), door (223, 54) on the yard): two storeys and a loft, the ground storey `stone_ground` in rubble
   (`rubble`: `castle_wall_slates`, the well's and the town wall's photo), the rest T194's (`tools/mill_house.py`, after the owner's photograph; its daub and

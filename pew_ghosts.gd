@@ -1,12 +1,14 @@
 extends RefCounted
 # T207: the drowned who sit in the salt chapel's pews by night (tools/pew_sitters.py, tools/chapel.py `sitters`). Scenery: each column of
 # their picture hangs in a holder among game.lamp_glows, so daynight.gd's fade_glows brings them in as the lanterns are lit and takes them
-# off at dawn. No clock of their own; nobody in game.npcs, game.monsters or game.buildings.
+# off at dawn. No clock of their own; nobody in game.npcs, game.monsters or game.buildings. T212: so does the great salt crystal's picture with
+# the light in it, over the altar's own of it by day; it keeps still.
 const PewShader := preload("res://pew_ghosts.gdshader")
 const Props := preload("res://data/props.gd")
 const MIDDLE := Vector2(88.5, 249.5)    # tools/chapel.py SCENES["chapel"]["at"]
 const SHEET := "rocksheet_chapel"
 const SITTERS := ["chapel_dead_l", "chapel_dead_r"]
+const NIGHT := SITTERS + ["chapel_glow"]      # what hangs among the lamp glows
 static var _mat: ShaderMaterial
 
 
@@ -26,7 +28,7 @@ static func dress(game, g: Dictionary) -> void:
 				if c[3] > 0:
 					top = minf(top, c[1])
 		_mat.set_shader_parameter("under", top - 6.0)
-	if not g["id"] in SITTERS:
+	if not g["id"] in NIGHT:
 		for spr: Sprite2D in slices:
 			spr.material = _mat
 			spr.set_meta(&"mat", _mat)      # (painter.gd puts it back after the see-through window)
@@ -37,6 +39,7 @@ static func dress(game, g: Dictionary) -> void:
 		var holder := Node2D.new()
 		holder.position = spr.position + Vector2(0, 0.25)      # a hair in front of the pews' own column
 		holder.visible = false
+		holder.set_meta(&"of", g["id"])
 		game.actors.remove_child(spr)
 		holder.add_child(spr)
 		spr.position = Vector2(0, -0.25)

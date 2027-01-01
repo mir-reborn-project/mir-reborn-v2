@@ -462,6 +462,10 @@ func update_thrall(n: Dictionary, delta: float) -> String:
 	var mate: bool = n["kind"] == "mate"     # T201: one of the party
 	if n["busy"] and mate and game.party.fight.breaks_off(n):     # T202: off a boss's marked tiles
 		n["busy"] = false
+	if n["busy"] and mate and n["hit_done"] and n["victim"] != null and game.party.left(n):     # his Strike has landed and the hero is far off: he
+		n["busy"] = false                                                              # runs on, and strikes again no sooner than if he had stood it out
+		n["victim"] = null
+		n["shot_t"] = maxf(0.0, game.crew.frames(n) / game.ATTACK_FPS - float(n["anim_t"])) + game.crew.rest(n)
 	if n["busy"]:
 		return n.get("clip", "Attack")
 	if n.get("stays", false):     # T204: one who waits by the first stair for the hero to come (run_back.gd)

@@ -422,6 +422,9 @@ func disengage(m: Dictionary) -> void:
 		m["wave"] = 0
 		m.erase("coming")
 		m["enraged"] = false
+		m["dots"] = []          # and what still ate at it: the Saltbinder's mark bit it awake again with everyone dead
+		m["mark_t"] = 0.0
+		m["salt_t"] = 0.0
 		turn_over(m)
 		(m["spr"] as Sprite2D).modulate = MonsterTypes.TYPES[m["type"]]["tint"]
 		for c: Dictionary in game.monsters:

@@ -8,6 +8,8 @@
 # T202 (party_fight.gd): each ability used and what it does; the foes turn to whoever shouted, else to the nearest of the four; the hurt are mended,
 # the hero first; the ranged two keep off and step back; a slam strikes each of the four who stands in it, the embers fall on each in turn, and they
 # leave the marks, mostly in time; one line in 10 s; fainter than the hero's; six foes in the time perf_logic.gd allows a frame.
+# 2027-01-01, the rest of their abilities: the rush, Sunder, Iron Skin and Ash Ward, Cinder Step (never behind a wall), the walk in for Flashfire, Bitter Mark,
+# and the Saltbinder's Captain: three sailors, nobody woken, nothing of the hero's in them, up while she stands though he is dead, gone with her and at a stair.
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/party.gd
 #   WALK=warrens (or hollow, none) walks only that dungeon; WALK=warrens_3 that floor alone. PART=back runs T204's part alone, PART=trade T202's, PART=first the rest.
 extends SceneTree
@@ -558,12 +560,26 @@ func on_open_floor(cls := "sellsword") -> void:
 	ready()
 
 
-func ready(but: Array = []) -> void:
+const LATER := ["iron_skin", "shoulder_rush", "sunder", "cinder_step", "ash_ward", "bind_drowned", "bitter_mark"]
+func ready(but: Array = []) -> void:      # (T202's own checks name its six; what came after them keeps still there)
 	for m: Dictionary in g.party.here:
 		if m["npc"] != null:
 			m["npc"]["mind_t"] = 0.0
 		for id: String in Party.DOES[m["id"]]:
-			m["does"].cd[id] = 0.0 if not id in but else 1.0e6
+			m["does"].cd[id] = 0.0 if not id in but and (but.is_empty() or not id in LATER) else 1.0e6
+
+
+func only(who: String, id: String) -> Dictionary:      # he can do this one thing, the others nothing, nor strike
+	for m: Dictionary in g.party.here:
+		for other: String in Party.DOES[m["id"]]:
+			m["does"].cd[other] = 0.0 if m["id"] == who and other == id else 1.0e6
+		m["npc"]["shot_t"] = 0.0 if m["id"] == who else 1.0e6
+		m["npc"]["mind_t"] = 0.0
+		m["npc"]["back_t"] = 1.0e9
+	g.party.fight.used.clear()
+	g.floaters.clear()
+	put(mate(who), mate(who)["pos"])
+	return mate(who)
 
 
 # The middle of the widest place on this floor.
@@ -607,6 +623,9 @@ func trade() -> void:
 	await blows_of_theirs()
 	await mended()
 	await keeping_off()
+	await sellswords()
+	await ashcaller()
+	await saltbinder()
 	await marks()
 	await pack()
 
@@ -722,12 +741,12 @@ func mended() -> void:
 	g.hero_hp = int(g.max_hp() * 0.55)
 	g.since_hit = 0.0
 	check(g.party.fight.worst(morwen) == [null], "the hero first, though two are worse off")
-	g.hero_hp = int(g.max_hp() * 0.7)
+	g.hero_hp = int(g.max_hp() * 0.8)
 	var worst: Array = g.party.fight.worst(morwen)
 	check(worst.size() == 1 and is_same(worst[0], perrin), "then the worst hurt")
 	perrin["hp"] = perrin["hp_max"]
-	garrick["hp"] = int(garrick["hp_max"] * 0.65)
-	check(g.party.fight.worst(morwen).is_empty(), "nobody over 60%")
+	garrick["hp"] = int(garrick["hp_max"] * (float(Party.MEND["under"]) + 0.05))
+	check(g.party.fight.worst(morwen).is_empty(), "nobody over %d%%" % roundi(100.0 * float(Party.MEND["under"])))
 	g.hero_hp = int(g.max_hp() * 0.4)
 	var was: int = g.hero_hp
 	for i in 360:
@@ -782,6 +801,189 @@ func keeping_off() -> void:
 		most = maxi(most, g.cheb(perrin["pos"] - g.player))
 	check(backs >= 3 and backs <= 8, "followed, the Ashcaller steps back, %d times in 15 s" % backs)
 	check(most <= 7, "and never far from the hero (%d)" % most)
+
+
+func lost(m: Dictionary) -> int:
+	return int(m["maxhp"]) - int(m["hp"])
+
+
+func sellswords() -> void:
+	await on_open_floor()
+	var c: Vector2i = g.player
+	var garrick := only("garrick", "shoulder_rush")
+	put(garrick, c + Vector2i(-1, 0))
+	var foe := post(c + Vector2i(3, 0))
+	foe["stun_t"] = 0.1
+	foe["atk_t"] = 1.0e9
+	await wait(25)
+	check(g.party.fight.used.get("shoulder_rush", 0) == 1 and g.cheb(garrick["pos"] - foe["pos"]) == 1 and (garrick["draw"] as Vector2).distance_to(Vector2(garrick["pos"])) < 0.05, "the Sellsword rushes a foe 4 tiles off and is beside it")
+	check(lost(foe) > 0 and float(foe["stun_t"]) > 0.4, "strikes it (%d) and it stands stunned (%.1f s)" % [lost(foe), foe["stun_t"]])
+	check(g.hero.visible and g.hero.self_modulate.a == 1.0 and g.player == c, "the hero stays as he was")
+	# Sunder: on one worth it
+	garrick = only("garrick", "sunder")
+	foe["stun_t"] = 1.0e9
+	foe["maxhp"] = 40
+	foe["hp"] = 30
+	await wait(30)
+	check(not g.party.fight.used.has("sunder"), "no Sunder for a foe that falls to a blow or two")
+	foe["maxhp"] = 100000
+	foe["hp"] = 100000
+	garrick = only("garrick", "sunder")
+	for i in 40:
+		await process_frame
+		garrick["shot_t"] = 1.0e6 if garrick["busy"] else garrick["shot_t"]
+	check(g.party.fight.used.get("sunder", 0) == 1 and lost(foe) >= 2 * g.party.blow(garrick), "one for a strong one: %d" % lost(foe))
+	# Iron Skin: three on him, and half of each blow
+	for k in 2:
+		post(c + Vector2i(3, -1 + 2 * k))
+	garrick = only("garrick", "iron_skin")
+	g.crew.shout(garrick, g.monsters.filter(func(m): return m["alive"]), 5.0)
+	await wait(4)
+	check(garrick["busy"] and g.party.of(garrick)["does"].skin_active(), "with three foes on him he wears Iron Skin")
+	var was: int = garrick["hp"]
+	g.crew.hurt(garrick, 40)
+	check(was - int(garrick["hp"]) == 20, "and takes half a blow (%d of 40)" % (was - int(garrick["hp"])))
+	check(not g.fx.buffs.has("iron"), "the hero wears none of it")
+	await wait(int(60 * 5.2))
+	was = garrick["hp"]
+	g.crew.hurt(garrick, 40)
+	check(was - int(garrick["hp"]) == 40, "for 5 s")
+
+
+func ashcaller() -> void:
+	await on_open_floor()
+	var c: Vector2i = g.player
+	# three foes close together on the Sellsword, five tiles from him: in he goes
+	var perrin := only("perrin", "flashfire")
+	put(mate("garrick"), c + Vector2i(2, 0))
+	put(mate("morwen"), c + Vector2i(-3, 3))
+	put(perrin, c + Vector2i(-2, 0))
+	var foes: Array = [post(c + Vector2i(3, 0)), post(c + Vector2i(3, 1)), post(c + Vector2i(3, -1))]
+	for i in 240:
+		g.crew.shout(mate("garrick"), foes, 5.0)
+		await process_frame
+		if foes.all(func(m): return lost(m) > 0):
+			break
+	check(foes.all(func(m): return lost(m) > 0), "three foes stand close, and the Ashcaller walks in and burns them all (%s, from %s)" % [foes.map(lost), perrin["pos"] - c])
+	# out again by Cinder Step
+	perrin = only("perrin", "cinder_step")
+	var near := post(perrin["pos"] + Vector2i(0, 1)) if not g.is_solid(perrin["pos"] + Vector2i(0, 1)) and g.tile_free(perrin["pos"] + Vector2i(0, 1)) else post(g.party.near(perrin["pos"], 1, 1)[0])
+	var at: Vector2i = perrin["pos"]
+	g.smoulders.clear()
+	for i in 60:
+		await process_frame
+		if perrin["pos"] != at:
+			break
+	var hid: bool = (perrin["spr"] as Sprite2D).self_modulate.a == 0.0
+	var nearest := 99
+	for m: Dictionary in g.party.fight.foes():
+		nearest = mini(nearest, g.cheb(m["pos"] - perrin["pos"]))
+	check(perrin["pos"] != at and nearest >= 2 and g.cheb(perrin["pos"] - at) <= 4 and g.party.fight.open(at, perrin["pos"]), "a foe beside him, he is gone in ash, %d tiles from the nearest" % nearest)
+	check(g.smoulders.size() == 1 and g.smoulders[0]["tile"] == at and g.smoulders[0].has("hit"), "the floor he left smoulders with his own fire")
+	check(hid and g.hero.self_modulate.a == 1.0, "he is hidden on his way, the hero is not")
+	await wait(60)
+	check((perrin["spr"] as Sprite2D).self_modulate.a == 1.0 and (perrin["draw"] as Vector2).distance_to(Vector2(perrin["pos"])) < 0.05, "and stands there again")
+	# never to the far side of a wall, wherever he is pressed
+	var tried := 0
+	var through := 0
+	for k in 400:
+		var t: Vector2i = g.monsters[0]["pos"] + Vector2i(randi_range(-20, 20), randi_range(-20, 20)) if k % 2 == 0 else c + Vector2i(randi_range(-16, 16), randi_range(-16, 16))
+		if not g.crew.may_stand(t) or g.cheb(t - c) > 30:
+			continue
+		put(perrin, t)
+		near["pos"] = t + [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)][k % 4]
+		g.player = t
+		var to: Vector2i = g.party.fight._far_tile(perrin)
+		tried += 1
+		through += 1 if to != t and not (g.party.fight.open(t, to) and not g.is_solid(to)) else 0
+	g.player = c
+	check(tried > 40 and through == 0, "from %d places he never steps through a wall" % tried)
+	# Ash Ward
+	await on_open_floor()
+	perrin = only("perrin", "ash_ward")
+	put(perrin, g.player + Vector2i(3, 0))
+	post(g.player + Vector2i(4, 0))
+	await wait(4)
+	var was: int = perrin["hp"]
+	g.crew.hurt(perrin, 40)
+	check(g.party.of(perrin)["does"].ward_active() and was - int(perrin["hp"]) == 20, "a foe on him, he wears Ash Ward and takes half (%d of 40)" % (was - int(perrin["hp"])))
+	# and his Firebolt burns whoever stands beside its target
+	await on_open_floor()
+	perrin = only("perrin", "firebolt")
+	c = g.player
+	put(perrin, c + Vector2i(-2, 0))
+	foes = [post(c + Vector2i(2, 0)), post(c + Vector2i(3, 0))]
+	g.attack_target = foes[0]
+	await wait(60)
+	check(lost(foes[0]) > lost(foes[1]) and lost(foes[1]) > 0, "his Firebolt burns the foe beside its target for half (%d, %d)" % [lost(foes[0]), lost(foes[1])])
+
+
+func saltbinder() -> void:
+	await on_open_floor()
+	var c: Vector2i = g.player
+	var morwen := only("morwen", "bitter_mark")
+	put(morwen, c + Vector2i(-2, 0))
+	var foe := post(c + Vector2i(3, 0))
+	var other := post(c + Vector2i(3, 2))
+	await wait(6)
+	check(float(foe.get("mark_t", 0.0)) > 7.0 or float(other.get("mark_t", 0.0)) > 7.0, "the Saltbinder marks a strong foe")
+	var marked: Dictionary = foe if float(foe.get("mark_t", 0.0)) > 0.0 else other
+	var was: int = marked["hp"]
+	g.mobs.hurt_monster(marked, 100, false)
+	check(was - int(marked["hp"]) == 120, "it takes a fifth more of any blow (%d for 100)" % (was - int(marked["hp"])))
+	g.floaters.clear()
+	was = marked["hp"]
+	await wait(120)
+	check(int(marked["hp"]) < was and g.floaters.size() > 0 and g.floaters.all(func(f): return f["small"]), "and the salt eats it, in small numbers (%d in 2 s)" % (was - int(marked["hp"])))
+	# her Captain
+	morwen = only("morwen", "bind_drowned")
+	var asleep := post(c + Vector2i(0, 3), false)
+	await wait(4)
+	var cap = g.crew.captain()
+	check(cap != null and g.crew.whose == "morwen" and g.cheb(cap["pos"] - morwen["pos"]) <= 2, "two foes awake, she raises the Drowned Captain beside her")
+	if cap == null:
+		return
+	check(not g.crew.up() and not g.crew.can_jump() and g.crew.keep().is_empty(), "he is no ring of the hero's")
+	check(g.fx.by == null and absi(int(cap["hp_max"]) - int(0.6 * morwen["hp_max"])) <= 1, "his health is a share of hers")
+	var most := 0
+	g.floaters.clear()
+	was = foe["hp"] + other["hp"]
+	foe["mark_t"] = 0.0
+	foe["salt_t"] = 0.0
+	other["mark_t"] = 0.0
+	other["salt_t"] = 0.0
+	var big := 0
+	for i in 1200:
+		await process_frame
+		most = maxi(most, g.crew.sailors().size())
+		big += g.floaters.filter(func(f): return not f["small"]).size()
+	check(most == int(Party.CREW["most"]), "%d sailors rise round him" % most)
+	check(foe["hp"] + other["hp"] < was and big == 0, "they strike (%d in 20 s), in small grey numbers" % (was - foe["hp"] - other["hp"]))
+	check(not asleep["engaged"] and lost(asleep) == 0, "and wake nobody")
+	g.hero_dead = true
+	await wait(30)
+	check(g.crew.captain() != null, "the hero dead, they fight on with her")
+	g.hero_dead = false
+	die(morwen)
+	await wait(3)
+	check(g.crew.captain() == null and g.crew.sailors().is_empty() and g.crew.whose == "", "she falls, and they sink with her")
+	# and a stair
+	await on_open_floor()
+	morwen = only("morwen", "bind_drowned")
+	post(g.player + Vector2i(3, 0))
+	post(g.player + Vector2i(3, 1))
+	await wait(4)
+	check(g.crew.captain() != null, "raised again")
+	g.load_map("warrens_2", "u")
+	await wait(3)
+	check(g.crew.captain() == null and g.crew.whose == "" and mates().size() == 3, "they stay behind at a stair")
+	check(g.party.here.filter(func(m): return m["id"] == "morwen")[0]["does"].left("bind_drowned") <= 2.0, "and she can raise them on the next floor")
+	# the hero's own Captain is as he was
+	g.inv.hero_class = "saltbinder"
+	g.crew.call_captain(false)
+	check(g.crew.up() and g.crew.whose == "", "the hero's own answers to him")
+	g.crew.clear()
+	g.inv.hero_class = "sellsword"
 
 
 # The bosses' marks.
@@ -935,6 +1137,7 @@ func pack() -> void:
 		for m: Dictionary in g.party.here:
 			for id: String in Party.DOES[m["id"]]:
 				wants[id] = true
+		wants.erase("shoulder_rush")      # (six foes close in at once and leave no room for it: sellswords())
 		check(mates().size() == 3 and wants.keys().all(func(id): return int(g.party.fight.used.get(id, 0)) > 0), "beside a %s, six foes: each ability is used (%s)" % [cls, g.party.fight.used])
 		check(spent / 1000.0 / frames < 8.0, "in %.2f ms a frame, %.1f at the worst (perf_logic.gd: 8)" % [spent / 1000.0 / frames, worst / 1000.0])
 	g.inv.hero_class = "sellsword"

@@ -1545,6 +1545,7 @@ func use_ability(id: String) -> bool:
 		var br := hero_roll(float(bm["dot"]) * rf, true)
 		bt["mark_dps"] = float(br[0]) * (0.5 if br[1] else 1.0)
 		bt["mark_acc"] = 0.0
+		bt["mark_by"] = ""
 		bt["engaged"] = true
 		mobs.give_way(bt, draw_grid, 0.6)
 		add_floater(grid_to_screen(Vector2(bt["pos"])) + Vector2(0, -120), "Marked", Color(0.5, 0.8, 1.0), true)
@@ -1834,7 +1835,8 @@ func damage_hero(dmg: int, col: Color, from := NOWHERE) -> void:
 	if hero_hp <= 0:
 		hero_hp = 0
 		hero_dead = true
-		clear_thralls()
+		if crew.whose == "":      # (the party's Saltbinder fights on with hers)
+			clear_thralls()
 		run_back.hero_down()   # T204
 		dead_time = 0.0
 		attacking = false
@@ -2263,7 +2265,7 @@ func tick_smoulders(delta: float) -> void:
 			continue
 		var dt := minf(delta, float(s["t"]))
 		s["t"] -= delta
-		s["acc"] += hit * float(s.get("dot", 0.25)) * dt
+		s["acc"] += float(s.get("hit", hit)) * float(s.get("dot", 0.25)) * dt      # "hit": one of the party left it, with a blow of their own
 	var keep := []
 	for s: Dictionary in smoulders:
 		if float(s["t"]) > 0.0:
@@ -2276,7 +2278,7 @@ func tick_smoulders(delta: float) -> void:
 		for m: Dictionary in monsters:
 			if m["alive"] and m["pos"] == s["tile"]:
 				m["raw"] = true
-				mobs.hurt_monster(m, whole, false, Color(1.0, 0.5, 0.15))
+				mobs.hurt_monster(m, whole, false, party.NUMBERS if s.has("hit") else Color(1.0, 0.5, 0.15), false, s.has("hit"))
 				m["raw"] = false
 	smoulders = keep
 

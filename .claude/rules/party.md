@@ -34,12 +34,23 @@ Three of Marta's regulars wait inside a dungeon and fight beside the hero. The p
 
 ## What each does in a fight (T202, 2026-12-28)
 
-`game.party.fight` (`party_fight.gd`): the short path beside `main.use_ability`. Who does what, the waits, the distances and how late they see a mark: `data/party.gd` (`DOES`, `WAIT`, `OFF`, `SHOUT`, `MEND`, `SEES`, `LATE`); their
+`game.party.fight` (`party_fight.gd`): the short path beside `main.use_ability`. Who does what, the waits, the distances and how late they see a mark: `data/party.gd` (`DOES`, `WAIT`, `OFF`, `SHOUT`, `MEND`, `BURN`, `GUARD`, `WARD`, `CREW`, `SEES`, `LATE`); their
 words: `Chatter.PARTY` (each fits one chat row: `words()` in the test measures them).
 
 - Each has an `abilities.gd` of their own (`m["does"]`, with a `talents.gd` that has no ranks): it says whom an ability hits and keeps the waits; the harm is a roll of their own Strike times its number. No mana, ranks, stones or kill power.
-  The Sellsword shouts (4 tiles, 5 s, every 12) and cleaves, the second only cleaves; the Ashcaller Firebolt, and Flashfire with two foes beside him; the Saltbinder Salt Charm, and Brine Mend's quarter in 5 s for the hero under 60%, else the worst hurt.
-- `npcs.gd` `update_thrall` asks `fight.act(n, foe)` each time one stands on his tile: "Cast" or "Attack" (begun), "go" (a better place), "" (his Strike or his walk). **An ability must be thought of before each plain blow**, or the next Strike is always first.
+  No level gate either: what is in `DOES` they can do at any level. Who does what since 2027-01-01 (owner: "use more of their abilities. Skeletons and healing for soltbinder and AoE attacks for the mage. Also the mobility moves"):
+  - **Sellswords**: Iron Skin (three foes on him, or one and under half his health: half damage), Shoulder Rush (a foe 2 to 4 tiles off; it stuns, but no boss: two of them would hold one), Sunder, Cleave; the first also shouts (4 tiles, 5 s, every 12).
+  - **Ashcaller**: Firebolt with the talent Wildfire (half to the foes beside its target: `TALENTS`, the only talent any of them has), Flashfire with two foes beside him, and for three he **walks in** among them (`_goes_in`, `n["in"]`); out again by Cinder Step
+    (also off a boss's mark; the floor he left smoulders), Ash Ward (half damage; he has no mana to pay with).
+  - **Saltbinder**: Brine Mend's quarter in 5 s for the hero under 70%, else the worst hurt; Bitter Mark on a foe worth it; Salt Charm; and **her own Drowned Captain** with three sailors at the most (the hero's: five), for two foes or a boss.
+  - **Whose Captain he is**: `crew.whose`, "" the hero, else the mate's id. Never both, for she comes with no Saltbinder hero (`COME`). Hers strike with her blow (`her_blow`), wake nobody (`prey()`), outlive the hero while she stands (`lord()`), sink with
+    her and do not follow down a stair. New crew code asks `whose` first.
+  - Nobody of the three mends by himself while a foe is after him (`party.tick`): the Ashcaller, last alive, kept away from Vael for five minutes and was whole again each time.
+  - **Once the hero is down nobody steps back** (`_step_back`, `_cinder_step`; off a boss's marks they still go): the two who keep off wore a boss down for up to five minutes, and a Sellsword who only stood there won 17 fights of 40.
+  - The Swordmaster 4, the Lookout 4, both REVISE, one look each (2027-01-01). Mended after: the Ashcaller's Flashfire dimmed again (`fx.gd` `FAINT_FIRE`). Left, for they want clips of their own: a brace for Iron Skin, a shield-first run for the
+    Rush, a wind-up for Sunder; a lasting sign over a foe with Bitter Mark; the hero under bars, numbers and bodies in the thick of it (older than this).
+- `npcs.gd` `update_thrall` asks `fight.act(n, foe)` each time one stands on his tile: "Cast" or "Attack" (begun), "go" (a better place), "" (his Strike or his walk). **An ability must be thought of before each plain blow**, or the next Strike is always first;
+  what gets the Ashcaller out (`AT_ONCE`) before his step back, or he only ever walks.
 - The ranged two keep `OFF` 4 to 6 tiles from any foe awake, step back up to 3 tiles at most every `BACK` 2.2 s, never past `TETHER` 6 tiles from the hero; hemmed in they strike back. They take a foe in reach before the hero's further one: without that they paced.
 - **Whom a foe goes for** (`crew.aim_for`): whoever shouted last (`taunt_t`, `taunt_by`; the hero's Iron Call `called_t`), else the nearest of the four, with `STICKS` 0.7 tiles for the one it is on; what it has begun to strike at it strikes at. The
   Captain's crew stand as before: only beside it with the hero out of reach.
@@ -80,6 +91,8 @@ words: `Chatter.PARTY` (each fits one chat row: `words()` in the test measures t
 - **What was learned:** a wide roll (24 to 60 a bite) makes a fight luck, a narrow one (39 to 52) makes it gear and play. White and blue gear are nearly the same thing in the numbers (`data/items.gd`: 1 more damage, 10 more health), so no
   boss can tell them apart as the target asks; orange it can. Builds differ more than classes do: of the nine, the Anvil and the Reaper win most with a party, the Battle-mage least.
 - **Packs were not made bigger:** a floor has some forty packs of 1 to 5 and 8 to 12 at the stair down, which is the floor's hard fight; health and blows were enough.
+- **Weighed again 2027-01-01**, the three with all their abilities: on the old numbers a party in blue won 69 of 72, so the bosses have about 10% more health and 5% more in each blow. Won since, played well: blue, Old Ember 28 of 42, Vael 25 of 42, 55 to 100 s;
+  orange 44 of 48; white 28 of 48; alone in blue 0 of 48. Standing still with a Sellsword: white 0 of 20, blue 2 of 20. The crowds at the stairs of `warrens_3`, `hollow_2` and `hollow_3`: 68 of 72.
 - One who goes in alone reads `Data.ALONE` once a dungeon, at the first stair (`party.gd` `arrive`; `inv.told`, saved).
 
 ## Measured (2026-12-28, `perf_render.gd`'s three `party` areas: 8 s of a fight with eight awake, the most of it, 1280x720)

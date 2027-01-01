@@ -132,7 +132,7 @@ const TYPES := {
 		"resist": {"scorch": 0.5, "chill_time": 1.5},
 	},
 	"ember": {
-		"level": 6, "name": "Old Ember, the Den Mother", "hp": 5200, "dmg": [39, 52], "slam": 55, "embers": 44, "move": 0.7, "attack": 1.6, "xp": 150,
+		"level": 6, "name": "Old Ember, the Den Mother", "hp": 5700, "dmg": [41, 55], "slam": 58, "embers": 46, "move": 0.7, "attack": 1.6, "xp": 150,
 		"aggro": 6, "respawn": -1.0, "scale": 1.8, "tint": Color(1.0, 0.5, 0.35), "boss": true,
 		"resist": {"scorch": 0.5, "chill_time": 1.5, "chill": 0.5, "freeze": 0.0},
 	},
@@ -194,7 +194,7 @@ const TYPES := {
 		"resist": {"poison": 0.5},
 	},
 	"hollow_mother": {
-		"level": 12, "name": "Vael, the Hollow Mother", "hp": 4900, "dmg": [50, 63], "slam": 90, "embers": 72, "move": 0.7, "attack": 1.6, "xp": 400,
+		"level": 12, "name": "Vael, the Hollow Mother", "hp": 5400, "dmg": [53, 66], "slam": 95, "embers": 76, "move": 0.7, "attack": 1.6, "xp": 400,
 		"aggro": 6, "respawn": -1.0, "set": "vael", "scale": 1.0, "tint": Color(1, 1, 1), "boss": true, "blob": 42.0, "tap": 2.0, "tall": 225.0,
 		"resist": {"chill": 0.5, "freeze": 0.0},
 		# T209: a finger finds her as it did the fox drawn at 1.8 (`tap`), and the numbers rise from over her head (`tall`, px); she glides (her Idle is her walk too), at her own pace; enraged, her colours turn over (negative.gdshader) in place of ENRAGED's red, and her warning is a deeper orange (`rage_glow`: ENRAGED's own came out green on her);

@@ -14,6 +14,9 @@ extends RefCounted
 # hero with the sailors that stood, roaring; the tile he left stays open as a pool for `pool_open` s (if within
 # `pool_reach` of the hero), and a press while it is open sinks the hero and raises him there (`jump`), so the
 # crew holds the fight he leaves. He and his crew follow through a stair or a portal (main.load_map: `keep`, then `follow`).
+# 2027-01-01 (owner: "Skeletons and healing" for the party's Saltbinder): she raises him too (`call_for`, party_fight.gd). `whose` says for whom he stands: "" the
+# hero, else one of the party by id; never both, for she comes with no hero of her class. Hers strike with her blow and no talent or stone of the hero's, wake
+# nobody, are three sailors at the most, outlive the hero while she stands, sink with her and do not follow down a stair.
 
 const Data := preload("res://data/talents.gd")
 const NpcTypes := preload("res://data/npc_types.gd")
@@ -34,6 +37,7 @@ const HERO := "hero"
 const THROWN := 0.5        # s before one whom a slam has thrown strikes again (T202): the clip whole
 const BEAT := 1.73   # s from one blow of the Captain's to the next, however long its clip is
 const MonsterTypes := preload("res://data/monster_types.gd")
+const Party := preload("res://data/party.gd")
 
 var game
 var list: Array = []        # the crew standing now (refreshed on every change), for the monsters' cheap check
@@ -45,6 +49,7 @@ var pool_tile := Vector2i.ZERO
 const SAILOR_ARMS := ["cutlass", "boarding_axe", "boat_hook"]   # MonsterTypes.ARMS
 var hands := 0              # sailors raised so far
 var leap_cd := 0.0          # T148: the crew's one leap a 2 s
+var whose := ""             # who raised them: "" the hero, or one of the party (data/party.gd MATES)
 var pool_cd := 0.0          # T139b: the pool press's own cooldown while he is up
 var rising: Array = []      # T130: kills waiting to rise as turned dead
 var drained: ShaderMaterial   # T130: the turned's one material (turned.gdshader)
@@ -176,9 +181,59 @@ func call_captain(empowered: bool) -> void:
 			raise_sailor(true)
 
 
+# One of the party raises him beside them (party_fight.gd): the same man, plain, by her health and her blow.
+func call_for(n: Dictionary) -> void:
+	clear()
+	whose = n["mate"]
+	var s := spec()
+	var at := free_tile_near(n["pos"], 1)
+	if at == n["pos"]:
+		whose = ""
+		return
+	spawn("captain", at, float(s["duration"]), float(s["captain_hp"]) * float(n["hp_max"]), 1.0, false)
+	raise_t = float(s["raise_every"]) * 0.5
+	taunt_t = 1.0
+	hands_t = 0.0
+
+
+# The one of the party who raised them (null: the hero did, or she is not on her feet).
+func her() -> Variant:
+	for n: Dictionary in list:
+		if whose != "" and n["kind"] == "mate" and n["mate"] == whose:
+			return n
+	return null
+
+
+# The tile they keep to: the hero's; hers, once he is dead.
+func lord() -> Vector2i:
+	var n = her() if game.hero_dead else null
+	return n["pos"] if n != null else game.player
+
+
+# Whom they may strike, and how far from him they go for it: hers wake nobody, and fight as far off as the party does.
+func prey() -> Array:
+	return game.monsters if whose == "" else game.party.fight.foes()
+
+
+func roams() -> int:
+	return 4 if whose == "" else game.party.FIGHT_RANGE
+
+
+# What a blow of hers does (npcs.gd crew_blow): the Captain's share of her own.
+func her_blow(n: Dictionary) -> int:
+	return maxi(1, roundi(game.party.blow({"mate": whose}) * float(spec()["mult"]) * float(n.get("mult", 1.0)) * float(game.arms_of(n).get("dmg", 1.0))))
+
+
+# Hers rise and sink fainter than his (T202).
+func _drawn(f: Callable) -> void:
+	game.fx.by = her()
+	f.call()
+	game.fx.by = null
+
+
 # He is up (T139b): the ring is his pool, not a new call.
 func up() -> bool:
-	return captain() != null and not game.hero_dead
+	return captain() != null and not game.hero_dead and whose == ""
 
 
 # A press while he is up (T139b): he sinks where he stands and rises on the free tile nearest the hero, the
@@ -288,19 +343,21 @@ func spawn(kind: String, at: Vector2i, life: float, hp: float, mult: float, empo
 		hands += 1
 	n["shot_t"] = 0.9    # a moment to come up out of the water before the first blow
 	refresh()
-	game.fx.rise(n, kind == "captain", empowered)
+	_drawn(func() -> void: game.fx.rise(n, kind == "captain", empowered))
 	return n
 
 
 func raise_sailor(empowered: bool) -> void:
 	var cap = captain()
 	var s := spec()
-	if cap == null or sailors().size() >= int(s["crew_max"]):
+	if cap == null or sailors().size() >= (int(s["crew_max"]) if whose == "" else int(Party.CREW["most"])):
 		return
 	var at := free_tile_near(cap["pos"], 1)
 	if at == cap["pos"]:
 		return
-	spawn("sailor", at, float(cap["life"]), float(s["sailor_hp"]) * game.max_hp() * game.talents.crew_hp(), float(s["sailor_mult"]), empowered)
+	var n = her()
+	var hp: float = game.max_hp() * game.talents.crew_hp() if n == null else float(n["hp_max"])
+	spawn("sailor", at, float(cap["life"]), float(s["sailor_hp"]) * hp, float(s["sailor_mult"]), empowered)
 
 
 # One of the Captain's, not of the party.
@@ -313,6 +370,7 @@ func clear() -> void:
 		if n["kind"] == "turned":
 			game.fx.sink(n)   # T130: they all crumble
 		game.folk.remove_npc(n)
+	whose = ""
 	refresh()      # the party stays
 	rising.clear()
 	pool_t = 0.0
@@ -322,7 +380,7 @@ func clear() -> void:
 # and the time left. `keep` before the map goes, `follow` once the hero stands on the new one. A save keeps none.
 func keep() -> Array:
 	refresh()
-	if captain() == null or game.hero_dead:
+	if captain() == null or game.hero_dead or whose != "":
 		return []
 	var out: Array = []
 	for n: Dictionary in [captain()] + sailors():
@@ -333,6 +391,7 @@ func keep() -> Array:
 
 func follow(kept: Array) -> void:
 	list.clear()     # load_map freed every NPC
+	whose = ""
 	rising.clear()   # T130: the turned stay behind
 	pool_t = 0.0
 	if kept.is_empty():
@@ -369,17 +428,17 @@ func tick(delta: float) -> void:
 		return
 	refresh()
 	var cap = captain()
-	if cap == null or game.hero_dead:
-		if list.any(is_his) or not rising.is_empty():
+	if cap == null or (game.hero_dead if whose == "" else her() == null):
+		if list.any(is_his) or not rising.is_empty() or whose != "":
 			clear()     # his crew sinks with him
 		return
 	# T182: left far behind (outrun, the boat, a salt), he and his sailors rise beside the hero
 	for n: Dictionary in [cap] + sailors():
-		if game.cheb(n["pos"] - game.player) > game.AI_SLEEP:
-			var at := free_tile_near(game.player, 1)
-			if at != game.player:
+		if game.cheb(n["pos"] - lord()) > game.AI_SLEEP:
+			var at := free_tile_near(lord(), 1)
+			if at != lord():
 				_move(n, at)
-				game.fx.rise(n, n["kind"] == "captain", false)
+				_drawn(func() -> void: game.fx.rise(n, n["kind"] == "captain", false))
 	_tick_turned(delta)
 	var s := spec()
 	raise_t -= delta
@@ -389,10 +448,10 @@ func tick(delta: float) -> void:
 	taunt_t -= delta
 	if taunt_t <= 0.0:
 		taunt_t = game.talents.taunt_every()   # Hard Crew roars every 4 s (T123)
-		shout(cap, game.monsters.filter(func(m: Dictionary) -> bool: return m["alive"] and not m["dummy"] and game.cheb(m["pos"] - cap["pos"]) <= int(s["taunt_range"])),
+		shout(cap, prey().filter(func(m: Dictionary) -> bool: return m["alive"] and not m["dummy"] and game.cheb(m["pos"] - cap["pos"]) <= int(s["taunt_range"])),
 			float(s["taunt_time"]))
 	var crew_up := sailors()
-	if game.talents.grasping_deep() and crew_up.size() >= int(s["crew_max"]):
+	if whose == "" and game.talents.grasping_deep() and crew_up.size() >= int(s["crew_max"]):
 		hands_t -= delta
 		if hands_t <= 0.0:
 			hands_t = 1.0
@@ -483,9 +542,11 @@ func bite(m: Dictionary) -> void:
 
 
 func hurt(n: Dictionary, dmg: int, from = null, hard := false) -> void:
+	if n["kind"] == "mate":
+		dmg = game.party.fight.taken(n, dmg)      # Iron Skin, Ash Ward
 	n["hp"] = int(n["hp"]) - dmg
 	n["since"] = 0.0
-	game.add_floater(game.grid_to_screen(n["draw"]) + Vector2(0, -110), "-%d" % dmg, Color(0.75, 0.85, 0.8), false, n["kind"] == "mate")
+	game.add_floater(game.grid_to_screen(n["draw"]) + Vector2(0, -110), "-%d" % dmg, Color(0.75, 0.85, 0.8), false, n["kind"] == "mate" or whose != "")
 	game.feedback.flash(n["spr"], Color(1.6, 1.4, 1.4) if not hard else Color(3.2, 1.9, 1.5), (n["spr"] as Sprite2D).modulate)
 	if int(n["hp"]) > 0:
 		if from != null:
@@ -494,7 +555,7 @@ func hurt(n: Dictionary, dmg: int, from = null, hard := false) -> void:
 	if n["kind"] == "mate":
 		game.party.fall(n)
 		return
-	game.fx.sink(n)
+	_drawn(func() -> void: game.fx.sink(n))
 	if n["kind"] == "captain":
 		clear()
 	else:
@@ -547,9 +608,10 @@ func reels(n: Dictionary, delta: float) -> bool:
 
 # T148 (owner, Gate 16: "I would like the sailors to leap at a target I attack", only nearby ones): when the hero
 # strikes or casts at foe `m`, each standing sailor within LEAP_RANGE of it leaps onto the nearest free tile
-# beside it and strikes next (update_thrall); one already beside it turns to it. At most one leap every LEAP_EVERY s.
-func leap_at(m: Dictionary) -> int:
-	if leap_cd > 0.0 or not m.get("alive", false) or not m.has("pos") or list.is_empty():
+# beside it and strikes next (update_thrall); one already beside it turns to it. At most one leap every LEAP_EVERY s. `by`: who cast, for they leap
+# only for whoever raised them.
+func leap_at(m: Dictionary, by := "") -> int:
+	if by != whose or leap_cd > 0.0 or not m.get("alive", false) or not m.has("pos") or list.is_empty():
 		return 0
 	var jumped := 0
 	var mp: Vector2i = m["pos"]

@@ -107,7 +107,7 @@ func update_npcs(delta: float) -> void:
 		talk(n, nt, delta)
 		if n["kind"] in Crew.KINDS:
 			n["life"] -= delta if n["kind"] != "mate" else 0.0
-			if n["life"] <= 0.0 or (game.hero_dead and n["kind"] != "mate"):
+			if n["life"] <= 0.0 or (game.hero_dead and n["kind"] != "mate" and game.crew.whose == ""):
 				remove_npc(n)
 				continue
 			var spr_t: Sprite2D = n["spr"]
@@ -283,6 +283,11 @@ func crew_blow(n: Dictionary, prog: float) -> void:
 				game.feedback.flash(tv["spr"], Color(1.5, 1.5, 1.5), game.mobs.monster_tint(tv))
 				game.mobs.give_way(tv, n["draw"], 0.5, false)
 				game.mobs.hurt_monster(tv, game.party.blow(n), false, game.party.NUMBERS, false, true)
+		elif tv != null and tv["alive"] and game.crew.whose != "":     # the party's Saltbinder raised him: her blow, and nothing of the hero's
+			if tv["spr"] != null:
+				game.feedback.flash(tv["spr"], Color(1.2, 1.5, 1.35), game.mobs.monster_tint(tv))
+				game.mobs.give_way(tv, n["draw"], 0.5, false)
+				game.mobs.hurt_monster(tv, game.crew.her_blow(n), false, game.party.NUMBERS, false, true)
 		elif tv != null and tv["alive"]:
 			var r := game.hero_roll(game.talents.thrall_mult() * float(n.get("mult", 1.0)) * float(game.arms_of(n).get("dmg", 1.0)))
 			game.feedback.flash(tv["spr"], Color(1.2, 1.8, 1.4), game.mobs.monster_tint(tv))
@@ -471,7 +476,7 @@ func update_thrall(n: Dictionary, delta: float) -> String:
 		var bd := 2
 		if mate:
 			best = foe if foe != null and game.cheb(foe["pos"] - pos) < bd else null
-		for m: Dictionary in ([] if mate else game.monsters):
+		for m: Dictionary in ([] if mate else game.crew.prey()):
 			if m["alive"] and not m["dummy"]:
 				var d := game.cheb(m["pos"] - pos)
 				if d < bd:
@@ -496,7 +501,7 @@ func update_thrall(n: Dictionary, delta: float) -> String:
 	var leash := int(game.talents.Data.find("press_gang")["leash"])
 	if arrived:
 		if path.is_empty() and does == "" and not (mate and float(n.get("wait_t", 0.0)) > 0.0):     # (the party waits a moment by its stair)
-			var anchor := game.player      # the Captain keeps by the hero; his sailors go for the foes near him
+			var anchor: Vector2i = game.player if mate else game.crew.lord()      # the Captain keeps by the hero; his sailors go for the foes near him
 			var keep := 2
 			if foe != null:
 				anchor = foe["pos"]
@@ -512,8 +517,8 @@ func update_thrall(n: Dictionary, delta: float) -> String:
 							keep = 1
 			if n["kind"] == "sailor":
 				var fd := 99
-				for m: Dictionary in game.monsters:
-					if m["alive"] and not m["dummy"] and game.cheb(m["pos"] - game.player) <= 4 and game.cheb(m["pos"] - pos) < fd:
+				for m: Dictionary in game.crew.prey():
+					if m["alive"] and not m["dummy"] and game.cheb(m["pos"] - game.crew.lord()) <= game.crew.roams() and game.cheb(m["pos"] - pos) < fd:
 						fd = game.cheb(m["pos"] - pos)
 						anchor = m["pos"]
 						keep = 1
@@ -532,7 +537,7 @@ func update_thrall(n: Dictionary, delta: float) -> String:
 					var p: Array[Vector2i] = game.crew.path_round(pos, goal)
 					if p.size() >= 2 and p.size() <= 40:
 						path.assign(p.slice(1))
-					elif game.cheb(game.player - pos) > 12:
+					elif game.cheb(game.crew.lord() - pos) > 12:
 						n["pos"] = goal      # lost: step out of the water beside the hero
 						n["draw"] = Vector2(goal)
 		if not path.is_empty():

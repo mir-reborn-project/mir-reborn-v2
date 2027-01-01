@@ -293,6 +293,7 @@ var buffs := {}                  # "iron"/"ash"/"brine" -> {node, power}
 var rot_fx := {}                 # monster's sprite id -> emitter (Marsh Rot)
 var made := 0                    # parts made so far (tools/tests/fx.gd)
 const FAINT := 0.6               # T202: what one of the party casts is this much of the hero's, light and all
+const FAINT_FIRE := 0.35         # and the Ashcaller's Flashfire again (2027-01-01, the Lookout: the brightest thing on the screen, the Captain and the foes white behind it)
 const FAINT_GLOW := 0.42         # and its added light a little less: laid over itself it goes past white, and at 0.6 a pillar of fire was as bright as his
 var front: Node2D                # where the physical parts go: the actors' own node
 var own: Array = []              # the hero's ground, glow and front; and the party's: a fainter node inside each, made at their first cast
@@ -367,13 +368,17 @@ func _faint_layers() -> void:
 		faint.append(n)
 
 
-# Where the one who casts stands, and what he has learned: the party has no talents.
+# Where the one who casts stands, what he has learned (the party next to nothing: data/party.gd TALENTS), and his sprite.
 func caster_at() -> Vector2:
 	return game.grid_to_screen(by["draw"] if by != null else game.draw_grid)
 
 
 func learned():
-	return game.party.fight.plain if by != null else game.talents
+	return game.party.fight.learned(by) if by != null else game.talents
+
+
+func body() -> Sprite2D:
+	return by["spr"] if by != null else game.hero
 
 
 # ---------------------------------------------------------------- small parts
@@ -762,6 +767,40 @@ func mend(n: Dictionary, who) -> void:
 	by = null
 
 
+# Iron Skin or Ash Ward on one of the party for `secs` s: the hero's sigil, small, over their head, and grit off the stone or the strands of ash
+# at the waist. It goes where they go, and with them.
+func guard(n: Dictionary, kind: String, secs: float) -> void:
+	by = n
+	var col := GOLD if kind == "iron" else EMBER
+	var at := caster_at()
+	var sig := spr("sigils", glow, at, col)
+	sig.region_enabled = true
+	sig.region_rect = Rect2(0, 0 if kind == "iron" else 96, 96, 96)
+	sig.scale = Vector2.ONE * 0.62
+	life(sig, 0.15, maxf(0.1, secs - 0.9), 0.6)
+	var round_him := Node2D.new()
+	round_him.position = at
+	front.add_child(round_him)
+	if kind == "ash":
+		spr("ash_front", round_him, Vector2(0, -46), Color(0.9, 0.88, 0.85, 0.9), false)
+	life(round_him, 0.15, maxf(0.1, secs - 0.9), 0.6)
+	var goes := func(_u: float) -> void:
+		if not is_instance_valid(n["spr"]) or int(n["hp"]) <= 0:   # fallen, or the map has changed
+			sig.visible = false
+			round_him.visible = false
+			return
+		var here: Vector2 = game.grid_to_screen(n["draw"])
+		sig.position = here + Vector2(0, -124)
+		round_him.position = here + Vector2(0, 1)
+	goes.call(0.0)
+	round_him.create_tween().tween_method(goes, 0.0, 1.0, secs)
+	flash(at + Vector2(0, -50), GOLD_CORE if kind == "iron" else EMBER_CORE, 0.7, 0.25)
+	if kind == "iron":
+		grit(at + Vector2(0, -50), 14, Color(0.9, 0.88, 0.84), Vector2(0, 1), 90.0)
+	light(at, 150.0, 0.7, col, 0.4)
+	by = null
+
+
 # Sunder (T126): a two-handed blow straight down (fx_sunder: the blade's arc smeared, in the plane of the swing seen
 # side on, flipped for a foe to the left, squashed across for one up or down the screen), its point striking the
 # floor at the foe's feet, and the floor breaking under it (fx_cleft: the crater and the cracks running out; the
@@ -806,27 +845,38 @@ func sunder(from: Vector2, hits: Array, emp: bool) -> void:
 # coming back from the feet up); the floor he left smoulders (fx_burnt under fx_embers) as long as main.gd's does.
 func cinder_step(from: Vector2, hits: Array, emp: bool) -> void:
 	var to: Vector2 = game.grid_to_screen(Vector2(hits[0]["to"]))
-	var hero: Sprite2D = game.hero
+	var hero := body()
 	var off: Vector2 = hero.global_position - from
 	var gone := ash_ghost(from + off, 0.0)
 	var tw := gone.create_tween()
 	tw.tween_method(func(c: float): (gone.material as ShaderMaterial).set_shader_parameter("cut", c), 0.0, 1.0, 0.32)
 	tw.tween_callback(gone.queue_free)
 	ash_burst(from, false)
-	var a := spr("ash_front", game.actors, from + Vector2(0, -46), Color(0.9, 0.88, 0.85, 0.9), false)
+	var a := spr("ash_front", front, from + Vector2(0, -46), Color(0.9, 0.88, 0.85, 0.9), false)
 	life(a, 0.05, 0.25, 0.5)
-	spray(game.actors, from + Vector2(0, -40), "spark", 12, {"col": EMBER, "v0": 30.0, "v1": 90.0, "s0": 0.2, "s1": 0.4, "life": 0.6})
-	hero.self_modulate.a = 0.0   # hidden where he lands until the ash closes on him
-	var back := hero.create_tween()
-	back.tween_interval(0.62)
-	back.tween_property(hero, "self_modulate:a", 1.0, 0.01)
+	spray(front, from + Vector2(0, -40), "spark", 12, {"col": EMBER, "v0": 30.0, "v1": 90.0, "s0": 0.2, "s1": 0.4, "life": 0.6})
+	var back := hero.create_tween()   # hidden where he lands until the ash closes on him
+	if by == null:
+		hero.self_modulate.a = 0.0
+		back.tween_interval(0.62)
+		back.tween_property(hero, "self_modulate:a", 1.0, 0.01)
+	else:   # one of the party, his weapon with him
+		var all: Array = [hero] + hero.get_children()
+		for part: CanvasItem in all:
+			part.self_modulate.a = 0.0
+		back.tween_interval(0.62)
+		back.tween_callback(func():
+			for part: CanvasItem in all:
+				part.self_modulate.a = 1.0)
 	later(0.12, func(): ash_burst(to, true))
 	later(0.34, func():
+		if not is_instance_valid(hero):   # the map has changed
+			return
 		var come := ash_ghost(to + off, 1.0)
 		var tc := come.create_tween()
 		tc.tween_method(func(c: float): (come.material as ShaderMaterial).set_shader_parameter("cut", c), 1.0, 0.0, 0.28)
 		tc.tween_callback(come.queue_free)
-		spray(game.actors, to + Vector2(0, -30), "spark", 8, {"col": EMBER, "v0": 20.0, "v1": 60.0, "s0": 0.2, "s1": 0.35, "life": 0.5}))
+		spray(front, to + Vector2(0, -30), "spark", 8, {"col": EMBER, "v0": 20.0, "v1": 60.0, "s0": 0.2, "s1": 0.35, "life": 0.5}))
 	var b := spr("burnt", ground, from, Color(1, 1, 1, 0.95), false)   # a soot stain wider than the embers on it
 	b.scale = Vector2(0.95, 0.95 * FLAT)
 	life(b, 0.1, 2.8, 0.8)
@@ -836,7 +886,7 @@ func cinder_step(from: Vector2, hits: Array, emp: bool) -> void:
 	light(from, 160.0, 0.6, EMBER, 1.0)
 
 
-# The hero's frame as it is now, under ASH_CODE (`cut` 0 whole, 1 crumbled away).
+# The frame of whoever casts as it is now, under ASH_CODE (`cut` 0 whole, 1 crumbled away).
 func ash_ghost(at: Vector2, cut: float) -> Sprite2D:
 	if ash_shader == null:
 		ash_shader = Shader.new()
@@ -844,13 +894,13 @@ func ash_ghost(at: Vector2, cut: float) -> Sprite2D:
 	made += 1
 	var g := Sprite2D.new()
 	for prop in HERO_LOOK:
-		g.set(prop, game.hero.get(prop))
+		g.set(prop, body().get(prop))
 	var mat := ShaderMaterial.new()
 	mat.shader = ash_shader
 	mat.set_shader_parameter("noise", NOISE)
 	mat.set_shader_parameter("cut", cut)
 	g.material = mat
-	game.actors.add_child(g)
+	front.add_child(g)
 	g.global_position = at + Vector2(0, 0.01)
 	return g
 
@@ -859,7 +909,7 @@ func ash_ghost(at: Vector2, cut: float) -> Sprite2D:
 func ash_burst(at: Vector2, back: bool) -> void:
 	var n := Node2D.new()
 	n.position = at + Vector2(0, 2)   # sorted just in front of him
-	game.actors.add_child(n)
+	front.add_child(n)
 	var s := spr("ash_burst", n, Vector2.ZERO, Color(0.95, 0.93, 0.9), false)
 	s.hframes = 8
 	s.centered = false
@@ -922,7 +972,7 @@ func bitter_mark(hits: Array, emp: bool) -> void:
 	mat.shader = crust_shader
 	mat.set_shader_parameter("crust", tx("crust"))
 	gh.material = mat
-	game.actors.add_child(gh)
+	front.add_child(gh)
 	for mk: Dictionary in marks:   # a mark cast again on the same foe replaces the old one
 		if is_same(mk["m"], m):
 			mk["t"] = mk["life"]
@@ -1487,7 +1537,8 @@ func flashfire(from: Vector2, hits: Array, emp: bool) -> void:
 	var pil := spr("pillar", glow, Vector2(from.x - w * 0.5, from.y - top), Color.WHITE)
 	pil.centered = false
 	pil.hframes = 4
-	pil.self_modulate.a = 1.0 if by == null else FAINT      # (T202: the brightest thing they do, dimmed again)
+	var dim := 1.0 if by == null else FAINT_FIRE
+	pil.self_modulate.a = dim
 	pil.scale = Vector2(w / 64.0, 0.0)
 	pil.create_tween().tween_property(pil, "frame", 3, 0.64)
 	var tw := pil.create_tween()
@@ -1495,18 +1546,18 @@ func flashfire(from: Vector2, hits: Array, emp: bool) -> void:
 	tw.tween_interval(0.15)
 	tw.tween_property(pil, "modulate:a", 0.0, 0.35)
 	tw.tween_callback(pil.queue_free)
-	var halo := spr("glow", glow, from + Vector2(0, -top * 0.45), Color(edge, 0.25 if emp else 0.45))   # dim enough for the ramp's blue
+	var halo := spr("glow", glow, from + Vector2(0, -top * 0.45), Color(edge, (0.25 if emp else 0.45) * dim))   # dim enough for the ramp's blue
 	halo.scale = Vector2(w * 2.6 / 64.0, (top + 40.0) / 64.0)
 	life(halo, 0.12, 0.17, 0.35)
 	light(from, 260.0, 1.4, EMBER, 0.9)
 	later(PILLAR_T, func():
-		flash(from + Vector2(0, -10), EMBER_CORE, 1.4, 0.35)
+		flash(from + Vector2(0, -10), EMBER_CORE, 1.4 if dim == 1.0 else 0.7, 0.35)
 		var full := Vector2(R * TX / 118.0, R * TX / 118.0 * FLAT)
 		var b := spr("burnt", ground, from, Color(1, 1, 1, 0.85), false)
 		b.scale = full * 0.55
 		life(b, 0.1, 1.4, 1.4)
 		var k := (R / WAVE_REACH) / WAVE_STORED
-		wave_sprite(from, k, Color.WHITE)
+		wave_sprite(from, k, Color(1, 1, 1, 1.0 if dim == 1.0 else 0.75))
 		if emp:   # the power move: a faint, wider copy, dim enough that the ramp turns it blue: the gas flame's edge
 			var rim := wave_sprite(from, k * 1.05, Color(1, 1, 1, 0.25))
 			rim.z_index = -1
@@ -1558,7 +1609,7 @@ func rush(from: Vector2, hits: Array, emp: bool) -> void:
 	var tgt := world(m)
 	var dir := (tgt - from).normalized()
 	var land := tgt - dir * 60.0
-	var hero: Sprite2D = game.hero
+	var hero := body()
 	for k in 3:   # afterimages: the stride copied along the path, fading (no tint, no glow)
 		var q := 0.2 + 0.22 * k
 		var ghost := Sprite2D.new()
@@ -1566,7 +1617,7 @@ func rush(from: Vector2, hits: Array, emp: bool) -> void:
 			ghost.set(prop, hero.get(prop))
 		ghost.position = from.lerp(land, q)
 		ghost.modulate = Color(1, 1, 1, 0.16 + 0.08 * k)
-		game.actors.add_child(ghost)
+		front.add_child(ghost)
 		life(ghost, 0.01, 0.05 + 0.03 * k, 0.3)
 	for k in 6:   # the dust wake, kicked from his heels
 		var q := k / 6.0
@@ -1576,7 +1627,7 @@ func rush(from: Vector2, hits: Array, emp: bool) -> void:
 	var skid := spr("skid", sk, Vector2.ZERO, Color.WHITE, false)
 	skid.rotation = top_angle(dir)
 	life(sk, 0.03, 1.0, 0.8)
-	var ram: bool = game.talents.battering_ram()
+	var ram: bool = learned().battering_ram()
 	var col := CRIMSON if emp else GOLD
 	later(BLADE_T, func():   # the hit
 		var hit := tgt + Vector2(-dir.x * 16.0, -54.0)

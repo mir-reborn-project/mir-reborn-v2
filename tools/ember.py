@@ -34,8 +34,8 @@ VOXEL = 0.0085
 RUST = [(0.52, 0.30, 0.18), (0.77, 0.47, 0.275), (0.95, 0.71, 0.47)]      # shade, middle, light
 CHAR = [(0.14, 0.118, 0.112), (0.28, 0.232, 0.215)]
 LEGS = [(0.24, 0.20, 0.19), (0.41, 0.335, 0.30)]
-GREYS = [(0.60, 0.55, 0.50), (0.93, 0.89, 0.83)]
-SKIN = [(0.21, 0.165, 0.155), (0.49, 0.40, 0.37)]
+GREYS = [(0.70, 0.65, 0.60), (1.0, 0.96, 0.90)]
+SKIN = [(0.15, 0.13, 0.125), (0.37, 0.315, 0.295)]
 
 # ---- her body: (bone, kind, shape, blend, (fur's way), fur's length, fur's lift) ------------------------------------------------
 # "cap": from a to b, radii ra to rb, its width times sx; "ell": centre, radii. Given for her left, the right is the mirror.
@@ -57,16 +57,16 @@ def parts():
             P.append(dict(bone=bone + ({1: "_l", -1: "_r"}[s] if both else ""), kind="ell", a=np.array(c) * m, r=np.array(r), way=np.array(way) * m, fur=fur, lift=lift, k=k))
 
     # the trunk: deep in the chest, high and heavy at the shoulder, drawn up to a lean loin
-    ell("chest", (0, -0.27, 0.835), (0.185, 0.40, 0.262), fur=0.06)
-    ell("chest", (0, -0.53, 0.79), (0.135, 0.18, 0.205), way=(0, 0.35, -1), fur=0.13, lift=24)
-    ell("chest", (0, -0.42, 1.055), (0.115, 0.25, 0.115), fur=0.115, lift=32)
-    cap("loin", (0, -0.05, 0.945), (0, 0.50, 0.955), 0.158, 0.140, 0.86, fur=0.055)
-    ell("loin", (0, 0.10, 0.83), (0.125, 0.30, 0.115), way=(0, 0.8, -0.6), fur=0.065)
-    ell("pelvis", (0, 0.61, 0.945), (0.150, 0.215, 0.150), fur=0.06)
-    cap("pelvis", (0, 0.70, 1.0), (0, 0.84, 1.035), 0.096, 0.090, way=(0, 1, 0.35), fur=0.12, lift=34)
+    ell("chest", (0, -0.27, 0.800), (0.200, 0.43, 0.320), fur=0.105, lift=24)
+    ell("chest", (0, -0.53, 0.79), (0.145, 0.19, 0.235), way=(0, 0.35, -1), fur=0.17, lift=26)
+    ell("chest", (0, -0.42, 1.065), (0.135, 0.26, 0.130), fur=0.115, lift=32)
+    cap("loin", (0, -0.05, 0.925), (0, 0.50, 0.935), 0.188, 0.165, 0.86, fur=0.10, lift=24)
+    ell("loin", (0, 0.10, 0.80), (0.140, 0.34, 0.145), way=(0, 0.8, -0.6), fur=0.135, lift=24)
+    ell("pelvis", (0, 0.61, 0.945), (0.160, 0.225, 0.175), fur=0.10, lift=24)
+    cap("pelvis", (0, 0.70, 1.0), (0, 0.84, 1.035), 0.115, 0.110, way=(0, 1, 0.45), fur=0.17, lift=36)
     # neck and head: the neck carried forward, the head long and low
-    cap("neck", (0, -0.48, 0.965), (0, -0.80, 1.195), 0.180, 0.130, 0.86, way=(0, 0.9, -0.55), fur=0.16, lift=28)
-    cap("neck2", (0, -0.78, 1.185), (0, -0.94, 1.285), 0.126, 0.108, 0.95, way=(0, 0.9, -0.5), fur=0.135, lift=28)
+    cap("neck", (0, -0.46, 0.975), (0, -0.76, 1.265), 0.195, 0.150, 0.90, way=(0, 0.9, -0.55), fur=0.16, lift=28)
+    cap("neck2", (0, -0.74, 1.255), (0, -0.89, 1.365), 0.146, 0.124, 0.98, way=(0, 0.9, -0.5), fur=0.135, lift=28)
     ell("head", (0, -1.000, 1.315), (0.116, 0.125, 0.092), way=(0, 1, 0.1), fur=0.042, lift=20, k=0.018)
     ell("head", (0.074, -1.005, 1.262), (0.056, 0.092, 0.066), way=(0.55, 1, -0.50), fur=0.125, lift=30, k=0.018, both=True)
     cap("head", (0, -1.05, 1.298), (0, -1.335, 1.212), 0.078, 0.032, 0.95, way=(0, 1, 0.25), fur=0.024, lift=16, k=0.020)
@@ -74,23 +74,23 @@ def parts():
     cap("jaw", (0, -1.02, 1.218), (0, -1.280, 1.150), 0.046, 0.019, 1.1, way=(0, 1, -0.3), fur=0.026, lift=14, k=0.007)
     ell("head", (0.056, -1.100, 1.345), (0.026, 0.045, 0.018), way=(0, 1, 0.2), fur=0.015, lift=10, k=0.012, both=True)      # brows
     # the forelegs: the shoulder heavy, the rest long and dry
-    cap("scapula", (0.105, -0.37, 1.045), (0.150, -0.585, 0.815), 0.090, 0.108, 0.80, way=(0, 0.7, -0.8), fur=0.065, both=True)
-    cap("upperarm", (0.150, -0.585, 0.800), (0.165, -0.385, 0.610), 0.105, 0.070, 0.85, way=(0, 0.5, -1), fur=0.055, both=True)
+    cap("scapula", (0.105, -0.37, 1.045), (0.150, -0.585, 0.815), 0.118, 0.145, 0.82, way=(0, 0.7, -0.8), fur=0.10, lift=24, both=True)
+    cap("upperarm", (0.150, -0.585, 0.800), (0.165, -0.385, 0.610), 0.138, 0.100, 0.88, way=(0, 0.5, -1), fur=0.085, lift=24, both=True)
     cap("forearm", (0.165, -0.385, 0.600), (0.158, -0.430, 0.205), 0.062, 0.035, way=DOWN, fur=0.040, lift=24, both=True)
     ell("forearm", (0.158, -0.432, 0.198), (0.036, 0.040, 0.040), way=DOWN, fur=0.022, both=True)
     cap("forepaw", (0.158, -0.432, 0.195), (0.158, -0.475, 0.070), 0.032, 0.033, way=DOWN, fur=0.020, both=True)
-    ell("forepaw", (0.158, -0.520, 0.040), (0.050, 0.075, 0.040), way=(0, -1, -0.2), fur=0.024, lift=24, both=True)
+    ell("forepaw", (0.158, -0.525, 0.036), (0.046, 0.085, 0.034), way=(0, -1, -0.2), fur=0.012, lift=18, both=True)
     for x in (-0.034, -0.012, 0.012, 0.034):
-        cap("forepaw", (0.158 + x, -0.53, 0.036), (0.158 + x * 1.15, -0.592 + abs(x) * 0.5, 0.024), 0.020, 0.017, way=(0, -1, -0.3), fur=0.018, lift=24, k=0.006, both=True)
+        cap("forepaw", (0.158 + x * 1.1, -0.555, 0.034), (0.158 + x * 1.4, -0.640 + abs(x) * 0.8, 0.020), 0.018, 0.015, way=(0, -1, -0.3), fur=0.008, lift=14, k=0.006, both=True)
     # the hind legs: the thigh broad and flat, the hock high and sharp
-    cap("thigh", (0.110, 0.60, 0.940), (0.158, 0.455, 0.665), 0.142, 0.082, 0.72, way=(0, 0.75, -0.8), fur=0.075, both=True)
-    cap("thigh", (0.110, 0.725, 0.900), (0.145, 0.620, 0.580), 0.100, 0.052, 0.75, way=(0, 0.7, -0.9), fur=0.10, lift=24, both=True)
+    cap("thigh", (0.110, 0.60, 0.940), (0.158, 0.455, 0.665), 0.172, 0.112, 0.76, way=(0, 0.75, -0.8), fur=0.115, lift=24, both=True)
+    cap("thigh", (0.110, 0.725, 0.900), (0.145, 0.620, 0.580), 0.108, 0.060, 0.75, way=(0, 0.7, -0.9), fur=0.14, lift=26, both=True)
     cap("shin", (0.158, 0.455, 0.645), (0.148, 0.745, 0.360), 0.070, 0.033, 0.90, way=(0, 0.8, -0.8), fur=0.040, both=True)
     ell("hock", (0.148, 0.765, 0.358), (0.030, 0.034, 0.038), way=DOWN, fur=0.022, both=True)
     cap("hock", (0.148, 0.758, 0.350), (0.148, 0.700, 0.070), 0.030, 0.032, way=DOWN, fur=0.022, both=True)
-    ell("hindpaw", (0.148, 0.650, 0.039), (0.047, 0.078, 0.039), way=(0, -1, -0.2), fur=0.024, lift=24, both=True)
+    ell("hindpaw", (0.148, 0.645, 0.035), (0.043, 0.088, 0.033), way=(0, -1, -0.2), fur=0.012, lift=18, both=True)
     for x in (-0.032, -0.011, 0.011, 0.032):
-        cap("hindpaw", (0.148 + x, 0.64, 0.035), (0.148 + x * 1.15, 0.575 + abs(x) * 0.5, 0.023), 0.019, 0.016, way=(0, -1, -0.3), fur=0.018, lift=24, k=0.006, both=True)
+        cap("hindpaw", (0.148 + x * 1.1, 0.615, 0.033), (0.148 + x * 1.4, 0.530 + abs(x) * 0.8, 0.019), 0.017, 0.014, way=(0, -1, -0.3), fur=0.008, lift=14, k=0.006, both=True)
     for p in P:
         if p["bone"] in ("head", "jaw"):                # as broad as in her picture: a fox's face is most of its look
             for q in ("a", "b"):
@@ -106,24 +106,24 @@ def parts():
         if p["bone"][:-2] in ("forearm", "forepaw", "shin", "hock", "hindpaw"):
             for q in ("r", "ra", "rb"):
                 if q in p:
-                    p[q] = p[q] * (1.10 if p["bone"].startswith(("forepaw", "hindpaw")) else 1.24)
+                    p[q] = p[q] * (1.20 if p["bone"].startswith(("forepaw", "hindpaw")) else 1.48)
     return P
 
 
-HEAD, BROAD, NAPE = 1.20, 1.22, np.array([0.0, -0.93, 1.270])
+HEAD, BROAD, LIFT, NAPE = 1.38, 1.30, np.array([0.0, 0.05, 0.085]), np.array([0.0, -0.93, 1.270])
 
 
 def big(v):
-    return NAPE + (np.asarray(v, float) - NAPE) * HEAD
+    return NAPE + LIFT + (np.asarray(v, float) - NAPE) * HEAD
 
 
 TAIL_ROOT = np.array([0.0, 0.83, 1.045])
 # Seven from one root, each in its own time: (length m, lean to her left at root and tip, height round the side view's circle at root and tip: 90 is
 # straight up, 0 level behind her; girth, S wave), degrees. Even steps of height make the fan seen from the side. Seen from behind the camera looks down
 # 42 degrees, so a tail lower than that points down the screen: the low ones lean far out (a fan), or all seven make a star (draft 1).
-TAILS = [(1.22, (8, 10), (92, 106), 0.98, 7), (1.28, (-20, -33), (82, 88), 1.0, -7), (1.32, (24, 38), (70, 74), 1.05, 8), (1.32, (-12, -15), (58, 56), 1.08, -8),
-         (1.30, (36, 57), (50, 48), 1.02, 9), (1.30, (-38, -60), (42, 32), 1.02, -9), (1.22, (18, 36), (12, -20), 1.05, 10)]
-TAIL_R = 0.096                  # the core under the hair
+TAILS = [(1.46, (4, 12), (86, 112), 0.95, 9), (1.52, (-16, -34), (72, 96), 1.0, -9), (1.56, (20, 38), (56, 80), 1.05, 10), (1.50, (-6, -10), (40, 62), 1.05, -9),
+         (1.50, (34, 58), (26, 48), 1.0, 10), (1.50, (-36, -62), (16, 30), 1.0, -10), (1.40, (34, 58), (2, -24), 1.05, 10)]
+TAIL_R = 0.125                  # the core under the hair
 
 
 def unit(v):
@@ -183,7 +183,7 @@ def field(PT, P):
 def skin(PT):
     """The skin's points and faces, and how much each muscle has to say at every point."""
     from skimage.measure import marching_cubes
-    lo, hi = np.array([-0.34, -1.52, -0.02]), np.array([0.34, 0.98, 1.46])
+    lo, hi = np.array([-0.44, -1.58, -0.02]), np.array([0.44, 1.02, 1.62])
     n = np.ceil((hi - lo) / VOXEL).astype(int)
     ax = [lo[i] + VOXEL * np.arange(n[i]) for i in range(3)]
     vol = np.full(n, 0.2, np.float32)
@@ -213,12 +213,12 @@ def normal(PT, V, e=0.003):
 def burnt(V, N):
     """Where the fire went to the skin, 0 to 1: in patches along the back, on the shoulder and the haunch."""
     y, z, x = V[:, 1], V[:, 2], np.abs(V[:, 0])
-    back = smooth(z, 0.94, 1.05) * smooth(y, -0.42, -0.20) * smooth(y, 0.84, 0.66)
+    back = smooth(z, 0.94, 1.05) * smooth(y, -0.42, -0.20) * smooth(y, 0.72, 0.58)
     shoulder = np.exp(-(((y + 0.47) / 0.17) ** 2 + ((z - 0.80) / 0.20) ** 2)) * smooth(x, 0.05, 0.12)
     haunch = np.exp(-(((y - 0.58) / 0.19) ** 2 + ((z - 0.80) / 0.20) ** 2)) * smooth(x, 0.04, 0.10)
     flank = 0.35 * smooth(y, -0.2, 0.0) * smooth(y, 0.45, 0.25) * smooth(z, 0.70, 0.80)
-    zone = np.maximum.reduce([0.80 * back, 0.95 * shoulder, 1.0 * haunch, flank])
-    return np.clip((fbm(V, 4.6, 11, 4) - 0.5) * 3.4 + zone * 0.92 - 0.20, 0, 1) * smooth(zone, 0.04, 0.25)
+    zone = np.maximum.reduce([0.95 * back, 1.0 * shoulder, 1.0 * haunch, 1.6 * flank]) * smooth(y, 0.80, 0.68)
+    return np.clip((fbm(V, 4.0, 11, 4) - 0.5) * 2.3 + (fbm(V, 21, 12, 2) - 0.5) * 0.9 + zone * 1.0 - 0.10, 0, 1) * smooth(zone, 0.04, 0.25)
 
 
 def ramp(cols, t):
@@ -231,14 +231,15 @@ def ramp(cols, t):
 def coat(V, N, burn, rnd=0.0):
     """The fur's colour at the root: rust, grey at muzzle and breast, black legs, charred round every burn."""
     y, z = V[:, 1], V[:, 2]
+    hy, hz = (NAPE + (V - NAPE - LIFT) * (1.20 / HEAD)).T[1:]        # the face's marks follow the head's size and lift
     n1, n2 = fbm(V, 5.0, 21), fbm(V, 17.0, 22)
     c = ramp(RUST, 0.52 + 1.5 * (n1 - 0.5) + 1.1 * (n2 - 0.5) + rnd)
     grey = ramp(GREYS, 0.5 + 1.6 * (n2 - 0.5) + rnd)
     breast = smooth(y, -0.50, -0.60) * smooth(z, 1.12, 0.96) * smooth(-N[:, 1], -0.05, 0.35) * smooth(z, 0.52, 0.62)
     breast = np.maximum(breast, smooth(y, -0.66, -0.78) * smooth(N[:, 2], 0.05, -0.45) * smooth(y, -1.25, -0.95))
-    line = 1.306 + (y + 1.05) * 0.30             # from the cheek to the nose: under it she is grey
-    face = smooth(y, -0.90, -0.98) * smooth(z - line, 0.006, -0.026)
-    face = np.maximum(face, 0.75 * smooth(y, -1.26, -1.37))
+    line = 1.306 + (hy + 1.05) * 0.30             # from the cheek to the nose: under it she is grey
+    face = smooth(hy, -0.90, -0.98) * smooth(hz - line, 0.006, -0.026)
+    face = np.maximum(face, 0.75 * smooth(hy, -1.26, -1.37))
     belly = 0.55 * smooth(N[:, 2], -0.45, -0.85) * smooth(z, 0.55, 0.66)
     g = np.clip(np.maximum.reduce([breast, face, belly]) * (0.75 + 0.9 * (n2 - 0.3)), 0, 1)
     c = c + (grey - c) * g[:, None]
@@ -284,16 +285,16 @@ def hide_mat():
     ph = k.n("RGBToBW", {0: k.photo("dry_mud_field_001", 1.5)})
     broad = k.noise(6.0, 6, 0.7)
     bent = k.n("VectorMath", {0: k.n("TexCoord", out=3), 1: k.n("VectorMath", {0: k.n("TexNoise", {"Scale": 9.0, "Vector": k.n("TexCoord", out=3)}, out=1), 1: (0.12, 0.12, 0.12)}, operation="MULTIPLY")}, operation="ADD")
-    split = k.n("TexVoronoi", {"Vector": bent, "Scale": 19.0}, feature="DISTANCE_TO_EDGE")
+    split = k.n("TexVoronoi", {"Vector": bent, "Scale": 26.0}, feature="DISTANCE_TO_EDGE")
     dead = k.mix(k.step(ph, 0.12, 0.42), (*lin(SKIN[0]), 1), (*lin(SKIN[1]), 1))
-    dead = k.mix(k.math("MULTIPLY", k.step(broad, 0.46, 0.66), 0.62), dead, (*lin((0.45, 0.20, 0.13)), 1))
+    dead = k.mix(k.math("MULTIPLY", k.step(broad, 0.54, 0.72), 0.40), dead, (*lin((0.40, 0.20, 0.13)), 1))
     dead = k.mix(k.step(split, 0.075, 0.01), dead, k.mix(k.step(broad, 0.40, 0.55), (*lin((0.045, 0.03, 0.03)), 1), (*lin((0.30, 0.085, 0.05)), 1)))
     col = k.mix(k.step(burn, 0.22, 0.38), k.mix(0.55, at("col"), (*lin((0.10, 0.07, 0.055)), 1)), dead)
     rise = k.math("ADD", k.math("MULTIPLY", k.step(split, 0.0, 0.16), 0.8, False), k.math("MULTIPLY", crack, 0.5, False), False)
     crack = k.math("MULTIPLY", rise, k.math("ADD", k.step(burn, 0.2, 0.4), 0.15), False)
     k.set(k.b.inputs["Base Color"], col)
     k.set(k.b.inputs["Roughness"], 0.50)
-    k.set(k.b.inputs["Normal"], k.bump(crack, 0.75, 0.010, k.bump(k.noise(30.0, 5, 0.6), 0.4, 0.006)))
+    k.set(k.b.inputs["Normal"], k.bump(crack, 0.5, 0.007, k.bump(k.noise(30.0, 5, 0.6), 0.4, 0.006)))
     return k.m
 
 
@@ -367,7 +368,7 @@ def pelt(V, F, W, PT, N, burn, mat):
     lift = W @ np.array([p["lift"] for p in PT], float)
     way = unit(W @ np.array([unit(p["way"].astype(float)) for p in PT]))
     dens = np.clip((0.045 / np.maximum(fur, 0.012)) ** 1.6, 0.45, 7.0) * (1 - 0.86 * smooth(burn, 0.24, 0.40))
-    dens = dens * smooth(V[:, 1], -1.43, -1.41)                 # not on the nose
+    dens = dens * smooth(V[:, 1], big((0, -1.352, 1.2))[1], big((0, -1.335, 1.2))[1])                 # not on the nose
     w = area * dens[F].mean(1)
     n = 15000
     f = rng.choice(len(F), n, p=w / w.sum())
@@ -391,8 +392,8 @@ def tail_line(spec, n=40):
     """A tail's middle line from the root, its way at every point, and two ways across it."""
     L, (a0, a1), (e0, e1), _, wave = spec
     u = np.linspace(0, 1, n)
-    el = np.radians(e0 + (e1 - e0) * u + wave * np.sin(2 * np.pi * u))
-    le = np.radians(a0 + (a1 - a0) * smooth(u, 0, 1))
+    el = np.radians(e0 + (e1 - e0) * u + 1.9 * wave * np.sin(2 * np.pi * u))
+    le = np.radians(a0 + (a1 - a0) * smooth(u, 0, 1) - 1.3 * wave * np.sin(2 * np.pi * u))
     T = np.stack([np.sin(le), np.cos(le) * np.cos(el), np.cos(le) * np.sin(el)], 1)
     P = TAIL_ROOT + np.array([0.11 * math.sin(math.radians(a1)), 0, 0]) + np.concatenate([np.zeros((1, 3)), np.cumsum((T[1:] + T[:-1]) / 2 * L / (n - 1), 0)])
     side = np.array([math.cos(math.radians((a0 + a1) / 2)), 0.0, -math.sin(math.radians((a0 + a1) / 2))])
@@ -402,7 +403,7 @@ def tail_line(spec, n=40):
 
 def girth(u):
     """Full from the root, fullest past the middle, then burnt off blunt: drawn to a point they read as palm fronds."""
-    return np.where(u < 0.5, 0.62 + 0.38 * smooth(u, 0.0, 0.45), 1.0 - 0.62 * smooth(u, 0.80, 1.0))
+    return np.where(u < 0.5, 0.62 + 0.38 * smooth(u, 0.0, 0.45), 1.0 - 0.74 * smooth(u, 0.70, 1.0))
 
 
 def tails(mat, hide):
@@ -421,7 +422,7 @@ def tails(mat, hide):
         out.append(mesh("tail%d" % k, V, F, hide, {"burn": np.zeros(len(V)), "col": lin(np.tile((0.20, 0.12, 0.08), (len(V), 1)))}))
         if GREY:
             continue
-        m, kids = 1050, 9
+        m, kids = 1700, 9
         ur = np.concatenate([rng.uniform(0, 0.97, int(m * 0.86)), rng.uniform(0.80, 1.0, m - int(m * 0.86))])
         an = rng.uniform(0, 2 * np.pi, m)
         at = lambda X: np.stack([np.interp(ur, u, X[:, i]) for i in range(3)], 1)
@@ -429,14 +430,14 @@ def tails(mat, hide):
         Nr = Ar * np.cos(an)[:, None] + Br * np.sin(an)[:, None]
         root = Pr + Nr * (R * girth(ur) * 0.78)[:, None]
         end = smooth(ur, 0.78, 0.92)
-        ln = (0.105 + 0.090 * smooth(ur, 0.05, 0.45)) * spec[3] * rng.uniform(0.75, 1.3, m) * np.where(rng.random(m) < 0.15 * end, 1.4, 1.0) * (1 - 0.42 * end)
+        ln = (0.13 + 0.115 * smooth(ur, 0.05, 0.45)) * spec[3] * rng.uniform(0.75, 1.3, m) * np.where(end > 0.3, rng.uniform(0.35, 1.45, m), 1.0) * (1 - 0.30 * end)
         lift = (22 + 6 * rng.normal(0, 1, m)) * (1 + 0.25 * end)
-        S = locks(root, Nr, Tr, ln, lift, kids, 0.024 * (1 - 0.45 * end), rng, close=0.45, grav=0.06, bend=0.34, wild=0.07)
+        S = locks(root, Nr, Tr, ln, lift, kids, 0.027 * (1 - 0.3 * end), rng, close=0.45, grav=0.06, bend=0.34, wild=0.07)
         # bands: rust from the root, a char band, rust again, then black; their edges torn by the locks
-        v = ur + rng.normal(0, 0.030, m) + 0.05 * np.sin(an * 2 + k)
+        v = ur + rng.normal(0, 0.055, m) + 0.09 * np.sin(an + 2.3 * k) + 0.14 * (fbm(root, 6, 70 + k) - 0.5)
         sh = 0.05 * math.sin(k * 2.1)
-        band = smooth(v, 0.24 + sh, 0.31 + sh) * smooth(v, 0.47 + sh, 0.39 + sh) * 0.72
-        black = np.maximum(band, smooth(v, 0.73 + sh * 0.5, 0.82 + sh * 0.5))
+        band = smooth(v, 0.20 + sh, 0.33 + sh) * smooth(v, 0.52 + sh, 0.39 + sh) * 0.66
+        black = np.maximum(band, 0.94 * smooth(v, 0.66 + sh * 0.5, 0.90 + sh * 0.5))
         black = np.maximum(black, 0.7 * (fbm(root, 9, 50 + k) > 0.68))
         tone = rng.normal(0, 0.20, m)
         c = ramp(RUST, 0.50 + tone + 1.0 * (fbm(root, 7, 60 + k) - 0.5))
@@ -463,7 +464,7 @@ def ear(s, height, torn, mat, seed=2):
     for i in range(n):
         for j in range(m):
             v, t = i / (n - 1) * top[j], (j / (m - 1) - 0.5) * 2
-            w = 0.088 * (1 - v ** 1.5) ** 0.8 * (1 + 0.35 * math.sin(math.pi * min(1, v * 1.3)))
+            w = 0.108 * (1 - v ** 1.5) ** 0.8 * (1 + 0.35 * math.sin(math.pi * min(1, v * 1.3)))
             curl = t * math.radians(74)
             V.append(at + up * (v * height - 0.018) + ac * (w * math.sin(curl)) + fr * (w * (0.50 - math.cos(curl)) * 0.9))
     F = [(i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j) for i in range(n - 1) for j in range(m - 1)]
@@ -535,14 +536,14 @@ def build():
     V, F, W = skin(PT)
     N = normal(PT, V)
     burn = burnt(V, N)
-    V = V + N * (smooth(burn, 0.2, 0.4) * ((fbm(V, 24, 5, 2) - 0.5) * 0.030 - 0.004))[:, None]      # burnt hide is drawn up in ridges and scabs
+    V = V + N * (smooth(burn, 0.2, 0.4) * ((fbm(V, 24, 5, 2) - 0.5) * 0.014 - 0.006))[:, None]      # burnt hide is drawn up in ridges and scabs
     hide, hair = hide_mat(), fur_mat()
     mesh("body", V, F, hide, {"burn": burn, "col": lin(coat(V, N, burn))})
     keep = dict(V=V, F=F, W=W, bones=np.array([p["bone"] for p in PT]))
     if not GREY:
         keep.update(pelt(V, F, W, PT, N, burn, hair)[1])
     keep.update(tails(hair, hide)[1])
-    for s, h, torn in ((1, 0.21, True), (-1, 0.225, False)):       # the left is the burnt one
+    for s, h, torn in ((1, 0.25, True), (-1, 0.285, False)):       # the left is the burnt one
         keep.update(ear(s, h, torn, hide)[1])
     face(PT)
     root = bpy.data.objects.new("root", None)
@@ -633,7 +634,7 @@ def panel(src, out, pics):
     look = Image.open(os.path.join(src, "look.png")).convert("RGB")         # 90, 135, 180, 0: eye height over the game's camera
     if pics:
         row("Your picture", [Image.open(p).convert("RGB") for p in pics], 560)
-    row("The model, large, from eye height: seven tails from one root, cracked burns on back, shoulder and haunch, one ear a stump", [look.crop((760 * i + a, 0, 760 * i + b, 510)) for i, a, b in ((0, 0, 700), (1, 0, 620), (2, 120, 640), (3, 120, 640))], 392)
+    row("The model, large, from eye height: seven tails from one root, cracked burns on back, shoulder and haunch, one ear a stump", [look.crop((760 * i + a, 80, 760 * i + b, 545)) for i, a, b in ((0, 50, 640), (1, 20, 575), (2, 150, 605), (3, 155, 610))], 405)
     row("In her den at the game's size: SMALLER (left, 230 px nose to tail) and LARGER (right, 270 px); in front, today's boss and her cubs", [shot("sizes", (440, 170, 1480, 960))], 790)
     row("From four sides: smaller (left picture) and larger (right picture)", [shot("small", (400, 170, 1560, 870)), shot("large", (400, 170, 1560, 870))], 550)
     row("Left: enraged, in today's red.  Middle: the cubs and the Ashen Fox as they are.  Right: the same two kinds in a duller red",

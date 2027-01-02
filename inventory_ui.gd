@@ -70,7 +70,7 @@ func icon(id: String) -> Texture2D:
 
 # How much of its square a size fills: the three sizes of a bottle, and of a pack, are one picture (the browser build keeps every
 # picture raw, and it has no room for three of each).
-const SHARE := {"potion": {"S": 0.70, "M": 0.84}, "tonic": {"S": 0.70, "M": 0.84}, "pack": {"S": 0.86, "M": 0.93}}
+const SHARE := {"potion": {"S": 0.78, "M": 0.89}, "tonic": {"S": 0.78, "M": 0.89}, "pack": {"S": 0.88, "M": 0.94}}
 
 
 # Item icon (res://items/<id>.png, or its "icon"'s), cached; null for "" or a missing file.
@@ -462,8 +462,9 @@ static func size_mark(b: Button, id: String) -> void:
 		l = Label.new()
 		l.name = "Size"
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		l.position = Vector2(6, 1)
-		l.add_theme_font_size_override("font_size", 16)
+		var wee := b.size.x < 60.0      # the shop's: clear of the bottle's cap
+		l.position = Vector2(4, -2) if wee else Vector2(6, 1)
+		l.add_theme_font_size_override("font_size", 12 if wee else 16)
 		l.add_theme_color_override("font_color", Color(0.93, 0.89, 0.8))
 		l.add_theme_color_override("font_outline_color", Color(0, 0, 0))
 		l.add_theme_constant_override("outline_size", 5)

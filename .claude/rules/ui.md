@@ -65,7 +65,7 @@ here, not to CLAUDE.md.
   drawn on him yet. The carvings in empty slots, `frame9.png` and `well9.png` are `python3 tools/gen_ui.py --equipment`. Keep the window's top right clear: the
   Dev and Note buttons lie over it at 16:9. `tools/tests/equipment.gd`, with a screen, saves three shots.
 
-- Packs and sizes (owner, 2027-01-02): in the bag a second tap on a pack (or Open) opens it (`inventory_ui._tap_bag`), then lets go of it, so a third tap only reads the next. `InventoryUI.size_mark` puts S, M or L in a slot's top-left corner (an item's `"size"`). Odric's wares are on two
+- Packs and sizes (owner, 2027-01-02): in the bag a second tap on a pack (or Open) opens it (`inventory_ui._tap_bag`), then lets go of it, so a third tap only reads the next. `InventoryUI.size_mark` puts S, M or L in a slot's top-left corner (an item's `"size"`). How near a slot's edge every item's picture comes is `UITheme.SLOT_AIR`. Odric's wares are on two
   tabs, Supplies and Gear (`shop_ui._tab_of`: worn or not), eighteen at most on each; Supplies is full. The bottles and packs are `python3 tools/render_items.py --bottles` (96 px; three sizes are one picture, drawn smaller by `InventoryUI.SHARE`, since the browser build stood at 229 of its 230 MB of textures: a ball of glass, no neck, a brown wooden cap, brown twine tied round its foot with the ends
   hanging); the Salts ring has one of its own, `items/salt.png`.
 

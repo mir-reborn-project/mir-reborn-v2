@@ -379,30 +379,35 @@ def bottle_mats(kind):
 TIE = math.radians(-86)      # where the twine is tied: in front, between the two lights on the glass
 
 
-def twine(mat, root, turn=0.0):
-    """Three turns round the cap's foot, a knot, and two ends that hang over the glass, the one longer. The objects it made."""
+def on_ball(z):
+    return max(math.sqrt(max(0.0, BALL ** 2 - z ** 2)), 0.36 if z > RIM - 0.03 else 0.0)
+
+
+def twine(mat, root, turn=0.0, z0=RIM, wide0=0.365, skin=on_ball, ends=(0.40, 0.27)):
+    """Three turns round the lid's foot (at z0, `wide0` from the middle), a knot, and two ends that hang over the glass (`skin`: how
+    far out it is at a height), the one longer. The objects it made."""
     import render_props3d as P
     import random
     rng = random.Random(7)
     thick = 0.027
     made = []
     for k in range(3):
-        z, wide = RIM - 0.012 + k * thick * 1.75, 0.365 + thick * (0.9 if k else 1.0)
+        z, wide = z0 - 0.012 + k * thick * 1.75, wide0 + thick * (0.9 if k else 1.0)
         pts = [(wide * math.cos(a), wide * math.sin(a), z + 0.008 * math.sin(a * 2 + k * 2.1)) for a in (i / 40 * math.tau for i in range(40))]
         made.append(P.rope_line("turn", pts, thick, mat, root, cyclic=True))
     tie = TIE + turn
-    out = 0.365 + thick * 2.2
+    out = wide0 + thick * 2.2
 
     def on(da, z, lift):      # a place on the glass (or the cap above it), `da` round from the knot, lifted off it
-        r = max(math.sqrt(max(0.0, BALL ** 2 - z ** 2)), 0.36 if z > RIM - 0.03 else 0.0) + lift
+        r = skin(z) + lift
         return (r * math.cos(tie + da), r * math.sin(tie + da), z)
-    made.append(P.rope_line("knot", [(out * math.cos(tie + 0.13 * math.cos(a)), out * math.sin(tie + 0.13 * math.cos(a)), RIM + 0.03 + 0.045 * math.sin(a)) for a in (i / 10 * math.tau for i in range(10))], thick * 1.15, mat, root, cyclic=True))
-    made.append(P.rope_line("over", [(q * math.cos(tie + d), q * math.sin(tie + d), RIM + z) for q, d, z in ((out - 0.02, -0.05, 0.1), (out + 0.045, 0.0, 0.035), (out, 0.05, -0.04))], thick * 1.15, mat, root))
-    for side, length in ((-1, 0.40), (1, 0.27)):
-        pts = [(out * math.cos(tie + side * 0.03), out * math.sin(tie + side * 0.03), RIM + 0.02)]
+    made.append(P.rope_line("knot", [(out * math.cos(tie + 0.13 * math.cos(a)), out * math.sin(tie + 0.13 * math.cos(a)), z0 + 0.03 + 0.045 * math.sin(a)) for a in (i / 10 * math.tau for i in range(10))], thick * 1.15, mat, root, cyclic=True))
+    made.append(P.rope_line("over", [(q * math.cos(tie + d), q * math.sin(tie + d), z0 + z) for q, d, z in ((out - 0.02, -0.05, 0.1), (out + 0.045, 0.0, 0.035), (out, 0.05, -0.04))], thick * 1.15, mat, root))
+    for side, length in zip((-1, 1), ends):
+        pts = [(out * math.cos(tie + side * 0.03), out * math.sin(tie + side * 0.03), z0 + 0.02)]
         for i in range(1, 7):
             t = i / 6
-            pts.append(on(side * (0.05 + 0.2 * t ** 0.8) + 0.03 * math.sin(t * 5), RIM - 0.01 - length * t, thick * 1.1))
+            pts.append(on(side * (0.05 + 0.2 * t ** 0.8) + 0.03 * math.sin(t * 5), z0 - 0.01 - length * t, thick * 1.1))
         made.append(P.rope_line("end", pts, thick * 0.95, mat, root))
         for _ in range(4):      # its strands come apart
             p, q = Vector(pts[-1]), Vector(pts[-1]) - Vector(pts[-2])
@@ -422,6 +427,82 @@ def bottle(kind, mats, root, at=(0, 0, 0), turn=0.0):
               P.lathe("inside", wall + [(wall[-1][0] - 0.01, top), (0.01, top)], inside, root, seg=96),
               P.lathe("cap", smooth_profile(CAP, 4), cap, root, seg=64)):
         o.location = at      # (its own middle stays the bottle's: the light in it is laid by that)
+
+
+# The salts' own jars (owner, 2027-01-02: "They dont have to be exactly the same bottles"): a family by their glass, brown lids and string.
+# The glass's outline from the foot up, how many sides it has, how high the salt stands, the string's place and how far its ends hang.
+JARS = {
+    "salt_home": {"glass": [(0.01, -0.50), (0.46, -0.50), (0.60, -0.46), (0.66, -0.34), (0.67, -0.12), (0.65, 0.08), (0.58, 0.20), (0.49, 0.27), (0.48, 0.36)],
+                  "sides": 96, "top": 0.06, "tie": (0.30, 0.50), "ends": (0.46, 0.33)},
+    "salt_day": {"glass": [(0.01, -0.74), (0.37, -0.74), (0.43, -0.69), (0.43, 0.30), (0.40, 0.38), (0.29, 0.47), (0.28, 0.55)],
+                 "sides": 6, "top": 0.14, "tie": (0.53, 0.325), "ends": (0.42, 0.28)},
+    "salt_drift": {"glass": [(0.01, -0.60), (0.30, -0.60), (0.49, -0.50), (0.575, -0.30), (0.55, -0.06), (0.42, 0.16), (0.27, 0.32), (0.20, 0.44), (0.19, 0.56), (0.22, 0.60)],
+                   "sides": 96, "top": -0.02, "tie": (0.45, 0.20), "ends": (0.44, 0.30), "lean": 13},
+}
+
+
+def cloth_lid(r, top, tie, mat, root):
+    """A round of coarse cloth over a jar's mouth: flat on top, drawn in by the string, flaring in folds below it."""
+    import render_props3d as P
+    n, rows = 144, [(0.01, top + 0.03, 0.0), (r * 0.5, top + 0.035, 0.0), (r * 0.86, top + 0.02, 0.05), (r + 0.01, top - 0.02, 0.12), (r + 0.025, tie + 0.09, 0.3), (r, tie + 0.03, 0.15),
+                    (r + 0.01, tie - 0.03, 0.3), (r + 0.10, tie - 0.10, 0.75), (r + 0.17, tie - 0.19, 1.0), (r + 0.155, tie - 0.195, 1.0)]
+    V, F = [], []
+    for wide, z, fold in rows:
+        for i in range(n):
+            a = i / n * math.tau
+            f = fold * (0.055 * math.sin(a * 11 + 0.6 * math.sin(a * 3)) + 0.02 * math.sin(a * 23 + 1.0))
+            V.append(((wide + f) * math.cos(a), (wide + f) * math.sin(a), z - 0.5 * fold * abs(f) + (0.035 * math.sin(a * 4 + 0.7) if fold == 1.0 else 0.0)))
+    for k in range(len(rows) - 1):
+        for i in range(n):
+            a, b = k * n + i, k * n + (i + 1) % n
+            F.append((a, b, b + n, a + n))
+    o = P.mesh_obj("cloth", V, F, [(0, 0)] * len(V), mat, root)
+    for q in o.data.polygons:
+        q.use_smooth = True
+    return o
+
+
+def salt_jar(kind):
+    import render_props3d as P
+    sc, root = bottle_scene()
+    glass, inside, cap, string = bottle_mats(kind)
+    J = JARS[kind]
+    facets = J["sides"] < 20
+    turn = math.radians(20) if facets else 0.0                      # two sides to the eye, the one lit and the other not
+    flat = math.cos(math.pi / J["sides"]) / math.cos(turn) if facets else 1.0      # a flat side is nearer the middle than its corners
+    out = J["glass"] if facets else smooth_profile(J["glass"])
+    top, (tie, wide), mouth = J["top"], J["tie"], J["glass"][-1][1]
+
+    def skin(z):      # how far out the glass's corners are at a height
+        for (r0, z0), (r1, z1) in zip(out, out[1:]):
+            if z0 <= z <= z1 and z1 > z0:
+                return r0 + (r1 - r0) * (z - z0) / (z1 - z0)
+        return wide
+
+    def reach(z):     # and what the string's ends lie on there
+        if kind == "salt_home" and z > tie - 0.22:
+            return max(skin(z), 0.49 + 0.21 * min(1.0, max(0.0, (tie - z) / 0.15)))
+        return max(skin(z) * flat, 0.33 if kind == "salt_day" and z > mouth - 0.06 else 0.0)
+    shell = P.lathe("glass", out, glass, root, seg=J["sides"])
+    wall = [(max(0.01, r - 0.055), z + (0.07 if z < out[0][1] + 0.02 else 0.0)) for r, z in out if z < top] + [(skin(top) - 0.055, top)]
+    salt = P.lathe("inside", wall + [(wall[-1][0] * 0.5, top + 0.035), (0.01, top + 0.05)], inside, root, seg=J["sides"])      # heaped, as salt is
+    if facets:
+        for o in (shell, salt):
+            for q in o.data.polygons:
+                q.use_smooth = False
+            o.rotation_euler = (0, 0, turn)
+        bev = shell.modifiers.new("edges", "BEVEL")      # worn corners, which catch the light
+        bev.width, bev.segments, bev.angle_limit = 0.045, 3, math.radians(25)
+    if kind == "salt_home":
+        cloth = grain(P.tinted_mat("cloth", "hessian_380", (0.80, 0.68, 0.52), 0.95, grey=0.0, stain=0.35, stain_scale=3), 1.6)
+        cloth_lid(0.49, mouth, tie, cloth, root)
+    elif kind == "salt_day":
+        P.lathe("cap", smooth_profile([(0.001, mouth - 0.05), (0.30, mouth - 0.05), (0.325, mouth - 0.02), (0.325, mouth + 0.13), (0.305, mouth + 0.17), (0.25, mouth + 0.19), (0.001, mouth + 0.195)], 4), cap, root, seg=64)
+    else:
+        P.lathe("cork", smooth_profile([(0.001, mouth - 0.12), (0.165, mouth - 0.12), (0.185, mouth + 0.02), (0.20, mouth + 0.13), (0.185, mouth + 0.17), (0.13, mouth + 0.185), (0.001, mouth + 0.19)], 4), cap, root, seg=48)
+    twine(string, root, 0.0, tie, wide, reach, J["ends"])
+    root.rotation_euler = (0, math.radians(J.get("lean", 0)), 0)
+    return sc
 
 
 def windows(sc):
@@ -473,7 +554,7 @@ def six_pack(kind):
 def build_bottles(tmp, only=()):
     for kind in FILLS:
         if not only or kind in only:
-            save(one_bottle(kind), kind, tmp, pad=1.06, size=BOTTLE)
+            save(salt_jar(kind) if kind in JARS else one_bottle(kind), kind, tmp, pad=1.06, size=BOTTLE)
     for kind in ("potion", "tonic"):
         if not only or kind + "_pack" in only:
             save(six_pack(kind), kind + "_pack", tmp, pad=1.02, size=BOTTLE)

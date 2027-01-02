@@ -11,7 +11,7 @@ have a real shape. Item ids must match data/items.gd.
     python3 tools/render_items.py --stones   (T124: only the 18 stones, ~1 min)
     python3 tools/render_items.py --weapons  (T198: only the 13 weapons, ~1 min)
     python3 tools/render_items.py --helmets  (T219: only the helmets)
-    python3 tools/render_items.py --bottles  (only the potion, the tonic, the salt and the packs of six; 128x128)
+    python3 tools/render_items.py --bottles  (only the potion, the tonic, the salts and the packs of six; 96x96; or those named after it)
     python3 tools/render_items.py --lights   (T212: only what he sees by: a candle, a small crystal, a great one)
 """
 import math
@@ -276,7 +276,13 @@ FILLS = {         # base colour, its own glow, how far up it stands
     "potion": ((0.36, 0.03, 0.03), (0.72, 0.07, 0.04), 0.85, 0.24),
     "tonic": ((0.05, 0.12, 0.33), (0.10, 0.26, 0.62), 0.85, 0.24),
     "salt": ((0.80, 0.77, 0.68), (0.9, 0.84, 0.72), 0.06, 0.14),
+    # the three he reads (owner, 2027-01-02: "Make pictures for the three salts too"): smoked over a hearth, the day shut in a jar, and
+    # what the wind laid down in bands
+    "salt_home": ((0.90, 0.58, 0.30), (0.90, 0.48, 0.18), 0.05, 0.14),
+    "salt_day": ((0.96, 0.90, 0.66), (1.0, 0.90, 0.55), 0.55, 0.14),
+    "salt_drift": ((0.50, 0.66, 0.56), (0.45, 0.70, 0.60), 0.08, 0.14),
 }
+BANDS = {"salt_drift": (0.27, 0.43, 0.38)}      # a second colour it lies in, by height
 BALL, FOOT, MOUTH = 0.60, -0.56, 0.31      # the ball's radius, where its foot is cut flat, how wide it opens under the cap
 
 
@@ -316,11 +322,32 @@ def grain(m, scale=0.55):
     return m
 
 
+def banded(m, rgb):
+    """Wavering bands of a second colour through the material's own, one over another."""
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    was = b.inputs["Base Color"].links[0].from_socket
+    at, wave, edge, mix = (nt.nodes.new(n) for n in ("ShaderNodeTexCoord", "ShaderNodeTexWave", "ShaderNodeMapRange", "ShaderNodeMix"))
+    wave.bands_direction = "Z"
+    for k, v in (("Scale", 1.25), ("Distortion", 2.2), ("Detail", 1.5), ("Detail Scale", 0.9)):
+        wave.inputs[k].default_value = v
+    edge.inputs["From Min"].default_value, edge.inputs["From Max"].default_value = 0.5, 0.68
+    mix.data_type = "RGBA"
+    mix.inputs["B"].default_value = (*lin(rgb), 1)
+    nt.links.new(at.outputs["Object"], wave.inputs["Vector"])
+    nt.links.new(wave.outputs["Fac"], edge.inputs["Value"])
+    nt.links.new(edge.outputs["Result"], mix.inputs["Factor"])
+    nt.links.new(was, mix.inputs["A"])
+    nt.links.new(mix.outputs["Result"], b.inputs["Base Color"])
+
+
 def bottle_mats(kind):
     import render_props3d as P
     base, glow, strength, _ = FILLS[kind]
     glass = mat("glass_" + kind, (0.93, 0.97, 0.95), 0.015, transmission=1.0)
-    inside = mat("in_" + kind, base, 0.95 if kind == "salt" else 0.12, emit=strength, emit_rgb=glow, noise=0.35 if kind == "salt" else 0.0)
+    inside = mat("in_" + kind, base, 0.95 if kind.startswith("salt") else 0.12, emit=strength, emit_rgb=glow, noise=0.35 if kind.startswith("salt") else 0.0)
+    if kind in BANDS:
+        banded(inside, BANDS[kind])
     nt = inside.node_tree      # the light goes through and gathers low on the side away from the sun: deep above, bright below
     b = nt.nodes["Principled BSDF"]
     geo = nt.nodes.new("ShaderNodeTexCoord")
@@ -443,11 +470,13 @@ def six_pack(kind):
     return sc
 
 
-def build_bottles(tmp):
+def build_bottles(tmp, only=()):
     for kind in FILLS:
-        save(one_bottle(kind), kind, tmp, pad=1.06, size=BOTTLE)
+        if not only or kind in only:
+            save(one_bottle(kind), kind, tmp, pad=1.06, size=BOTTLE)
     for kind in ("potion", "tonic"):
-        save(six_pack(kind), kind + "_pack", tmp, pad=1.02, size=BOTTLE)
+        if not only or kind + "_pack" in only:
+            save(six_pack(kind), kind + "_pack", tmp, pad=1.02, size=BOTTLE)
 
 
 def gold():
@@ -617,7 +646,7 @@ if __name__ == "__main__":
             build_stones(tmp)
         elif "--bottles" in sys.argv:
             scene()
-            build_bottles(tmp)
+            build_bottles(tmp, sys.argv[sys.argv.index("--bottles") + 1:])
         elif "--lights" in sys.argv:
             build_lights(tmp)
         elif "--helmets" in sys.argv:

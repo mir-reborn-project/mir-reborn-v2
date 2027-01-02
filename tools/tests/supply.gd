@@ -141,6 +141,10 @@ func sizes() -> void:
 	check(not "potion_medium" in I.Items.ware_ids(4) and "potion_medium" in I.Items.ware_ids(5) and "potion_large_pack" in I.Items.ware_ids(9), "the bigger ones come with the levels")
 	for rarity: String in I.Items.RARITY:
 		check(not I.Items.elite_pool(rarity, true).any(func(id: String) -> bool: return I.info(id)["slot"] in ["pack", "potion", "tonic"]), "no elite's %s find is a bottle" % rarity)
+	check(I.Items.ware_ids(15).all(func(id: String) -> bool: return g.item_icon(id) != null), "nothing Odric sells is a blank slot")
+	g.hud.salt_button.pressed.emit()
+	check(g.hud.salt_panel.visible and g.hud.salt_rows["salt_day"].icon == g.item_icon("salt_day"), "the Salts ring's list shows them")
+	g.close_panels()
 	empty_belt()
 	inv.potions = 10
 	inv.bigger["potion_medium"] = 9

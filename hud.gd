@@ -159,7 +159,9 @@ func setup(game) -> void:
 	salt_button.pressed.connect(func() -> void:
 		var was := salt_panel.visible
 		g.close_panels()     # T182
-		salt_panel.visible = not was)
+		salt_panel.visible = not was
+		for id: String in salt_rows:      # asked for as the list opens, not at the start
+			(salt_rows[id] as Button).icon = g.item_icon(id))
 	salt_panel = Control.new()
 	salt_panel.visible = false
 	into.add_child(salt_panel)
@@ -176,6 +178,7 @@ func setup(game) -> void:
 		b.add_theme_font_override("font", head())
 		b.add_theme_font_size_override("font_size", 20)
 		b.position = Vector2(sp.x, 468 + si * 42)
+		b.expand_icon = true
 		b.size = Vector2(292, 38)
 		b.pressed.connect(func() -> void:
 			var it: Dictionary = g.Inventory.info(id)

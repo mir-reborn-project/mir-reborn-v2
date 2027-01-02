@@ -114,5 +114,8 @@ The fight goes differently each time, so both runs are here: this session's, the
   after the hero shut the narrow ways behind him (T203's crowds at the stairs of `warrens_3`, `hollow_2` and `hollow_3`); a companion cuts through and catches up, and the time a foe beside him holds him (`held`) counts to the 160 alone:
   counted to the 60 it failed a walk in four over `warrens_3` by luck (CI runs 834 and 835). His Strike landed, he no longer stands out the swing when the hero is over `BREAK_OFF` tiles off (`party.left`, `npcs.update_thrall`), and strikes no sooner for it.
   46 walks: 43 frames free at the most, 56 in all; with `HURRY`, `RUNS` and `UNSEEN` at 1 it fails every walk of `warrens_3` (389 to 679). If it goes over, look first at the frames free to run: those are his own feet.
+  - **No way at all** (owner, 2027-01-02): past `LOST` 11 (so at 12 tiles, it was 15) he steps out beside the hero. 39 walks of `warrens_3` before and after: 48 frames free to run at the most, then 28; 9 such steps, then 21, none from a tile a 2400x1080 phone shows.
+  - **Still over now and then, in the Hollow** (1 walk in 50, before and after): there the way is free and he is only slow. `npcs.update_npcs` drops what is left of a frame each time one reaches a tile, as the hero's step did before `step_over` (`main.gd`), so at 20 frames a second
+    `UNSEEN` 2.4 is about 2. Carried over, in a trial that is not in the game: 36 walks, 26 frames at the most.
 - **The Lookout:** 4/10, then 6/10 after one send-back: the hero is found at a glance in all four screens. What holds it under 7: how dark the dungeons are (not the party's), numbers and bars piled up in a fight of nine, the greeting's
   line across the hero's head, the rim a hairline over a dark ally.

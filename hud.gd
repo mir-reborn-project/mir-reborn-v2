@@ -137,7 +137,7 @@ func setup(game) -> void:
 	for i in 2:
 		var p := Vector2(12 + i * 112, 602)
 		pic("ui/flask_ring.png", p)
-		var art := pic("items/potion.png", p + Vector2(21, 19), Vector2(64, 64), Color(0.45, 0.6, 1.6) if i == 1 else Color.WHITE)
+		var art := pic("items/tonic.png" if i == 1 else "items/potion.png", p + Vector2(21, 19), Vector2(64, 64))
 		var cnt := label("0", head(), 22, CREAM, p + Vector2(64, 68), Vector2(30, 30), HORIZONTAL_ALIGNMENT_RIGHT, 5)
 		var b := flat_button(Rect2(p, Vector2(106, 106)))
 		if i == 0:
@@ -153,13 +153,15 @@ func setup(game) -> void:
 	# T69: the Salts ring and its list
 	var sp := Vector2(12 + 2 * 112, 602)
 	pic("ui/flask_ring.png", sp)
-	salt_art = pic("items/potion.png", sp + Vector2(21, 19), Vector2(64, 64), Color(1.5, 1.4, 1.1))
+	salt_art = pic("items/salt.png", sp + Vector2(21, 19), Vector2(64, 64))
 	salt_count = label("0", head(), 22, CREAM, sp + Vector2(64, 68), Vector2(30, 30), HORIZONTAL_ALIGNMENT_RIGHT, 5)
 	salt_button = flat_button(Rect2(sp, Vector2(106, 106)))
 	salt_button.pressed.connect(func() -> void:
 		var was := salt_panel.visible
 		g.close_panels()     # T182
-		salt_panel.visible = not was)
+		salt_panel.visible = not was
+		for id: String in salt_rows:      # asked for as the list opens, not at the start
+			(salt_rows[id] as Button).icon = g.item_icon(id))
 	salt_panel = Control.new()
 	salt_panel.visible = false
 	into.add_child(salt_panel)
@@ -176,6 +178,7 @@ func setup(game) -> void:
 		b.add_theme_font_override("font", head())
 		b.add_theme_font_size_override("font_size", 20)
 		b.position = Vector2(sp.x, 468 + si * 42)
+		b.expand_icon = true
 		b.size = Vector2(292, 38)
 		b.pressed.connect(func() -> void:
 			var it: Dictionary = g.Inventory.info(id)
@@ -436,17 +439,22 @@ func refresh() -> void:
 		party_box.queue_redraw()
 	var tp: int = g.talents.available(inv.level)
 	talent_label.text = "TALENTS (%d)" % tp if tp > 0 else "TALENTS"
-	potion_count.text = str(inv.potions)
-	tonic_count.text = str(inv.tonics)
+	potion_count.text = str(inv.on_belt("potion"))
+	tonic_count.text = str(inv.on_belt("tonic"))
+	# the ring shows the size he would drink now
+	var sip: String = inv.next_drink("potion", g.max_hp() - g.hero_hp, g.skills.heal_factor())
+	var dram: String = inv.next_drink("tonic", g.max_mp() - g.hero_mp)
+	potion_art.texture = g.item_icon(sip if sip != "" else "potion")
+	tonic_art.texture = g.item_icon(dram if dram != "" else "tonic")
 	salt_count.text = str(inv.salt_total())
-	salt_art.modulate = Color(1.5, 1.4, 1.1) if inv.salt_total() > 0 and not g.hero_dead else Color(0.4, 0.4, 0.4, 0.8)
+	salt_art.modulate = Color.WHITE if inv.salt_total() > 0 and not g.hero_dead else Color(0.4, 0.4, 0.4, 0.8)
 	for id: String in salt_rows:
 		(salt_rows[id] as Button).text = "%s   x%d" % [g.Inventory.info(id)["name"], inv.salts[id]]
 		(salt_rows[id] as Button).disabled = inv.salts[id] <= 0
 	refresh_light()
 	var busy: bool = g.potion_cd > 0.0 or g.hero_dead
-	potion_art.modulate = Color.WHITE if inv.potions > 0 and not busy else Color(0.4, 0.4, 0.4, 0.8)
-	tonic_art.modulate = Color(0.45, 0.6, 1.6) if inv.tonics > 0 and not busy else Color(0.25, 0.3, 0.4, 0.8)
+	potion_art.modulate = Color.WHITE if sip != "" and not busy else Color(0.4, 0.4, 0.4, 0.8)
+	tonic_art.modulate = Color.WHITE if dram != "" and not busy else Color(0.4, 0.4, 0.4, 0.8)
 	for id: String in ability_buttons:
 		var cl: float = g.abilities.left(id)
 		var full: float = g.abilities.cooldown_of(id)

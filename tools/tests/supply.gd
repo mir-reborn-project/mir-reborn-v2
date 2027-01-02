@@ -1,6 +1,7 @@
 # T69 supply test: potions are carried (no refill on a map load or a death, belt of 20),
 # the three salts (Homeward, Daylight, Drifting), death wakes you in the salt chapel (T204),
 # and a save made out in the heath loads there. T169: Continue through a real save, a fresh game and the start screen;
+# three sizes of potion and tonic on one belt, and packs of six that stack in the bag and open there at a second tap;
 # no Drifting Salt into shut-in ground; Daylight Salt from every floor; a salt, the boat and a rush in the middle of a step.
 #   godot --headless --path . --fixed-fps 60 -s tools/tests/supply.gd
 extends SceneTree
@@ -24,6 +25,8 @@ func _process(delta: float) -> bool:
 	return false
 func finish() -> void:
 	run()
+	sizes()
+	packs()
 	drift()
 	mouths()
 	await on_the_run()
@@ -113,6 +116,115 @@ func run() -> void:
 	inv.gold = 0
 	for id in I.SALT_IDS:
 		inv.salts[id] = 0
+	inv.save()
+
+func empty_belt() -> void:
+	g.inv.potions = 0
+	g.inv.tonics = 0
+	for id: String in g.inv.bigger:
+		g.inv.bigger[id] = 0
+
+# Owner request, 2027-01-02: small, medium and large, sharing the belt; the ring drinks the one that fits
+func sizes() -> void:
+	var inv = g.inv
+	var I = g.Inventory
+	for kind: String in I.DRINKS:
+		var small: String = I.DRINKS[kind][0]
+		for id: String in I.DRINKS[kind]:
+			check(I.info(id)["slot"] == kind and I.buy_price(id) * I.gives(small) == I.buy_price(small) * I.gives(id), "%s: a gold buys as much in any size" % id)
+			var pack := id + "_pack"
+			check(I.info(pack)["holds"] == id and I.info(pack)["count"] == 6 and I.buy_price(pack) == 6 * I.buy_price(id), "%s holds six and costs six" % pack)
+			for it: String in [id, pack]:
+				check(g.item_icon(it) != null and g.item_icon(it).get_width() >= 96, "%s has its picture" % it)
+				check(it in I.Items.ware_ids(15), "Odric stocks %s" % it)
+	check(g.item_icon("potion").atlas == g.item_icon("potion_large") and g.item_icon("potion").get_width() > g.item_icon("potion_medium").get_width(), "three sizes, one picture, the small one with the most air round it")
+	check(not "potion_medium" in I.Items.ware_ids(4) and "potion_medium" in I.Items.ware_ids(5) and "potion_large_pack" in I.Items.ware_ids(9), "the bigger ones come with the levels")
+	for rarity: String in I.Items.RARITY:
+		check(not I.Items.elite_pool(rarity, true).any(func(id: String) -> bool: return I.info(id)["slot"] in ["pack", "potion", "tonic"]), "no elite's %s find is a bottle" % rarity)
+	check(I.Items.ware_ids(15).all(func(id: String) -> bool: return g.item_icon(id) != null), "nothing Odric sells is a blank slot")
+	g.hud.salt_button.pressed.emit()
+	check(g.hud.salt_panel.visible and g.hud.salt_rows["salt_day"].icon == g.item_icon("salt_day"), "the Salts ring's list shows them")
+	g.close_panels()
+	empty_belt()
+	inv.potions = 10
+	inv.bigger["potion_medium"] = 9
+	check(inv.add("potion_large") and inv.on_belt("potion") == 20, "the sizes share the belt")
+	check(not inv.add("potion") and not inv.add("potion_medium") and inv.cannot_buy("potion_large") != "" and inv.add("tonic"), "20 in all is full, and the tonics have their own 20")
+	check([10, 25, 49, 50, 99, 100, 300].map(func(n: int) -> String: return inv.next_drink("potion", n)) == ["potion", "potion", "potion", "potion_medium", "potion_medium", "potion_large", "potion_large"], "he drinks the largest that all goes in")
+	check(inv.next_drink("potion", 55, 1.2) == "potion" and inv.next_drink("potion", 60, 1.2) == "potion_medium", "Brine Blood counts in it")
+	empty_belt()
+	check(inv.next_drink("potion", 50) == "", "an empty belt pours nothing")
+	inv.bigger["potion_large"] = 2
+	check(inv.next_drink("potion", 5) == "potion_large", "with large ones alone he drinks a large one")
+	inv.level = 12
+	g.hero_dead = false
+	g.hero_hp = g.max_hp() - 120
+	g.potion_cd = 0.0
+	g.update_ui(0.016)
+	check(g.hud.potion_count.text == "2" and g.hud.potion_art.texture == g.item_icon("potion_large"), "the ring counts every size and shows the one he would drink")
+	g.drink_potion()
+	check(g.hero_hp == g.max_hp() - 20 and inv.held("potion_large") == 1, "a large potion heals 100 (%d of %d)" % [g.hero_hp, g.max_hp()])
+	inv.bigger["tonic_medium"] = 1
+	g.hero_mp = 0
+	g.potion_cd = 0.0
+	var full: int = g.max_mp()
+	g.drink_tonic()
+	check(g.hero_mp == mini(60, full) and inv.on_belt("tonic") == 0, "a medium tonic restores 60 mana (%d of %d)" % [g.hero_mp, full])
+	inv.level = 1
+	g.hero_hp = g.max_hp()
+	g.hero_mp = g.max_mp()
+
+func packs() -> void:
+	var inv = g.inv
+	var I = g.Inventory
+	var ui = g.bag_ui
+	empty_belt()
+	inv.clear_bag()
+	inv.gold = 1000
+	inv.potions = 3
+	check(inv.buy("potion_pack") and inv.buy("potion_pack") and inv.gold == 280, "two packs bought for 720")
+	inv.add("ashwood_sabre")
+	check(inv.bag == ["potion_pack", "ashwood_sabre"] and inv.count_of("potion_pack") == 2 and inv.potions == 3, "they stack in one slot of the bag, still shut")
+	var other = I.new()
+	inv.bigger["tonic_large"] = 4
+	inv.save()
+	other.load_save()
+	check(other.count_of("potion_pack") == 2 and other.held("tonic_large") == 4 and other.potions == 3, "the stack and the sizes are saved")
+	g.toggle_bag()
+	ui.bag_buttons[0].pressed.emit()
+	check(inv.potions == 3 and ui.action_button.text == "Open" and not ui.action_button.disabled, "a first tap reads the pack")
+	ui.bag_buttons[1].pressed.emit()
+	ui.bag_buttons[0].pressed.emit()
+	check(inv.potions == 3, "a tap elsewhere between the two opens nothing")
+	ui.bag_buttons[0].pressed.emit()
+	check(inv.potions == 9 and inv.count_of("potion_pack") == 1 and ui.details.text.contains("6 Small Healing Potions"), "a second tap opens one: six on the belt (%d)" % inv.potions)
+	ui.bag_buttons[0].pressed.emit()
+	check(inv.potions == 9 and ui.selected == {"bag": 0}, "a third tap only reads the next")
+	inv.potions = 15
+	ui.refresh()
+	check(ui.action_button.disabled and ui.details.text.contains("room for only 5 more"), "with room for five it says so")
+	ui.bag_buttons[0].pressed.emit()
+	check(inv.potions == 15 and inv.count_of("potion_pack") == 1, "and stays shut: nothing is lost")
+	inv.potions = 14
+	ui.refresh()
+	ui._on_action()
+	check(inv.potions == 20 and inv.bag == ["ashwood_sabre"], "Open does the same, and the last pack frees its slot")
+	ui.bag_buttons[0].pressed.emit()
+	ui.bag_buttons[0].pressed.emit()
+	check(inv.bag == ["ashwood_sabre"] and inv.worn("weapon") != "ashwood_sabre", "a second tap on a sword does nothing")
+	g.toggle_bag()
+	# an old save, from before the sizes
+	var f := FileAccess.open(I.SAVE_PATH, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"potions": 7, "tonics": 2, "bag": []}))
+	f.close()
+	other = I.new()
+	other.load_save()
+	check(other.potions == 7 and other.on_belt("potion") == 7 and other.on_belt("tonic") == 2, "an old save's potions are small ones")
+	empty_belt()
+	inv.clear_bag()
+	inv.potions = 5
+	inv.tonics = 5
+	inv.gold = 0
 	inv.save()
 
 # T169 (1.2): open ground with no way out. T172: found, not typed (the crags' tops and ledges; it moves with the land)

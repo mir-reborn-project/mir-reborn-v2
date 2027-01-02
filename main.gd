@@ -82,9 +82,7 @@ const REGEN_DELAY := 4.0      # seconds without taking damage before regen start
 const REGEN_RATE := 6.0       # HP per second once regenerating
 const SALT_CAST := 2.0   # T69: seconds to read a salt; a hit breaks it
 const SALT_DRIFT_MIN := 30   # tiles the Drifting Salt carries you at least
-const POTION_HEAL := 25
 const POTION_COOLDOWN := 1.5
-const TONIC_RESTORE := 30
 const MP_REGEN_BASE := 0.5    # mana per second, plus MP_REGEN_PCT of max
 const MP_REGEN_PCT := 0.02
 
@@ -132,7 +130,6 @@ var mobs := Monsters.new()    # monsters and bosses (monsters.gd)
 var folk := Npcs.new()        # townsfolk, sentries, animals, the crew's steps (npcs.gd)
 var painter := Painter.new()  # what is drawn each frame over the map (painter.gd)
 var ground_items: Array = []
-var item_icons := {}
 var last_pickup_tile := Vector2i(-1, -1)
 var inv = Inventory.new()
 var bag_ui: Control
@@ -784,6 +781,7 @@ func build_ui() -> void:
 	layer.add_child(shop_ui)
 	shop_ui.setup(inv)
 	shop_ui.sound = sound
+	bag_ui.sound = sound
 	train_ui = TrainUI.new()
 	train_ui.visible = false
 	layer.add_child(train_ui)
@@ -1201,21 +1199,23 @@ func tap_world(p: Vector2) -> void:
 
 
 func drink_potion() -> void:
-	if hero_dead or inv.potions <= 0 or potion_cd > 0.0 or hero_hp >= max_hp():
+	var id: String = inv.next_drink("potion", max_hp() - hero_hp, skills.heal_factor())
+	if hero_dead or id == "" or potion_cd > 0.0 or hero_hp >= max_hp():
 		return
-	inv.use_potion()
+	inv.drink(id)
 	potion_cd = POTION_COOLDOWN
-	var healed := mini(roundi(POTION_HEAL * skills.heal_factor()), max_hp() - hero_hp)   # Brine Blood
+	var healed := mini(roundi(Inventory.gives(id) * skills.heal_factor()), max_hp() - hero_hp)   # Brine Blood
 	hero_hp += healed
 	add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -120), "+%d" % healed, Color(0.4, 1.0, 0.4))
 
 
 func drink_tonic() -> void:
-	if hero_dead or inv.tonics <= 0 or potion_cd > 0.0 or hero_mp >= max_mp():
+	var id: String = inv.next_drink("tonic", max_mp() - hero_mp)
+	if hero_dead or id == "" or potion_cd > 0.0 or hero_mp >= max_mp():
 		return
-	inv.use_tonic()
+	inv.drink(id)
 	potion_cd = POTION_COOLDOWN
-	var gained := mini(TONIC_RESTORE, max_mp() - hero_mp)
+	var gained := mini(Inventory.gives(id), max_mp() - hero_mp)
 	hero_mp += gained
 	add_floater(grid_to_screen(Vector2(player)) + Vector2(0, -120), "+%d MP" % gained, Color(0.45, 0.65, 1.0))
 
@@ -2229,10 +2229,7 @@ func item_at(t: Vector2i) -> bool:
 
 
 func item_icon(id: String) -> Texture2D:
-	if not item_icons.has(id):
-		var path := "res://items/%s.png" % id
-		item_icons[id] = load(path) if ResourceLoader.exists(path) else null
-	return item_icons[id]
+	return InventoryUI.icon_of(id)
 
 
 func pick_up_at(t: Vector2i, everything: bool) -> void:

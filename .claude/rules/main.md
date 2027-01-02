@@ -74,6 +74,10 @@ here, not to CLAUDE.md.
 
 - Supply (T69): potions and tonics are carried (belt 20 each, `Inventory.BELT_MAX`/`TONIC_MAX`), never refilled by a map load or a death; Odric sells three salts (`salt_home`, `salt_day`, `salt_drift`; `Inventory.salts`, `SALT_MAX` 20) read from the HUD's Salts ring (`hud.salt_panel`; `main.use_salt`, 2 s `SALT_CAST`, a hit cancels). Death wakes you on the beach at Saltmere, where the salt chapel will stand (`respawn_hero`, T204: `party.md`). Dungeon maps carry `"mouth": [map, marker]`. The save keeps `map`/`tile` (`inv.where`); `main.resume_position` loads them after the start screen. `tools/tests/supply.gd`.
 
+- Potions in three sizes and packs of six (owner, 2027-01-02): the small ones are still `inv.potions`/`inv.tonics` (ids `potion`, `tonic`), the rest `inv.bigger` (`potion_medium`, `potion_large`, and the tonics'). Count a kind with `inv.on_belt("potion")`, never
+  `inv.potions` alone: all sizes share its 20 places. The ring drinks `inv.next_drink(kind, missing)`, the largest that all goes in, else the smallest he has, and shows that one. What each gives back is in `data/items.gd` (`heal`, `restore_mp`); medium is sold from level 5, large from 9. A pack
+  (slot `"pack"`, `holds`, `count`) stacks in the bag and `inv.open_pack` pours it onto the belt whole, or not at all. Packs are in the chests and on the two bosses. The bosses were weighed (T203, `fight_bot.gd`) with ten small potions. `supply.gd`.
+
 - No markers at the entrances (T168): only a `"stair"` or `"needs_clear"` portal draws its mark, name and light
   (`portal_marked`); any other is what is built there, and a tap on it (`portal_at`, from `tap_world`) targets its tile.
 

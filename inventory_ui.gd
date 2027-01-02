@@ -1,7 +1,8 @@
 extends Control
 # The equipment window (owner request, 2027-01-01): the hero in his niche as he is dressed now, the fourteen slots
 # round him, what he is worth in numbers, and his bag. Built in code. Toggle with the Bag button or the I key.
-# Tap a thing to read it against what he wears, then Equip / Take off / Drop. An empty slot shows what it is for.
+# Tap a thing to read it against what he wears, then Equip / Take off / Drop. An empty slot shows what it is for. A pack of potions
+# opens at a second tap (or Open): its six go on the belt.
 
 signal drop_requested(id: String)
 
@@ -31,6 +32,8 @@ void fragment() {
 var inv
 var numbers: Callable         # main.hero_numbers: [[name, value], ...]
 var selected := {}            # {"bag": index} or {"slot": slot_name}
+var note := ""                # what came out of the pack just opened, until the next tap
+var sound: Node               # main.gd's sound player
 var slot_buttons := {}
 var bag_buttons: Array[Button] = []
 var title: Label
@@ -55,6 +58,7 @@ func setup(inventory, hero_numbers: Callable) -> void:
 	inv = inventory
 	numbers = hero_numbers
 	inv.changed.connect(refresh)
+	visibility_changed.connect(func() -> void: note = "")
 	visibility_changed.connect(_dress)
 	_build()
 	refresh()
@@ -64,13 +68,28 @@ func icon(id: String) -> Texture2D:
 	return icon_of(id)
 
 
-# Item icon (res://items/<id>.png), cached; null for "" or a missing file.
+# How much of its square a size fills: the three sizes of a bottle, and of a pack, are one picture (the browser build keeps every
+# picture raw, and it has no room for three of each).
+const SHARE := {"potion": {"S": 0.78, "M": 0.89}, "tonic": {"S": 0.78, "M": 0.89}, "pack": {"S": 0.88, "M": 0.94}}
+
+
+# Item icon (res://items/<id>.png, or its "icon"'s), cached; null for "" or a missing file.
 static func icon_of(id: String) -> Texture2D:
 	if id == "":
 		return null
 	if not icons.has(id):
-		var path := "res://items/%s.png" % id
-		icons[id] = load(path) if ResourceLoader.exists(path) else null
+		var it := Inventory.info(id)
+		var path := "res://items/%s.png" % it.get("icon", id)
+		var pic: Texture2D = load(path) if ResourceLoader.exists(path) else null
+		var share: float = SHARE.get(it.get("slot", ""), {}).get(it.get("size", ""), 1.0)
+		if pic != null and share < 1.0:
+			var small := AtlasTexture.new()
+			small.atlas = pic
+			small.region = Rect2(Vector2.ZERO, pic.get_size())
+			var air := (pic.get_size() / share).round() - pic.get_size()
+			small.margin = Rect2((air * Vector2(0.5, 0.67)).round(), air)      # a little low: they stand on one shelf
+			pic = small
+		icons[id] = pic
 	return icons[id]
 
 
@@ -195,7 +214,7 @@ func _build() -> void:
 	gold_label.add_theme_color_override("font_color", UITheme.GOLD)
 	for k in Inventory.BAG_SIZE:
 		var pos := Vector2(SIDE + (k % 7) * 77.6, 424 + (k / 7) * 77.6)
-		bag_buttons.append(_slot_button(pos, CELL, _select.bind({"bag": k})))
+		bag_buttons.append(_slot_button(pos, CELL, _tap_bag.bind(k)))
 
 
 # The niche, from the wall forward: stone, a torch's light, the shade under his boots, him, what he holds, dust in the light, the frame.
@@ -278,7 +297,21 @@ func _dress() -> void:
 
 func _select(sel: Dictionary) -> void:
 	selected = sel
+	note = ""
 	refresh()
+
+
+# A first tap reads what is in the bag; a second tap on the same pack opens it.
+func _tap_bag(k: int) -> void:
+	if selected.get("bag", -1) == k and Inventory.info(selected_id()).get("slot", "") == "pack":
+		_on_action()
+	else:
+		_select({"bag": k})
+
+
+# "Healing Potions", for what a pack holds.
+static func many(id: String) -> String:
+	return str(Inventory.info(id)["name"]) + "s"
 
 
 func selected_id() -> String:
@@ -303,6 +336,10 @@ static func stat_lines(id: String) -> Array[String]:
 		lines.append("%d%% life from strikes" % roundi(it["leech"] * 100.0))
 	if it.has("restore_mp"):
 		lines.append("Restores %d mana" % it["restore_mp"])
+	if it.has("heal"):
+		lines.append("Heals %d" % it["heal"])
+	if it.has("holds"):
+		lines.append("Holds %d %s" % [it["count"], many(it["holds"])])
 	return lines
 
 
@@ -377,7 +414,7 @@ func _read(id: String) -> void:
 			details.text = "[font_size=24]%s[/font_size]\n[color=%s]Nothing worn here.\n%s[/color]" % [SLOT_NAMES[slot], DIM,
 				"Nothing in your bag fits it." if fit == 0 else "%d in your bag would fit." % fit]
 		else:
-			details.text = "[color=%s]Tap what you wear, or what you carry, to read it.[/color]" % DIM
+			details.text = note if note != "" else "[color=%s]Tap what you wear, or what you carry, to read it.[/color]" % DIM
 		return
 	# its name, what it is and fetches, what it gives: three lines, so the comparison under them always fits
 	var it := Inventory.info(id)
@@ -394,6 +431,11 @@ func _read(id: String) -> void:
 		elif slot == "stone":     # T182: a stone goes into a ring in the Talents panel, not on the hero
 			text += "\n[color=%s]Set it in Talents.[/color]" % DIM
 		action_button.disabled = goes == ""
+		if slot == "pack":
+			var why: String = inv.cannot_open(id)
+			text += "\n[color=%s]%s[/color]\n%s" % [DIM, belt_line(inv, it["holds"]), "Tap it again to open it." if why == "" else "[color=%s]%s.[/color]" % [LESS, why]]
+			action_button.text = "Open"
+			action_button.disabled = why != ""
 		drop_button.disabled = false
 	else:
 		action_button.text = "Take Off"
@@ -401,6 +443,34 @@ func _read(id: String) -> void:
 		if action_button.disabled:
 			text += "\n[color=%s]Your bag is full.[/color]" % DIM
 	details.text = text
+
+
+# "On your belt: 5 S, 2 M, 1 L  (8 of 20)", for a potion's or a tonic's kind.
+static func belt_line(from, id: String) -> String:
+	var kind: String = Inventory.info(id)["slot"]
+	var has: Array = Inventory.DRINKS[kind].filter(func(d: String) -> bool: return from.held(d) > 0).map(func(d: String) -> String: return "%d %s" % [from.held(d), Inventory.info(d)["size"]])
+	return "On your belt: %s  (%d of %d)" % [", ".join(has) if not has.is_empty() else "none", from.on_belt(kind), Inventory.belt_max(kind)]
+
+
+# Small, medium or large: its letter in the slot's top-left corner.
+static func size_mark(b: Button, id: String) -> void:
+	var l: Label = b.get_node_or_null("Size")
+	var letter: String = Inventory.info(id).get("size", "")
+	if l == null:
+		if letter == "":
+			return
+		l = Label.new()
+		l.name = "Size"
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var wee := b.size.x < 60.0      # the shop's: clear of the bottle's cap
+		l.position = Vector2(4, -2) if wee else Vector2(6, 1)
+		l.add_theme_font_size_override("font_size", 12 if wee else 16)
+		l.add_theme_color_override("font_color", Color(0.93, 0.89, 0.8))
+		l.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+		l.add_theme_constant_override("outline_size", 5)
+		b.add_child(l)
+	l.visible = letter != ""
+	l.text = letter
 
 
 # T140: a stack's count in the slot's bottom-right corner (hidden for 1).
@@ -426,6 +496,7 @@ static func count_mark(b: Button, n: int) -> void:
 
 func _style(b: Button, id: String, is_selected: bool, n: int = 1) -> void:
 	count_mark(b, n)
+	size_mark(b, id)
 	b.icon = icon(id)
 	var col := Inventory.rarity_color(id) if id != "" else Color(0.3, 0.26, 0.22)
 	if is_selected:
@@ -448,6 +519,16 @@ func _style(b: Button, id: String, is_selected: bool, n: int = 1) -> void:
 
 
 func _on_action() -> void:
+	var it := Inventory.info(selected_id())
+	if selected.has("bag") and it.get("slot", "") == "pack":
+		var n: int = inv.open_pack(selected["bag"])
+		if n > 0:      # let go of it, so a third tap reads the next pack and never opens it
+			_select({})
+			note = "[font_size=25]%d %s[/font_size]\n[color=%s]%s[/color]" % [n, many(it["holds"]), DIM, belt_line(inv, it["holds"])]
+			refresh()
+			if sound != null:
+				sound.play("pickup")
+		return
 	if selected.has("bag"):
 		inv.equip(selected["bag"])
 	elif selected.has("slot"):

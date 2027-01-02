@@ -65,6 +65,10 @@ here, not to CLAUDE.md.
   drawn on him yet. The carvings in empty slots, `frame9.png` and `well9.png` are `python3 tools/gen_ui.py --equipment`. Keep the window's top right clear: the
   Dev and Note buttons lie over it at 16:9. `tools/tests/equipment.gd`, with a screen, saves three shots.
 
+- Packs and sizes (owner, 2027-01-02): in the bag a second tap on a pack (or Open) opens it (`inventory_ui._tap_bag`), then lets go of it, so a third tap only reads the next. `InventoryUI.size_mark` puts S, M or L in a slot's top-left corner (an item's `"size"`). Odric's wares are on two
+  tabs, Supplies and Gear (`shop_ui._tab_of`: worn or not), eighteen at most on each; Supplies is full. The bottles and packs are `python3 tools/render_items.py --bottles` (128 px, twice the other icons: a ball of glass, no neck, a brown wooden cap, brown twine tied round its foot with the ends
+  hanging); the Salts ring has one of its own, `items/salt.png`.
+
 - `fps_label.gd` (owner, 2026-12-27): "58 fps, low 31" between the Dev button and the minimap, in builds with the dev menu only: the last second's average, and the pace its longest
   frame alone would make. By the clock, not `delta`; 60 is the most (`run/max_fps`).
 - T182: a panel calls `main.close_panels()` as it opens (add a new panel to it). `folk.beckons(n)` says whether a figure has

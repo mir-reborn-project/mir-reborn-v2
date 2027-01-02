@@ -93,6 +93,18 @@ func _process(delta: float) -> bool:
 			var tab_off: bool = inv.sold.is_empty() and ui.sold_tab.disabled and ui.tab == "wares"
 			bb_ok = bb_ok and "ashwood_sabre" in inv.bag and inv.gold == before
 			check(bb_ok, "bought the sabre back (gold %d, was %d before the sale)" % [inv.gold, before])
+			# two tabs: what is used up and what is worn, each laid from the top; every ware is on one of them
+			inv.level = 15
+			var seen := 0
+			for tab: String in ["wares", "gear"]:
+				ui._set_tab(tab)
+				var up: Array = range(ui.stock_buttons.size()).filter(func(k: int) -> bool: return ui.stock_buttons[k].visible)
+				seen += up.size()
+				check(up.all(func(k: int) -> bool: return (I.info(ui.wares()[k])["slot"] in I.SLOTS) == (tab == "gear")), "%s holds its own kind" % tab)
+				check(ui.stock_buttons[up[0]].position == ui._ware_at(0) and up.size() <= 18, "%s: %d wares, from the top, above the text" % [tab, up.size()])
+			check(seen == ui.wares().size(), "no ware is left off the tabs")
+			ui._set_tab("wares")
+			inv.level = lv
 			# too little gold: the refusal keeps the sabre with him
 			inv.sell(inv.bag.find("ashwood_sabre"))
 			inv.gold = 0

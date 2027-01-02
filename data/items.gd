@@ -2,7 +2,7 @@
 #
 # Item fields:
 #   name, slot, rarity. Worn: "head" / "neck" / "shoulders" / "cloak" / "armour" (the chest) / "wrists" / "hands" / "belt" / "legs" /
-#                    "feet" / "ring" (two of them) / "weapon" / "offhand". Not worn: "potion" / "tonic" / "salt" / "light" / "stone" / "trophy".
+#                    "feet" / "ring" (two of them) / "weapon" / "offhand". Not worn: "potion" / "tonic" / "salt" / "light" / "stone" / "trophy" / "pack".
 #                    Only weapon, armour and ring have items yet; one for another slot needs its row here, its icon and a place in LOOT,
 #                    CHESTS or SHOP_STOCK, and nothing else (elite_pool takes everything worn)
 #   dmg [min, max]   added to the hero's base damage
@@ -10,6 +10,8 @@
 #   regen            extra HP per second, always on (even in combat)
 #   value            the merchant's price in gold; he buys it back for SELL_RATE of that
 #   leech            share of the Strike's damage that heals you (T124; under data/stones.gd LEECH_CAP)
+#   heal, restore_mp what a potion or a tonic gives back; "size" "S" / "M" / "L" is the letter on its slot
+#   holds, count     a pack (slot "pack"): what is in it (a potion's or a tonic's id) and how many; it is opened in the bag onto the belt
 #   stone, grade     a stone (slot "stone", T124): its kind in data/stones.gd and "rough" / "cut" / "polished"
 # Icons are res://items/<id>.png (made by tools/gen_items.py; replaceable).
 
@@ -44,8 +46,22 @@ const ITEMS := {
 	"mending_ring": {"name": "Ring of Mending", "slot": "ring", "rarity": "magic", "regen": 1.0, "value": 150},
 	"cinder_ring": {"name": "Cinder Ring", "slot": "ring", "rarity": "rare", "dmg": [2, 2], "hp": 10, "value": 380},
 
-	"potion": {"name": "Healing Potion", "slot": "potion", "rarity": "common", "value": 60},
-	"tonic": {"name": "Mana Tonic", "slot": "tonic", "rarity": "common", "restore_mp": 30, "value": 40},
+	# Owner request, 2027-01-02: three sizes of each, a gold buying the same health whatever the size. "potion" and "tonic" are the small
+	# ones (every save's), all sizes of a kind share the belt's places, and the ring drinks the one that fits (Inventory.next_drink).
+	"potion": {"name": "Small Healing Potion", "slot": "potion", "size": "S", "rarity": "common", "heal": 25, "value": 60},
+	"potion_medium": {"name": "Medium Healing Potion", "slot": "potion", "size": "M", "rarity": "common", "heal": 50, "value": 120},
+	"potion_large": {"name": "Large Healing Potion", "slot": "potion", "size": "L", "rarity": "common", "heal": 100, "value": 240},
+	"tonic": {"name": "Small Mana Tonic", "slot": "tonic", "size": "S", "rarity": "common", "restore_mp": 30, "value": 40},
+	"tonic_medium": {"name": "Medium Mana Tonic", "slot": "tonic", "size": "M", "rarity": "common", "restore_mp": 60, "value": 80},
+	"tonic_large": {"name": "Large Mana Tonic", "slot": "tonic", "size": "L", "rarity": "common", "restore_mp": 120, "value": 160},
+	# The same day: packs of six. They stack in the bag; a second tap there puts the six on the belt (Inventory.open_pack). A pack costs
+	# what its six would.
+	"potion_pack": {"name": "Pack of Small Potions", "slot": "pack", "size": "S", "holds": "potion", "count": 6, "rarity": "common", "value": 360},
+	"potion_medium_pack": {"name": "Pack of Medium Potions", "slot": "pack", "size": "M", "holds": "potion_medium", "count": 6, "rarity": "common", "value": 720},
+	"potion_large_pack": {"name": "Pack of Large Potions", "slot": "pack", "size": "L", "holds": "potion_large", "count": 6, "rarity": "common", "value": 1440},
+	"tonic_pack": {"name": "Pack of Small Tonics", "slot": "pack", "size": "S", "holds": "tonic", "count": 6, "rarity": "common", "value": 240},
+	"tonic_medium_pack": {"name": "Pack of Medium Tonics", "slot": "pack", "size": "M", "holds": "tonic_medium", "count": 6, "rarity": "common", "value": 480},
+	"tonic_large_pack": {"name": "Pack of Large Tonics", "slot": "pack", "size": "L", "holds": "tonic_large", "count": 6, "rarity": "common", "value": 960},
 	# T69: salts ride the belt (Inventory.salts), read from the HUD's Salts ring (main.use_salt). Names are placeholders.
 	"salt_home": {"name": "Homeward Salt", "slot": "salt", "salt": "home", "rarity": "common", "value": 25, "text": "Takes you to Saltmere's plaza. A hit breaks the spell."},
 	"salt_day": {"name": "Daylight Salt", "slot": "salt", "salt": "day", "rarity": "common", "value": 15, "text": "From a dungeon, to its mouth."},
@@ -97,7 +113,7 @@ static func own(id: String, hero_class: String) -> String:
 static func elite_pool(rarity: String, deep: bool) -> Array:
 	return ITEMS.keys().filter(func(id: String) -> bool:
 		var it: Dictionary = ITEMS[id]
-		return it["rarity"] == rarity and it["slot"] not in ["potion", "tonic", "stone", "light"] and not it.has("set_apart") and (deep or not it.has("deep")))
+		return it["rarity"] == rarity and it["slot"] not in ["potion", "tonic", "pack", "stone", "light"] and not it.has("set_apart") and (deep or not it.has("deep")))
 
 
 # The Saltmere merchant's wares. Each entry: "id" (an ITEMS key) and optional
@@ -106,7 +122,17 @@ static func elite_pool(rarity: String, deep: bool) -> Array:
 # buying it from you (rounded down, at least 1 gold).
 const SHOP_STOCK := [
 	{"id": "potion"},
+	{"id": "potion_medium", "lv": 5},
+	{"id": "potion_large", "lv": 9},
+	{"id": "potion_pack"},
+	{"id": "potion_medium_pack", "lv": 5},
+	{"id": "potion_large_pack", "lv": 9},
 	{"id": "tonic"},
+	{"id": "tonic_medium", "lv": 5},
+	{"id": "tonic_large", "lv": 9},
+	{"id": "tonic_pack"},
+	{"id": "tonic_medium_pack", "lv": 5},
+	{"id": "tonic_large_pack", "lv": 9},
 	{"id": "salt_home"},
 	{"id": "salt_day"},
 	{"id": "salt_drift"},
@@ -216,7 +242,8 @@ const LOOT := {
 	# T170: the lower floors' own kinds (T138): the Warrens' as an Ashen Fox, the Deep's as Barrow Bones
 	"gnawer": [
 		{"chance": 0.8, "gold": [12, 26]},
-		{"chance": 0.2, "item": "potion"},
+		{"chance": 0.14, "item": "potion"},
+		{"chance": 0.06, "item": "potion_medium"},
 		{"chance": 0.12, "one_of": ["bronze_blade", "padded_tunic", "copper_band", "wreckers_hatchet"]},
 		{"chance": 0.06, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring"]},
 		{"chance": 0.03, "stone": "rough"},   # T124: the Warrens' floors
@@ -225,7 +252,8 @@ const LOOT := {
 	],
 	"cinder_gnawer": [
 		{"chance": 0.8, "gold": [16, 32]},
-		{"chance": 0.2, "item": "potion"},
+		{"chance": 0.12, "item": "potion"},
+		{"chance": 0.08, "item": "potion_medium"},
 		{"chance": 0.12, "one_of": ["bronze_blade", "padded_tunic", "copper_band", "wreckers_hatchet"]},
 		{"chance": 0.06, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring"]},
 		{"chance": 0.03, "stone": "rough"},   # T124: the Warrens' floors
@@ -255,8 +283,7 @@ const LOOT := {
 	],
 	"ember": [
 		{"chance": 1.0, "gold": [60, 100]},
-		{"chance": 1.0, "item": "potion"},
-		{"chance": 1.0, "item": "potion"},
+		{"chance": 1.0, "item": "potion_pack"},
 		{"chance": 1.0, "one_of": ["dens_fang", "emberhide_vest", "cinder_ring"]},
 		{"chance": 0.35, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring"]},
 		{"chance": 1.0, "stone": "cut"},   # T124: Old Ember one cut, always
@@ -264,6 +291,7 @@ const LOOT := {
 	"hollow_mother": [
 		{"chance": 1.0, "item": "hollow_bell"},   # T198: her own, always
 		{"chance": 0.03, "item": "keepers_light"},
+		{"chance": 1.0, "item": "potion_medium_pack"},
 		{"chance": 1.0, "stone": "polished"},   # T124: Vael one polished, always
 	],
 }
@@ -271,14 +299,15 @@ const LOOT := {
 
 # T137: the landmark rooms' chests (landmarks.gd), by dungeon: a tier up on its floors' own loot (the Warrens' kinds
 # drop gold, common gear, magic at a few in a hundred and rough stones; the Hollow Deep's gold and cut stones): magic
-# gear always, rare at a chance, a stone a grade up, a potion or a tonic.
+# gear always, rare at a chance, a stone a grade up, a bigger potion or a tonic, and now and then a pack of six.
 const CHESTS := {
 	"warrens": [
 		{"chance": 1.0, "gold": [40, 90]},
 		{"chance": 1.0, "one_of": ["ashwood_sabre", "studded_leather", "mending_ring"]},
 		{"chance": 0.15, "one_of": ["dens_fang", "emberhide_vest", "cinder_ring"]},
 		{"chance": 0.5, "stone": "cut"},
-		{"chance": 0.5, "item": "potion"},
+		{"chance": 0.5, "item": "potion_medium"},
+		{"chance": 0.2, "item": "potion_pack"},
 		{"chance": 1.0, "item": "light_candle"},   # T211
 		{"chance": 1.0, "item": "light_candle"},
 	],
@@ -288,7 +317,10 @@ const CHESTS := {
 		{"chance": 0.3, "one_of": ["tidewardens_cutlass", "barrow_blade", "emberhide_vest", "cinder_ring"]},
 		{"chance": 0.02, "item": "keepers_light"},   # T198: the one very rare find
 		{"chance": 0.35, "stone": "polished"},
-		{"chance": 0.5, "item": "tonic"},
+		{"chance": 0.5, "item": "potion_large"},
+		{"chance": 0.5, "item": "tonic_medium"},
+		{"chance": 0.2, "item": "potion_medium_pack"},
+		{"chance": 0.1, "item": "tonic_medium_pack"},
 		{"chance": 1.0, "item": "light_candle"},   # T211
 		{"chance": 1.0, "item": "light_candle"},
 		{"chance": 0.1, "item": "light_glim"},

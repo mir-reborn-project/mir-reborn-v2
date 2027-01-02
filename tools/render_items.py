@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Renders the item icons (items/<id>.png, 64x64) from small 3D models in Blender.
 
-Rings, the potion and the coins are built from primitives; the weapons are the
+Rings, the bottles and the coins are built from primitives; the weapons are the
 ones he carries (render_chars.WEAPONS, T198); armour is cut from the CC0
 Quaternius mannequin's torso (tools/render_chars.py downloads it) so garments
 have a real shape. Item ids must match data/items.gd.
@@ -11,6 +11,7 @@ have a real shape. Item ids must match data/items.gd.
     python3 tools/render_items.py --stones   (T124: only the 18 stones, ~1 min)
     python3 tools/render_items.py --weapons  (T198: only the 13 weapons, ~1 min)
     python3 tools/render_items.py --helmets  (T219: only the helmets)
+    python3 tools/render_items.py --bottles  (only the potion, the tonic, the salt and the packs of six; 128x128)
     python3 tools/render_items.py --lights   (T212: only what he sees by: a candle, a small crystal, a great one)
 """
 import math
@@ -112,7 +113,7 @@ def frame_all(sc, pad=1.12):
     inv = sc.camera.matrix_world.inverted()
     xs, ys = [], []
     for o in sc.objects:
-        if o.type != "MESH":
+        if o.type != "MESH" or o.get("unframed"):
             continue
         for v in o.data.vertices:
             c = inv @ (o.matrix_world @ v.co)
@@ -125,7 +126,8 @@ def frame_all(sc, pad=1.12):
     cam.shift_y = (min(ys) + max(ys)) / 2 / span
 
 
-def save(sc, item, tmp, fit=True, pad=1.12):
+def save(sc, item, tmp, fit=True, pad=1.12, size=SIZE):
+    sc.render.resolution_x = sc.render.resolution_y = size * SUPER
     if fit:
         frame_all(sc, pad)
     else:   # T124's stones: one fixed frame, so a grade's size shows
@@ -135,7 +137,7 @@ def save(sc, item, tmp, fit=True, pad=1.12):
     sc.render.filepath = p
     bpy.ops.render.render(write_still=True)
     os.makedirs(OUT, exist_ok=True)
-    Image.open(p).resize((SIZE, SIZE), Image.LANCZOS).save(os.path.join(OUT, item + ".png"), optimize=True)
+    Image.open(p).resize((size, size), Image.LANCZOS).save(os.path.join(OUT, item + ".png"), optimize=True)
     print("icon", item, flush=True)
 
 
@@ -265,24 +267,194 @@ def ring(item, band_m, gem_m=None):
     return sc
 
 
-def potion():
+# The bottle (owner, 2027-01-02: "a shiny glass bottle, a brown cap for a lid and no neck on the bottle", then "Rounder", then "some brown string around the
+# base of the lid. Where it is tied a little hangs down"): a ball of thick glass with a flat foot, a turned wooden cap set straight on
+# it, twine wound three times round the cap's foot and knotted in front. What shines on it is two windows of light that only the glass
+# sees. One bottle for all: what is in it is its colour, and small, medium and large are the same picture at three sizes.
+BOTTLE = 128      # twice the other icons: it lies on the HUD's rings and in the bag's cells at over 64 px on a phone
+FILLS = {         # base colour, its own glow, how far up it stands
+    "potion": ((0.36, 0.03, 0.03), (0.72, 0.07, 0.04), 0.85, 0.24),
+    "tonic": ((0.05, 0.12, 0.33), (0.10, 0.26, 0.62), 0.85, 0.24),
+    "salt": ((0.80, 0.77, 0.68), (0.9, 0.84, 0.72), 0.06, 0.14),
+}
+BALL, FOOT, MOUTH = 0.60, -0.56, 0.31      # the ball's radius, where its foot is cut flat, how wide it opens under the cap
+SIZES = {"": (0.70, 0.86), "_medium": (0.84, 0.93), "_large": (1.0, 1.0)}      # an id's ending: a bottle's share of the picture, a pack's (six are small enough)
+
+
+def ball(r, foot, top):
+    """The profile of a ball of radius r from its flat foot up to where it is `top` high, the foot's edge rounded."""
+    a0, a1 = math.asin(foot / r), math.asin(top / r)
+    low = r * math.cos(a0)
+    return [(0.01, foot), (low * 0.7, foot), (low * 0.93, foot + 0.006)] + [(r * math.cos(a), r * math.sin(a)) for a in (a0 + (a1 - a0) * (0.05 + 0.95 * k / 30) for k in range(31))]
+
+
+RIM = math.sqrt(BALL ** 2 - MOUTH ** 2)
+CAP = [(0.001, RIM - 0.03), (0.335, RIM - 0.03), (0.365, RIM), (0.365, RIM + 0.17), (0.345, RIM + 0.215), (0.29, RIM + 0.235), (0.001, RIM + 0.24)]
+
+
+def smooth_profile(prof, steps=5):
+    """The profile's corners rounded (Catmull-Rom), its ends kept."""
+    out = []
+    for i in range(len(prof) - 1):
+        p = [prof[max(0, min(len(prof) - 1, i + k))] for k in (-1, 0, 1, 2)]
+        for j in range(steps):
+            t = j / steps
+            out.append(tuple(0.5 * (2 * p[1][a] + (p[2][a] - p[0][a]) * t + (2 * p[0][a] - 5 * p[1][a] + 4 * p[2][a] - p[3][a]) * t * t
+                                    + (3 * p[1][a] - p[0][a] - 3 * p[2][a] + p[3][a]) * t ** 3) for a in (0, 1)))
+    return out + [prof[-1]]
+
+
+def grain(m, scale=0.55):
+    """The photo laid from three sides by the place in the world: wound round a turned cap it drew a spiral."""
+    nt = m.node_tree
+    tex = [n for n in nt.nodes if n.type == "TEX_IMAGE"][0]
+    tex.projection, tex.projection_blend = "BOX", 0.25
+    geo, by = nt.nodes.new("ShaderNodeNewGeometry"), nt.nodes.new("ShaderNodeVectorMath")
+    by.operation = "SCALE"
+    by.inputs["Scale"].default_value = scale
+    nt.links.new(geo.outputs["Position"], by.inputs[0])
+    nt.links.new(by.outputs["Vector"], tex.inputs["Vector"])
+    return m
+
+
+def bottle_mats(kind):
+    import render_props3d as P
+    base, glow, strength, _ = FILLS[kind]
+    glass = mat("glass_" + kind, (0.93, 0.97, 0.95), 0.015, transmission=1.0)
+    inside = mat("in_" + kind, base, 0.95 if kind == "salt" else 0.12, emit=strength, emit_rgb=glow, noise=0.35 if kind == "salt" else 0.0)
+    nt = inside.node_tree      # the light goes through and gathers low on the side away from the sun: deep above, bright below
+    b = nt.nodes["Principled BSDF"]
+    geo = nt.nodes.new("ShaderNodeTexCoord")
+    at = nt.nodes.new("ShaderNodeVectorMath")
+    at.operation = "DOT_PRODUCT"
+    at.inputs[1].default_value = (0.55, -0.35, -0.75)
+    ramp = nt.nodes.new("ShaderNodeMapRange")
+    ramp.inputs["From Min"].default_value, ramp.inputs["From Max"].default_value = -0.35, 0.62
+    ramp.inputs["To Min"].default_value, ramp.inputs["To Max"].default_value = strength * 0.12, strength
+    nt.links.new(geo.outputs["Object"], at.inputs[0])
+    nt.links.new(at.outputs["Value"], ramp.inputs["Value"])
+    face = nt.nodes.new("ShaderNodeLayerWeight")       # and its edges go deep, where one looks through the most of it
+    face.inputs["Blend"].default_value = 0.35
+    deep = nt.nodes.new("ShaderNodeMapRange")
+    deep.inputs["From Min"].default_value, deep.inputs["From Max"].default_value = 0.1, 0.8
+    deep.inputs["To Min"].default_value, deep.inputs["To Max"].default_value = 1.0, 0.1
+    both = nt.nodes.new("ShaderNodeMath")
+    both.operation = "MULTIPLY"
+    nt.links.new(face.outputs["Facing"], deep.inputs["Value"])
+    nt.links.new(ramp.outputs["Result"], both.inputs[0])
+    nt.links.new(deep.outputs["Result"], both.inputs[1])
+    nt.links.new(both.outputs["Value"], b.inputs["Emission Strength"])
+    cap = P.tinted_mat("cap", "brown_planks_03", (1.25, 0.66, 0.34), 0.42, grey=0.0, stain=0.25, stain_scale=4)
+    grain(cap)
+    string = grain(P.tinted_mat("string", "hessian_380", (0.78, 0.52, 0.30), 0.95, grey=0.0, stain=0.3, stain_scale=6), 3.0)
+    return glass, inside, cap, string
+
+
+TIE = math.radians(-86)      # where the twine is tied: in front, between the two lights on the glass
+
+
+def twine(mat, root, turn=0.0):
+    """Three turns round the cap's foot, a knot, and two ends that hang over the glass, the one longer. The objects it made."""
+    import render_props3d as P
+    import random
+    rng = random.Random(7)
+    thick = 0.027
+    made = []
+    for k in range(3):
+        z, wide = RIM - 0.012 + k * thick * 1.75, 0.365 + thick * (0.9 if k else 1.0)
+        pts = [(wide * math.cos(a), wide * math.sin(a), z + 0.008 * math.sin(a * 2 + k * 2.1)) for a in (i / 40 * math.tau for i in range(40))]
+        made.append(P.rope_line("turn", pts, thick, mat, root, cyclic=True))
+    tie = TIE + turn
+    out = 0.365 + thick * 2.2
+
+    def on(da, z, lift):      # a place on the glass (or the cap above it), `da` round from the knot, lifted off it
+        r = max(math.sqrt(max(0.0, BALL ** 2 - z ** 2)), 0.36 if z > RIM - 0.03 else 0.0) + lift
+        return (r * math.cos(tie + da), r * math.sin(tie + da), z)
+    made.append(P.rope_line("knot", [(out * math.cos(tie + 0.13 * math.cos(a)), out * math.sin(tie + 0.13 * math.cos(a)), RIM + 0.03 + 0.045 * math.sin(a)) for a in (i / 10 * math.tau for i in range(10))], thick * 1.15, mat, root, cyclic=True))
+    made.append(P.rope_line("over", [(q * math.cos(tie + d), q * math.sin(tie + d), RIM + z) for q, d, z in ((out - 0.02, -0.05, 0.1), (out + 0.045, 0.0, 0.035), (out, 0.05, -0.04))], thick * 1.15, mat, root))
+    for side, length in ((-1, 0.40), (1, 0.27)):
+        pts = [(out * math.cos(tie + side * 0.03), out * math.sin(tie + side * 0.03), RIM + 0.02)]
+        for i in range(1, 7):
+            t = i / 6
+            pts.append(on(side * (0.05 + 0.2 * t ** 0.8) + 0.03 * math.sin(t * 5), RIM - 0.01 - length * t, thick * 1.1))
+        made.append(P.rope_line("end", pts, thick * 0.95, mat, root))
+        for _ in range(4):      # its strands come apart
+            p, q = Vector(pts[-1]), Vector(pts[-1]) - Vector(pts[-2])
+            q = p + q.normalized() * 0.055 + Vector((rng.uniform(-0.03, 0.03), rng.uniform(-0.02, 0.0), rng.uniform(-0.01, 0.01)))
+            made.append(P.spar("strand", tuple(p), tuple(q), thick * 0.4, thick * 0.2, mat, root, 5))
+    return made
+
+
+def bottle(kind, mats, root, at=(0, 0, 0), turn=0.0):
+    import render_props3d as P
+    glass, inside, cap, string = mats
+    for o in twine(string, root, turn):
+        o.location = Vector(o.location) + Vector(at)
+    top = FILLS[kind][3]
+    wall = ball(BALL - 0.055, FOOT + 0.075, top)
+    for o in (P.lathe("glass", ball(BALL, FOOT, RIM), glass, root, seg=96),
+              P.lathe("inside", wall + [(wall[-1][0] - 0.01, top), (0.01, top)], inside, root, seg=96),
+              P.lathe("cap", smooth_profile(CAP, 4), cap, root, seg=64)):
+        o.location = at      # (its own middle stays the bottle's: the light in it is laid by that)
+
+
+def windows(sc):
+    """What the glass mirrors: a tall window up to the left, a thin one behind to the right. The camera never sees them."""
+    for at, size, power in (((-3.5, -1.9, 2.5), (1.9, 3.4), 13.0), ((3.2, -0.9, 0.9), (0.8, 4.6), 6.0)):
+        bpy.ops.mesh.primitive_plane_add(size=1, location=at)
+        o = bpy.context.active_object
+        o.scale = (size[0], size[1], 1)
+        o.rotation_euler = (-Vector(at)).to_track_quat("Z", "Y").to_euler()
+        o.data.materials.append(mat("window", (1, 1, 1), emit=power, emit_rgb=(1.0, 0.96, 0.88)))
+        o.visible_camera = o.visible_diffuse = o.visible_shadow = False
+        o["unframed"] = True
+
+
+def bottle_scene():
+    import render_props3d as P
     sc = scene()
-    glass = mat("glass", (0.85, 0.9, 0.95), 0.05, 0.0, transmission=0.9)
-    liquid = mat("liquid", (0.55, 0.04, 0.05), 0.2, 0.0, emit=0.6)
-    cork = mat("cork", (0.45, 0.32, 0.2), 0.9, noise=0.6)
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.5, location=(0, 0, 0))
-    bpy.context.active_object.data.materials.append(glass)
-    bpy.ops.object.shade_smooth()
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.44, location=(0, 0, -0.05))
-    lq = bpy.context.active_object
-    lq.scale = (1, 1, 0.85)
-    lq.data.materials.append(liquid)
-    bpy.ops.object.shade_smooth()
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.14, depth=0.4, location=(0, 0, 0.6))
-    bpy.context.active_object.data.materials.append(glass)
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.12, depth=0.18, location=(0, 0, 0.84))
-    bpy.context.active_object.data.materials.append(cork)
+    sc.cycles.samples = 160
+    sc.cycles.transparent_max_bounces = sc.cycles.transmission_bounces = 12
+    windows(sc)
+    return sc, P.prop_root("bottles", 0)
+
+
+def one_bottle(kind):
+    sc, root = bottle_scene()
+    bottle(kind, bottle_mats(kind), root)
     return sc
+
+
+def six_pack(kind):
+    """Six of them, three by two, in a low tray of worn boards with a batten along each side."""
+    import render_props3d as P
+    sc, root = bottle_scene()
+    mats = bottle_mats(kind)
+    root.rotation_euler = (0, 0, math.radians(-32))      # turned, so it fills a square and shows that it is two deep
+    for y in (0.63, -0.63):
+        for x in (-1.26, 0.0, 1.26):
+            bottle(kind, mats, root, (x, y, 0.0), math.radians(32 + 14 * math.sin(x * 5 + y * 3)))      # the knots to us, no two alike
+    wood = P.tinted_mat("tray", "brown_planks_03", (1.15, 0.78, 0.5), 0.8, grey=0.15, stain=0.35, stain_scale=3)
+    grain(wood, 0.4)
+    w, d, lo = 2.02, 1.4, FOOT - 0.12
+    P.wbox("floor", -w, w, -d, d, lo, lo + 0.1, wood, root, bevel=0.02)
+    for s in (-1, 1):
+        P.wbox("side", -w, w, s * d - 0.06, s * d + 0.06, lo - 0.03, lo + 0.38, wood, root, bevel=0.025)
+        P.wbox("end", s * w - 0.06, s * w + 0.06, -d, d, lo - 0.03, lo + 0.5, wood, root, bevel=0.025)
+    return sc
+
+
+def build_bottles(tmp):
+    save(one_bottle("salt"), "salt", tmp, pad=1.06, size=BOTTLE)
+    for kind in ("potion", "tonic"):
+        for end, sc, pad in (("", one_bottle(kind), 1.06), ("_pack", None, 1.02)):
+            save(sc or six_pack(kind), kind + "_large" + end, tmp, pad=pad, size=BOTTLE)
+            full = Image.open(os.path.join(tmp, "i.png"))      # as it was rendered, 3x
+            for size, share in SIZES.items():
+                px = round(BOTTLE * share[end == "_pack"])
+                im = Image.new("RGBA", (BOTTLE, BOTTLE))
+                im.paste(full.resize((px, px), Image.LANCZOS), ((BOTTLE - px) // 2, (BOTTLE - px) * 2 // 3))      # a little low: they stand on one shelf
+                im.save(os.path.join(OUT, kind + size + end + ".png"), optimize=True)
 
 
 def gold():
@@ -438,7 +610,7 @@ def build_all(tmp):
     save(ring("copper_band", mat("copper", (0.80, 0.45, 0.28), 0.35, 1.0)), "copper_band", tmp)
     save(ring("mending_ring", mat("silver", (0.82, 0.82, 0.85), 0.25, 1.0), mat("emerald", (0.15, 0.75, 0.35), 0.05, emit=0.5, transmission=0.4)), "mending_ring", tmp)
     save(ring("cinder_ring", mat("blackiron", (0.18, 0.16, 0.15), 0.5, 1.0), mat("cinder", (1.0, 0.45, 0.1), 0.2, emit=3.0)), "cinder_ring", tmp)
-    save(potion(), "potion", tmp)
+    build_bottles(tmp)
     save(gold(), "gold", tmp)
     build_stones(tmp)
     build_lights(tmp)
@@ -450,6 +622,9 @@ if __name__ == "__main__":
         if "--stones" in sys.argv:   # T124: only the 18 stones
             scene()
             build_stones(tmp)
+        elif "--bottles" in sys.argv:
+            scene()
+            build_bottles(tmp)
         elif "--lights" in sys.argv:
             build_lights(tmp)
         elif "--helmets" in sys.argv:

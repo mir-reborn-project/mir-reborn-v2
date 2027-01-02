@@ -230,6 +230,21 @@ func update_lights() -> void:
 			return
 		ls.append(Vector4(p.x, p.y, radius, strength))
 		cs.append(Vector4(col.r, col.g, col.b, pool[0]))
+	if not daylight:      # (2027-01-02: by day every one of them was worked out and none kept)
+		gather_lights(add, pool, now)
+	var count := ls.size()
+	while ls.size() < MAX_LIGHTS:
+		ls.append(Vector4.ZERO)
+		cs.append(Vector4.ZERO)
+	game.light_mat.set_shader_parameter("ambient", Vector3(amb.r, amb.g, amb.b))
+	game.light_mat.set_shader_parameter("view_size", vs)
+	game.light_mat.set_shader_parameter("count", count)
+	game.light_mat.set_shader_parameter("lights", ls)
+	game.light_mat.set_shader_parameter("colors", cs)
+
+
+# Every light near the screen, to `add`; pool[0] is set round a call for the warm pool on the stone beside it.
+func gather_lights(add: Callable, pool: Array, now: float) -> void:
 	# The hero's light first so it is never dropped.
 	var own: Dictionary = game.light.now()      # T211: what he carries (light.gd)
 	add.call(game.grid_to_screen(game.draw_grid) + Vector2(0, -20), float(own["reach"]), float(own["strength"]) * (1.0 if game.crystals.look.is_empty() else game.crystals.HERO), own["colour"])
@@ -307,15 +322,6 @@ func update_lights() -> void:
 	for n: Dictionary in game.npcs:      # T211: the party's candle ends, last, so the first to be dropped
 		if n.get("kind", "") == "mate" and n.get("alive", true) and (n["spr"] as Sprite2D).visible:
 			add.call((n["spr"] as Sprite2D).position + Vector2(0, -20), float(Lights.MATE["reach"]), float(Lights.MATE["strength"]), Lights.MATE["colour"])
-	var count := ls.size()
-	while ls.size() < MAX_LIGHTS:
-		ls.append(Vector4.ZERO)
-		cs.append(Vector4.ZERO)
-	game.light_mat.set_shader_parameter("ambient", Vector3(amb.r, amb.g, amb.b))
-	game.light_mat.set_shader_parameter("view_size", vs)
-	game.light_mat.set_shader_parameter("count", count)
-	game.light_mat.set_shader_parameter("lights", ls)
-	game.light_mat.set_shader_parameter("colors", cs)
 
 
 # Per-frame effects on the ground: embers, loot, portals, telegraphs, shadows, target.

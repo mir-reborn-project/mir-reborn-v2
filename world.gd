@@ -3381,8 +3381,9 @@ func build_splat() -> void:
 	game.splat_mat.set_shader_parameter("weights_at", Vector2(m, m))
 	game.splat_mat.set_shader_parameter("weights_size", Vector2(ws))
 	game.splat_mat.set_shader_parameter("past", float(m))
+	game.splat_mat.set_shader_parameter("heights", made[3])
+	game.splat_mat.set_shader_parameter("codes_on", 1.0)
 	if game.elev != null:      # T176: the heights, a byte a tile, for the dark at a step's foot and the worn turf on its lip
-		game.splat_mat.set_shader_parameter("heights", made[3])
 		game.splat_mat.set_shader_parameter("heights_on", 1.0)
 	var hi: Dictionary = game.map_def.get("high", {})      # ... and, where the map says, the colour of high ground
 	if game.elev != null and not hi.is_empty():
@@ -3441,8 +3442,87 @@ func splat_weights(m: int, ws: Vector2i) -> Array:
 	var out := []
 	for img: Image in imgs:
 		out.append(ImageTexture.create_from_image(img))
-	out.append(ImageTexture.create_from_image(game.elev.picture()) if game.elev != null else null)
+	out.append(ImageTexture.create_from_image(splat_codes(imgs, ws)))
 	return out
+
+
+# 2027-01-02: what ground.gdshader asks of a tile before it blends anything, in G beside the heights (R; 0 on a flat map): bits 0-3: the one
+# ground (+ 1) in this tile and its next ones in x and y, 32: one of them thinner than whole or bare, 64: the same ground, whole, in every
+# tile within reach: further than a border can wander (warp + warp_large + warp_mid: 2.3 tiles in Saltmere) from anywhere in the tile (0.5),
+# with the tile the texture blends over (1).
+func splat_codes(imgs: Array, ws: Vector2i) -> Image:
+	var w := ws.x
+	var size := w * ws.y
+	var a := (imgs[0] as Image).get_data().to_int32_array()
+	var b := (imgs[1] as Image).get_data().to_int32_array()
+	var c := (imgs[2] as Image).get_data().to_int32_array()
+	var whole := [{}, {}, {}]      # a texel's four bytes -> its ground + 1, where that is all there is
+	for k in 3:
+		for j in 4:
+			whole[k][PackedByteArray([255 if j == 0 else 0, 255 if j == 1 else 0, 255 if j == 2 else 0, 255 if j == 3 else 0]).decode_u32(0)] = k * 4 + j + 1
+	var what := PackedByteArray()      # 0 bare, 1-12 one ground, + 32 thinner than whole, 15 several
+	what.resize(size)
+	var some := [a, b, c]
+	for i in size:
+		var k := 0 if a[i] != 0 else (1 if b[i] != 0 else 2)
+		var v: int = (some[k] as PackedInt32Array)[i] & 0xFFFFFFFF
+		if v == 0:
+			continue
+		if (k == 0 and (b[i] != 0 or c[i] != 0)) or (k == 1 and c[i] != 0):
+			what[i] = 15
+			continue
+		var g: int = whole[k].get(v, 0)
+		if g == 0:
+			g = 15
+			for j in 4:
+				if v & ~(255 << (8 * j)) == 0:
+					g = (k * 4 + j + 1) | 32
+		what[i] = g
+	var bytes := PackedByteArray()
+	bytes.resize(size * 2)
+	if game.elev != null:
+		var pic: Image = game.elev.picture()
+		pic.crop(ws.x, ws.y)      # (a test's map may be bigger than the heights it borrows)
+		var hs := pic.get_data()
+		for i in size:
+			bytes[i * 2] = hs[i]
+	var square := PackedInt32Array()      # the side of the biggest square of one whole ground that ends at a tile
+	square.resize(size)
+	var cfg: Dictionary = game.map_def.get("splat", {})
+	var reach := floori(1.5 + float(cfg.get("warp", 0.4)) + float(cfg.get("warp_large", 0.0)) + float(cfg.get("warp_mid", 0.0)))
+	if "water" in game.ground_names:
+		reach = maxi(reach, 3)      # (a bank and a beach's wet band: 2.5 tiles)
+	var span := reach * 2 + 1
+	for y in range(1, ws.y):
+		for x in range(1, w):
+			var i := y * w + x
+			var g := what[i]
+			var l := what[i - 1]
+			var u := what[i - w]
+			var d := what[i - w - 1]
+			if g == l and g == u and g == d:      # most of a map
+				if g == 0 or g == 15:
+					continue
+				if g > 32:
+					bytes[(i - w - 1) * 2 + 1] |= g
+					continue
+				bytes[(i - w - 1) * 2 + 1] |= g
+				var s := mini(mini(square[i - 1], square[i - w]), square[i - w - 1]) + 1
+				square[i] = maxi(s, 2)
+				if square[i] >= span:
+					bytes[(i - reach * (w + 1)) * 2 + 1] |= 64
+				continue
+			var one := 0
+			for v: int in [g, l, u, d]:
+				if v == 0:
+					continue
+				if one == 0:
+					one = v & 15
+				elif one != v & 15:
+					one = 15
+			if one != 15 and one != 0:
+				bytes[(i - w - 1) * 2 + 1] |= one | 32
+	return Image.create_from_data(w, ws.y, false, Image.FORMAT_RG8, bytes)
 
 
 # T188: where two loose grounds ("splat" "loose") meet, each tile takes a share of its eight neighbours', so the border runs smooth

@@ -72,6 +72,11 @@ uniform int face_layer = -1;
 // the map's "high" (metres; none: 0), high ground greyer and barer
 uniform float heights_on = 0.0;
 uniform sampler2D heights : filter_linear, repeat_disable;
+// 2027-01-02: and in its G, on every map, what lies round each tile (world.gd splat_codes), so that a spot with one ground about it skips
+// the blending it would come out of unchanged: bits 0-3: the one ground (+ 1) in this tile and the next ones in x and y (0: several, or
+// none), 32: thinner in one of them, 64: nothing else within three tiles, further than the border can wander. In this texture because an
+// eighth sampler is the last: the ninth unit is Godot's own on a phone that has sixteen.
+uniform float codes_on = 0.0;
 uniform float high_from = 0.0;
 uniform float high_full = 0.0;
 uniform int bare_layer = -1;
@@ -91,12 +96,38 @@ vec4 mat_tex(int i, vec2 uv) {
 // same photo laid from the side, at fs: the face's u and its height in tiles.
 vec3 mat_colour(int i, vec2 g, float pick, float side, vec2 fs) {
 	vec2 uv = g / mat_info[i].x;
-	vec3 a = mat_tex(i, uv).rgb;
-	if (side > 0.01) a = mix(a, mat_tex(i, fs / mat_info[i].x).rgb, side);
-	if (antitile <= 0.0 || pick < 0.02) return a;
+	vec3 a = vec3(0.0);
+	if (pick < 1.0) {      // (1: the second placement alone)
+		a = mat_tex(i, uv).rgb;
+		if (side > 0.01) a = mix(a, mat_tex(i, fs / mat_info[i].x).rgb, side);
+		if (antitile <= 0.0 || pick < 0.02) return a;
+	}
 	vec3 b = mat_tex(i, uv + vec2(0.37, 0.71)).rgb;   // no turn: it would turn the baked light
 	if (side > 0.01) b = mix(b, mat_tex(i, fs / mat_info[i].x + vec2(0.37, 0.71)).rgb, side);
 	return mix(a, b, pick);
+}
+
+// The same for a spot with one ground: how fast g and fs change is handed in, worked out before any branch (a pixel beside one that took
+// the other way would be given a blurred copy of the photo).
+vec3 mat_alone(int i, vec2 g, float pick, float side, vec2 fs, vec4 dg, vec4 dfs) {
+	float k = 0.70710678 / mat_info[i].x;      // (mat_tex's half step sharper)
+	vec2 uv = g / mat_info[i].x;
+	vec2 uf = fs / mat_info[i].x;
+	float l = float(i);
+	vec3 a = vec3(0.0);
+	if (pick < 1.0) {
+		a = textureGrad(grounds, vec3(uv, l), dg.xy * k, dg.zw * k).rgb;
+		if (side > 0.01) a = mix(a, textureGrad(grounds, vec3(uf, l), dfs.xy * k, dfs.zw * k).rgb, side);
+		if (antitile <= 0.0 || pick < 0.02) return a;
+	}
+	vec3 b = textureGrad(grounds, vec3(uv + vec2(0.37, 0.71), l), dg.xy * k, dg.zw * k).rgb;
+	if (side > 0.01) b = mix(b, textureGrad(grounds, vec3(uf + vec2(0.37, 0.71), l), dfs.xy * k, dfs.zw * k).rgb, side);
+	return mix(a, b, pick);
+}
+
+// What lies round a tile of the weight textures (see heights).
+int code_at(vec2 t) {
+	return int(texelFetch(heights, clamp(ivec2(floor(t)), ivec2(0), ivec2(weights_size) - 1), 0).g * 255.0 + 0.5);
 }
 
 // T176: metres of land at grid point g, off the height texture.
@@ -120,6 +151,8 @@ void fragment() {
 	// level shelves (the Surveyor, draft 1) nor teeth (draft 2: a quick wander broke every band into spikes; owner: soften)
 	fs.y += 1.1 * sin(fs.x * 0.29) + 0.8 * sin(fs.x * 0.11 + 1.7);   // (two slow waves: the noise texture's grain made teeth)
 	float side = COLOR.a > 0.75 ? 1.0 : clamp(COLOR.a * 2.0, 0.0, 1.0);
+	vec4 dg = vec4(dFdx(g), dFdy(g));
+	vec4 dfs = vec4(dFdx(fs), dFdy(fs));
 	if (COLOR.a > 0.75 && face_layer >= 0) {     // a skirt: rock_side upright, lit as a face
 		int fl = face_layer;
 		vec3 fc = mix(mat_tex(fl, fs / mat_info[fl].x).rgb, mat_tex(fl, fs / mat_info[fl].x + vec2(0.37, 0.71)).rgb,
@@ -127,19 +160,33 @@ void fragment() {
 		float pf = (texture(noise, fs / 22.0 + vec2(0.13, 0.41)).a - 0.5) * 2.0;
 		COLOR = vec4(fc * lit * (1.0 + pf * patch_strength), 1.0);
 	} else {
+		int here = codes_on > 0.5 ? code_at(g + 0.5 + weights_at) : 0;
+		bool inside = g.x > 2.0 && g.y > 2.0 && g.x < map_size.x - 3.0 && g.y < map_size.y - 3.0;
+		bool wide = here >= 64 && (inside || shore_on < 0.5);      // (past the map's edge the shore field says nothing)
+		int only = wide ? (here & 15) - 1 : -1;      // the one ground here, or -1: several to weigh
+		bool thin = false;
+		if (wide && mat_info[only].w > 0.5) discard;      // open water, drawn below
+		float own = COLOR.g * TOP_M;
+		vec4 slow = vec4(0.0);
+		float up = 0.0;                              // how far up the high ground (below)
+		if (heights_on > 0.5) {
+			slow = texture(noise, g / 17.0 + vec2(0.62, 0.35));
+			if (high_full > 0.0) up = pow(clamp((own + (slow.r - 0.5) * 3.0 - high_from) / (high_full - high_from), 0.0, 1.0), 0.6);
+		}
+		bool fine = !wide || up > 0.0 || COLOR.b > 0.0;      // (else nothing below asks for the wander or the grain)
 		vec4 n = texture(noise, g / 14.0);
-		vec4 n2 = texture(noise, g / 3.5 + vec2(0.5));
-		vec2 off = ((n.rg - 0.5) * 0.65 + (n2.rg - 0.5) * 0.35) * 2.0 * warp;
-		off += (texture(noise, g / large_span + vec2(0.13, 0.81)).rg - 0.5) * 2.0 * warp_large;
-		off += (n.ba - 0.5) * 2.0 * warp_mid;
+		vec4 n2 = vec4(0.5);
+		vec2 off = vec2(0.0);
+		float grit = 0.5;
+		if (fine) {
+			n2 = texture(noise, g / 3.5 + vec2(0.5));
+			off = ((n.rg - 0.5) * 0.65 + (n2.rg - 0.5) * 0.35) * 2.0 * warp;
+			if (warp_large > 0.0) off += (texture(noise, g / large_span + vec2(0.13, 0.81)).rg - 0.5) * 2.0 * warp_large;
+			off += (n.ba - 0.5) * 2.0 * warp_mid;
+			grit = texture(noise, g / 1.7).r;
+		}
 		vec2 uv_w = (g + off + 0.5 + weights_at) / weights_size;
 		vec2 uv_s = (g + 0.5 + weights_at) / weights_size;
-		vec4 wa = texture(weights0, uv_w);
-		vec4 wb = texture(weights1, uv_w);
-		vec4 wc = texture(weights2, uv_w);
-		vec4 sa = texture(weights0, uv_s);
-		vec4 sb = texture(weights1, uv_s);
-		vec4 sc4 = texture(weights2, uv_s);
 		// No local arrays: some phone browsers' WebGL compilers reject float[8]
 		// ("no default precision"), so per-material values live in vec4 groups (lo 0-3, hi 4-7, xt 8-11).
 		float pick = smoothstep(0.35, 0.65, texture(noise, g / 40.0 + vec2(0.25, 0.6)).b) * antitile;
@@ -148,7 +195,44 @@ void fragment() {
 		vec2 uv_c = uv_s;
 		// No water within four tiles (the shore field is 0 there; the wander above is under 1.7): nothing below about water can show, so it is
 		// not read: five of the ~24 lookups of a pixel, on most of the land. Past the map's edge the field says nothing.
-		bool dry = shore_on > 0.5 && g.x > 2.0 && g.y > 2.0 && g.x < map_size.x - 3.0 && g.y < map_size.y - 3.0 && texture(shore, (g + 0.5) / map_size).r < 0.001;
+		bool dry = wide || shore_on > 0.5 && inside && texture(shore, (g + 0.5) / map_size).r < 0.001;
+		if (only < 0 && codes_on > 0.5 && (dry || (shore_on < 0.5 && shore_calm <= 0.0))) {
+			int cw = code_at(g + off + weights_at);
+			int cs = code_at(g + weights_at);
+			if ((cw & 15) > 0 && (cw & 15) == (cs & 15)) {
+				only = (cw & 15) - 1;
+				thin = ((cw | cs) & 32) > 0;
+			}
+		}
+		vec4 rz0 = vec4(mat_info[0].z, mat_info[1].z, mat_info[2].z, mat_info[3].z);
+		vec4 rz1 = vec4(mat_info[4].z, mat_info[5].z, mat_info[6].z, mat_info[7].z);
+		vec4 rz2 = vec4(mat_info[8].z, mat_info[9].z, mat_info[10].z, mat_info[11].z);
+		vec3 c;
+		float present = 1.0;         // how much ground there is at all
+		float solid = 1.0;           // the pixel's alpha
+		vec4 by = vec4(0.0);
+		vec4 f_lo = vec4(0.0), f_hi = vec4(0.0), f_xt = vec4(0.0);
+		float total = 1.0;
+		if (only >= 0) {
+			float w = 1.0;
+			if (thin) {      // beside a wall or a hole: its weight alone, as below
+				int k = only - (only / 4) * 4;
+				float w_w = only >= 8 ? texture(weights2, uv_w)[k] : (only >= 4 ? texture(weights1, uv_w)[k] : texture(weights0, uv_w)[k]);
+				float w_s = only >= 8 ? texture(weights2, uv_s)[k] : (only >= 4 ? texture(weights1, uv_s)[k] : texture(weights0, uv_s)[k]);
+				if (w_w * (1.0 - mat_info[only].z) < 0.5) w_w = w_s;
+				present = w_s * 0.6 + w_w * 0.4;
+				w = mix(w_w, w_s, mat_info[only].z);
+				if (mat_info[only].z > 0.5) w = step(0.5, w) * 1.2 * w;
+			}
+			if (w <= 0.003 || mat_info[only].w > 0.5) discard;
+			c = mat_alone(only, g, pick, side, fs, dg, dfs);
+		} else {
+		vec4 wa = texture(weights0, uv_w);
+		vec4 wb = texture(weights1, uv_w);
+		vec4 wc = texture(weights2, uv_w);
+		vec4 sa = texture(weights0, uv_s);
+		vec4 sb = texture(weights1, uv_s);
+		vec4 sc4 = texture(weights2, uv_s);
 		if (shore_calm > 0.0 && !dry) {
 			vec2 off_s = ((n.rg - 0.5) * 0.65 + (n2.rg - 0.5) * 0.35) * 2.0 * shore_warp;
 			if (river_on > 0.5) off_s += (texture(noise, g / 37.0 + vec2(0.21, 0.67)).rg - 0.5) * 1.5 * texture(river, (g + 0.5) / map_size).g;
@@ -164,9 +248,6 @@ void fragment() {
 			if (wat_c > 0.5) discard;                       // water, drawn below
 			if (dot(wa, mw0) + dot(wb, mw1) + dot(wc, mw2) > 0.25) { wa = ca; wb = cb; wc = cc; }   // the wander landed in water: use the shore's own lookup
 		}
-		vec4 rz0 = vec4(mat_info[0].z, mat_info[1].z, mat_info[2].z, mat_info[3].z);
-		vec4 rz1 = vec4(mat_info[4].z, mat_info[5].z, mat_info[6].z, mat_info[7].z);
-		vec4 rz2 = vec4(mat_info[8].z, mat_info[9].z, mat_info[10].z, mat_info[11].z);
 		float got = dot(wa, 1.0 - rz0) + dot(wb, 1.0 - rz1) + dot(wc, 1.0 - rz2);      // land the wander found: none in planks, none under a block
 		if (got < 0.5) { wa = sa; wb = sb; wc = sc4; }
 		// T188: all loose here (1) or something hard too (0); and how far each ground's tufts reach at this spot, in ragged stretches
@@ -184,31 +265,35 @@ void fragment() {
 		vec4 cg_lo = vec4(0.0), cg_hi = vec4(0.0), cg_xt = vec4(0.0);
 		vec4 cb_lo = vec4(0.0), cb_hi = vec4(0.0), cb_xt = vec4(0.0);
 		float top = -10.0;
-		for (int i = 0; i < 12; i++) {
-			int k = i - (i / 4) * 4;
-			bool hi = i >= 4 && i < 8;
-			bool xt = i >= 8;
-			vec4 mi = mat_info[i];
-			float w_w = xt ? wc[k] : (hi ? wb[k] : wa[k]);
-			float w_s = xt ? sc4[k] : (hi ? sb[k] : sa[k]);
-			float w = mix(w_w, w_s, mi.z);
-			if (shore_calm > 0.0 && mi.w > 0.5) w = 0.;     // water never competes with the land: the shore line is above
-			if (mi.z > 0.5) w = step(0.5, w) * 1.2 * w;   // crisp: only where it really is
-			if (w > 0.003) {
-				float sc;
-				vec3 c = vec3(0.0);
-				if (mi.w > 0.5) {
-					sc = w + 0.25 * mi.y;
-				} else {
-					c = mat_colour(i, g, pick, side, fs);
-					float h = dot(c, vec3(0.3, 0.55, 0.15));
-					sc = w + (h - 0.5) * mi.y + (i - (i / 2) * 2 == 0 ? reach_t.x : reach_t.y);
+		for (int q = 0; q < 3; q++) {      // four grounds at a time: most spots have none of two of the fours, which are passed over whole
+			vec4 wq = q == 0 ? wa : (q == 1 ? wb : wc);
+			vec4 sq = q == 0 ? sa : (q == 1 ? sb : sc4);
+			vec4 most = max(wq, sq);
+			if (max(max(most.x, most.y), max(most.z, most.w)) <= 0.003) continue;
+			vec4 score = vec4(-10.0), cr = vec4(0.0), cg = vec4(0.0), cb = vec4(0.0);
+			for (int k = 0; k < 4; k++) {
+				int i = q * 4 + k;
+				vec4 mi = mat_info[i];
+				float w = mix(wq[k], sq[k], mi.z);
+				if (shore_calm > 0.0 && mi.w > 0.5) w = 0.;     // water never competes with the land: the shore line is above
+				if (mi.z > 0.5) w = step(0.5, w) * 1.2 * w;   // crisp: only where it really is
+				if (w > 0.003) {
+					float sc;
+					vec3 m = vec3(0.0);
+					if (mi.w > 0.5) {
+						sc = w + 0.25 * mi.y;
+					} else {
+						m = mat_colour(i, g, pick, side, fs);
+						float h = dot(m, vec3(0.3, 0.55, 0.15));
+						sc = w + (h - 0.5) * mi.y + (k == 0 || k == 2 ? reach_t.x : reach_t.y);
+					}
+					score[k] = sc; cr[k] = m.r; cg[k] = m.g; cb[k] = m.b;
+					top = max(top, sc);
 				}
-				if (xt) { sc_xt[k] = sc; cr_xt[k] = c.r; cg_xt[k] = c.g; cb_xt[k] = c.b; }
-				else if (hi) { sc_hi[k] = sc; cr_hi[k] = c.r; cg_hi[k] = c.g; cb_hi[k] = c.b; }
-				else { sc_lo[k] = sc; cr_lo[k] = c.r; cg_lo[k] = c.g; cb_lo[k] = c.b; }
-				top = max(top, sc);
 			}
+			if (q == 0) { sc_lo = score; cr_lo = cr; cg_lo = cg; cb_lo = cb; }
+			else if (q == 1) { sc_hi = score; cr_hi = cr; cg_hi = cg; cb_hi = cb; }
+			else { sc_xt = score; cr_xt = cr; cg_xt = cg; cb_xt = cb; }
 		}
 		float second = -10.0;
 		for (int i = 0; i < 4; i++) {
@@ -217,22 +302,22 @@ void fragment() {
 			if (sc_xt[i] < top) second = max(second, sc_xt[i]);
 		}
 		float fade = mix(softness, loose_mix, grown);
-		vec4 f_lo = max(sc_lo - top + fade, 0.0);
-		vec4 f_hi = max(sc_hi - top + fade, 0.0);
-		vec4 f_xt = max(sc_xt - top + fade, 0.0);
+		f_lo = max(sc_lo - top + fade, 0.0);
+		f_hi = max(sc_hi - top + fade, 0.0);
+		f_xt = max(sc_xt - top + fade, 0.0);
 		vec3 sum = vec3(dot(cr_lo, f_lo) + dot(cr_hi, f_hi) + dot(cr_xt, f_xt), dot(cg_lo, f_lo) + dot(cg_hi, f_hi) + dot(cg_xt, f_xt), dot(cb_lo, f_lo) + dot(cb_hi, f_hi) + dot(cb_xt, f_xt));
-		float total = dot(f_lo, vec4(1.0)) + dot(f_hi, vec4(1.0)) + dot(f_xt, vec4(1.0));
+		total = dot(f_lo, vec4(1.0)) + dot(f_hi, vec4(1.0)) + dot(f_xt, vec4(1.0));
 		float alpha = 0.0;
 		for (int i = 0; i < 4; i++) {
 			alpha += f_lo[i] * (1.0 - mat_info[i].w) + f_hi[i] * (1.0 - mat_info[i + 4].w) + f_xt[i] * (1.0 - mat_info[i + 8].w);
 		}
 		if (total <= 0.0) discard;
-		vec3 c = sum / total;
+		c = sum / total;
+		solid = alpha / total;
 		// grime where two grounds meet: trodden mud, moss, wet sand at the waterline
 		float border = 1.0 - smoothstep(0.0, edge_width, top - second);
-		float grit = texture(noise, g / 1.7).r;
 		c = mix(c, c * vec3(0.62, 0.58, 0.52), border * edge_grime * (1.0 - 0.75 * grown) * (0.6 + 0.8 * grit));
-		vec4 by = shore_on > 0.5 && !dry ? texture(shore, uv_c) : vec4(0.0);
+		by = shore_on > 0.5 && !dry ? texture(shore, uv_c) : vec4(0.0);
 		float beach = shore_on > 0.5 && !dry ? (1.0 - by.b) * clamp((dot(f_lo, beach_lo) + dot(f_hi, beach_hi) + dot(f_xt, beach_xt)) / total, 0.0, 1.0) : 0.0;
 		c *= 1.0 - 0.28 * shore_calm * smoothstep(0.04, 0.45, wat_c) * (0.7 + 0.6 * grit) * (1.0 - beach) * (1.0 - by.b);   // wet edge along the water
 		if (beach > 0.0) {
@@ -252,18 +337,16 @@ void fragment() {
 		}
 		// contact shadow: total ground weight drops from 1 to 0.5 across the half tile
 		// next to a wall; the warped lookup makes the edge grimy rather than ruled
-		float present = dot(sa + sb + sc4, vec4(1.0)) * 0.6 + dot(wa + wb + wc, vec4(1.0)) * 0.4;
+		present = dot(sa + sb + sc4, vec4(1.0)) * 0.6 + dot(wa + wb + wc, vec4(1.0)) * 0.4;
+		}
 		c *= 1.0 - wall_shadow * (1.0 - smoothstep(0.45, 1.0, present)) * (0.75 + 0.5 * grit);
 		// large damp/dry patches: darker and slightly greener, or paler and warmer
 		float p = (texture(noise, g / 22.0 + vec2(0.13, 0.41)).a - 0.5) * 2.0;
 		c *= 1.0 + p * patch_strength;
 		c = mix(c, c * vec3(0.94, 1.0, 0.9), clamp(-p, 0.0, 1.0) * 0.5);
 		if (heights_on > 0.5) {
-			float own = COLOR.g * TOP_M;
-			vec4 slow = texture(noise, g / 17.0 + vec2(0.62, 0.35));
 			lit = 1.0 + (lit - 1.0) * (0.65 + 0.7 * mix(slow.b, n.a, 0.5));      // the slope's light broken a little: no ruled edge to a bank
-			if (high_full > 0.0) {      // high ground: green goes to straw, then grey; all of it drains and pales; stones show
-				float up = pow(clamp((own + (slow.r - 0.5) * 3.0 - high_from) / (high_full - high_from), 0.0, 1.0), 0.6);
+			if (up > 0.0) {      // high ground: green goes to straw, then grey; all of it drains and pales; stones show
 				float lum = dot(c, vec3(0.3, 0.55, 0.15));
 				float green = clamp((c.g - max(c.r, c.b)) * 14.0, 0.0, 1.0);
 				vec3 dry = lum * mix(vec3(1.17, 1.02, 0.68), vec3(1.05, 1.0, 0.85), smoothstep(0.5, 1.0, up));
@@ -323,7 +406,7 @@ void fragment() {
 			b = mix(b, b * vec3(0.66, 0.62, 0.56) + vec3(0.035, 0.04, 0.04) * sheen, slick);
 			c = mix(c, b, by.b * (1.0 - clamp((dot(f_lo, rz0) + dot(f_hi, rz1) + dot(f_xt, rz2)) / total, 0.0, 1.0)));      // (no bank on a bridge's planks)
 		}
-		COLOR = vec4(c * lit, alpha / total);   // (T161: the vertex alpha is the face's side, not the ground's)
+		COLOR = vec4(c * lit, solid);   // (T161: the vertex alpha is the face's side, not the ground's)
 	}
 	if (past > 0.0) {      // T175: as world.gd past_fade, its edge ragged
 		float out_d = max(max(-0.5 - g.x, g.x + 0.5 - map_size.x), -0.5 - g.y);

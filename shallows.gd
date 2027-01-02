@@ -27,12 +27,20 @@ func depth(at: Vector2) -> float:
 	return 0.0
 
 
+# Is any of the water near enough for someone awake to stand in it? (2027-01-02: everyone in Saltmere was asked every frame.)
+func near() -> bool:
+	for s: Dictionary in game.map_def.get("shallows", []):
+		if (s["rect"] as Rect2i).grow(game.AI_SLEEP + 4).has_point(game.player):
+			return true
+	return false
+
+
 # After everyone is drawn for the frame (main.gd _process).
 func tick() -> void:
 	if not game.map_def.has("shallows") and wet.is_empty():
 		return
 	var now := {}
-	if game.map_def.has("shallows"):
+	if near():
 		wade(game.hero, game.draw_grid, now)
 		for n: Dictionary in game.npcs:
 			wade(n["spr"], n["draw"], now)

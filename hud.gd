@@ -12,6 +12,8 @@ const Lights := preload("res://data/lights.gd")
 const LIGHT_POS := Vector2(12, 336)   # above the chat (434), under the quest line
 const LIGHT_SZ := 92.0
 const OrbShader := preload("res://ui_orb.gdshader")
+const RuneOn := preload("res://ui/rune_on.png")
+const RuneOff := preload("res://ui/rune_off.png")
 const HP_COL := Color(0.62, 0.05, 0.04)
 const MP_COL := Color(0.09, 0.2, 0.75)
 const GOLD := Color(0.95, 0.78, 0.45)
@@ -472,7 +474,7 @@ func refresh() -> void:
 			rings[id].modulate = Color(0.55, 0.6, 0.85, 0.85) if short or g.hero_dead else Color.WHITE
 	var stacks: int = g.abilities.power
 	for k in runes.size():
-		(runes[k] as TextureRect).texture = load("res://ui/rune_on.png" if k < stacks else "res://ui/rune_off.png")
+		(runes[k] as TextureRect).texture = RuneOn if k < stacks else RuneOff
 	boss_box.visible = false
 	for m: Dictionary in g.monsters:
 		if m["boss"] and m["alive"] and m["engaged"]:

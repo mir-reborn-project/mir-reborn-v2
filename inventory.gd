@@ -10,8 +10,9 @@ const Party := preload("res://data/party.gd")
 const Lights := preload("res://data/lights.gd")
 const SAVE_PATH := "user://save.json"
 const BAG_SIZE := 20
-const BELT_MAX := 20    # T69: the belt holds 20 of each
+const BELT_MAX := 20    # T69: the belt holds 20 potions and 20 tonics, whatever their sizes
 const TONIC_MAX := 20
+const DRINKS := {"potion": ["potion", "potion_medium", "potion_large"], "tonic": ["tonic", "tonic_medium", "tonic_large"]}   # smallest first
 const SALT_MAX := 20    # of each salt
 const SALT_IDS := ["salt_home", "salt_day", "salt_drift"]
 # What he can wear, as the equipment window lays it out (inventory_ui.gd): down its left, down its right, at his feet. A slot's name is
@@ -29,8 +30,9 @@ var hero_class := ""   # class id from data/classes.gd; "" until chosen on the s
 var gold := 0
 var level := 1
 var xp := 0
-var potions := 5
+var potions := 5         # the small ones; `on_belt` counts every size
 var tonics := 5
+var bigger := {"potion_medium": 0, "potion_large": 0, "tonic_medium": 0, "tonic_large": 0}
 var salts := {"salt_home": 0, "salt_day": 0, "salt_drift": 0}   # T69: counts on the belt
 var lights: Dictionary = Lights.START.duplicate()   # T211: how many of each he carries, the one begun among them
 var light_left := {"candle": 0.0, "glim": 0.0, "deep": 0.0}   # seconds left of the one begun (0: none begun)
@@ -47,7 +49,7 @@ var palette := 0         # T94 dev-menu test: 0 off, 1 one 256-colour palette, 2
 var picture_by_hand := false  # chosen in the dev menu (saved): logbook.gd's pace leaves it alone
 var light_picture := false   # dev menu (saved): the picture drawn 720 high and scaled up to the phone's screen (main.set_picture)
 var bag: Array[String] = []
-var counts: Array[int] = []   # T140: counts[i] stones in bag[i]'s slot (1 for gear); stones of one id share a slot
+var counts: Array[int] = []   # T140: how many are in bag[i]'s slot (1 for gear); stones, pelts and packs of one id share a slot
 var equipped := bare()   # slot -> item id, "" for an empty one; read it through `worn`, since a test may set only a few
 var sold: Array = []   # [{item, price}], newest first, at most BUYBACK_MAX; not saved
 
@@ -60,7 +62,7 @@ static func bare() -> Dictionary:
 
 
 static func stackable(id: String) -> bool:
-	return info(id).get("slot", "") in ["stone", "trophy"]
+	return info(id).get("slot", "") in ["stone", "trophy", "pack"]
 
 
 func count_at(i: int) -> int:
@@ -136,14 +138,11 @@ static func rarity_color(id: String) -> Color:
 
 # Puts an item in the bag (or a potion on the belt). Returns false if there is no room.
 func add(id: String) -> bool:
-	if info(id).get("slot", "") == "potion":
-		if potions >= BELT_MAX:
+	var kind: String = info(id).get("slot", "")
+	if DRINKS.has(kind):
+		if belt_room(kind) <= 0:
 			return false
-		potions += 1
-	elif info(id).get("slot", "") == "tonic":
-		if tonics >= TONIC_MAX:
-			return false
-		tonics += 1
+		_pour(id, 1)
 	elif info(id).get("slot", "") == "salt":
 		if salts[id] >= SALT_MAX:
 			return false
@@ -174,9 +173,9 @@ func cannot_buy(id: String) -> String:
 	if gold < buy_price(id):
 		return "Not enough gold"
 	if info(id).get("slot", "") == "potion":
-		return "Potion belt is full" if potions >= BELT_MAX else ""
+		return "Potion belt is full" if belt_room("potion") <= 0 else ""
 	if info(id).get("slot", "") == "tonic":
-		return "Tonic belt is full" if tonics >= TONIC_MAX else ""
+		return "Tonic belt is full" if belt_room("tonic") <= 0 else ""
 	if info(id).get("slot", "") == "salt":
 		return "Belt is full of that salt" if salts[id] >= SALT_MAX else ""
 	if info(id).get("slot", "") == "light":
@@ -274,20 +273,76 @@ func level_dmg() -> int:
 	return (level - 1) * DMG_PER_LEVEL
 
 
-func use_potion() -> bool:
-	if potions <= 0:
+# How many of this one potion or tonic he has.
+func held(id: String) -> int:
+	return potions if id == "potion" else tonics if id == "tonic" else int(bigger.get(id, 0))
+
+
+func _pour(id: String, n: int) -> void:
+	if id == "potion":
+		potions += n
+	elif id == "tonic":
+		tonics += n
+	else:
+		bigger[id] = held(id) + n
+
+
+# How many he has of a kind ("potion" or "tonic"), every size: they share its places on the belt.
+func on_belt(kind: String) -> int:
+	var n := 0
+	for id: String in DRINKS[kind]:
+		n += held(id)
+	return n
+
+
+static func belt_max(kind: String) -> int:
+	return TONIC_MAX if kind == "tonic" else BELT_MAX
+
+
+func belt_room(kind: String) -> int:
+	return maxi(0, belt_max(kind) - on_belt(kind))
+
+
+# Which size he drinks when `missing` health or mana is gone: the largest he has that all goes in, else the smallest. `factor`: what
+# his passives make of it. "" if he has none.
+func next_drink(kind: String, missing: int, factor := 1.0) -> String:
+	var best := ""
+	for id: String in DRINKS[kind]:     # smallest first
+		if held(id) > 0 and (best == "" or roundi(gives(id) * factor) <= missing):
+			best = id
+	return best
+
+
+static func gives(id: String) -> int:
+	return int(info(id).get("heal", info(id).get("restore_mp", 0)))
+
+
+func drink(id: String) -> bool:
+	if held(id) <= 0:
 		return false
-	potions -= 1
+	_pour(id, -1)
 	_changed()
 	return true
 
 
-func use_tonic() -> bool:
-	if tonics <= 0:
-		return false
-	tonics -= 1
+# Why the pack id would not open ("" if it would). It goes on the belt whole or stays shut, so nothing is lost.
+func cannot_open(id: String) -> String:
+	var it := info(id)
+	if it.get("slot", "") != "pack":
+		return "It does not open"
+	var room := belt_room(info(it["holds"])["slot"])
+	return "" if room >= int(it["count"]) else "Your belt is full" if room == 0 else "Your belt has room for only %d more" % room
+
+
+# Opens one pack of bag[index] onto the belt. Returns how many came out of it (0: it stays shut).
+func open_pack(index: int) -> int:
+	if index < 0 or index >= bag.size() or cannot_open(bag[index]) != "":
+		return 0
+	var it := info(bag[index])
+	_take(index)
+	_pour(it["holds"], int(it["count"]))
 	_changed()
-	return true
+	return int(it["count"])
 
 
 func use_salt(id: String) -> bool:
@@ -394,7 +449,7 @@ func save() -> void:
 		var w: Array = where.call()
 		saved_map = str(w[0])
 		saved_tile = w[1]
-	SaveFile.write(SAVE_PATH, {"map": saved_map, "tile": [saved_tile.x, saved_tile.y], "salts": salts, "hero_class": hero_class, "hero_gender": hero_gender, "level": level, "xp": xp, "gold": gold, "potions": potions, "tonics": tonics, "palette": palette, "light_picture": light_picture, "picture_by_hand": picture_by_hand, "boss_kills": boss_kills, "told": told, "lights": lights, "light_left": light_left, "light_kind": light_kind, "light_out": light_out, "told_dark": told_dark, "party": party, "bag": bag, "counts": counts, "equipped": equipped})
+	SaveFile.write(SAVE_PATH, {"map": saved_map, "tile": [saved_tile.x, saved_tile.y], "salts": salts, "hero_class": hero_class, "hero_gender": hero_gender, "level": level, "xp": xp, "gold": gold, "potions": potions, "tonics": tonics, "bigger": bigger, "palette": palette, "light_picture": light_picture, "picture_by_hand": picture_by_hand, "boss_kills": boss_kills, "told": told, "lights": lights, "light_left": light_left, "light_kind": light_kind, "light_out": light_out, "told_dark": told_dark, "party": party, "bag": bag, "counts": counts, "equipped": equipped})
 
 
 func load_save() -> void:
@@ -426,6 +481,9 @@ func load_save() -> void:
 	xp = maxi(0, int(data.get("xp", 0)))
 	potions = int(data.get("potions", potions))
 	tonics = int(data.get("tonics", tonics))
+	var bg = data.get("bigger")        # an old save has none
+	for id: String in bigger:
+		bigger[id] = clampi(int(bg.get(id, 0)), 0, belt_max(info(id)["slot"])) if bg is Dictionary else 0
 	var sv = data.get("salts", {})
 	for id: String in SALT_IDS:
 		salts[id] = clampi(int(sv.get(id, 0)) if sv is Dictionary else 0, 0, SALT_MAX)

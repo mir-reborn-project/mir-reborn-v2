@@ -62,14 +62,25 @@ static func build() -> Theme:
 	# item slots: the recess stays, its rarity colour comes from modulate_color
 	t.set_type_variation("SlotButton", "Button")
 	for s in ["normal", "hover", "pressed", "disabled"]:
-		t.set_stylebox(s, "SlotButton", _tex("slot.png", 14))
-	t.set_stylebox("hover", "SlotButton", _tex("slot.png", 14, Color(1.3, 1.25, 1.15)))
+		t.set_stylebox(s, "SlotButton", _slot())
+	t.set_stylebox("hover", "SlotButton", _slot(Color(1.3, 1.25, 1.15)))
 	return t
+
+
+# The recess, and how near its edge a picture comes (owner, 2027-01-02: "fill the icon frame a little more"; it was the recess's own
+# 14 px, which left a picture 22 of a shop slot's 50).
+const SLOT_AIR := 7.0
+
+
+static func _slot(tint := Color.WHITE) -> StyleBoxTexture:
+	var sb := _tex("slot.png", 14, tint)
+	sb.set_content_margin_all(SLOT_AIR)
+	return sb
 
 
 # A slot's look: the stone recess (brighter when selected). Rarity shows in `rarity_rim`.
 static func slot_style(_col: Color, selected: bool) -> StyleBoxTexture:
-	var sb := _tex("slot.png", 14)
+	var sb := _slot()
 	if selected:
 		sb.modulate_color = Color(1.6, 1.5, 1.2)
 	return sb

@@ -1,7 +1,7 @@
 extends Control
 # The merchant's trade panel, built in code like the bag (inventory_ui.gd).
 # Left: his wares (data/items.gd SHOP_STOCK, only those your level allows) with
-# prices. Right: your bag; tap an item to see what he pays for it. One button
+# prices, on two tabs: what is used up (Supplies) and what is worn (Gear). Right: your bag; tap an item to see what he pays for it. One button
 # buys or sells the selected item.
 
 const UITheme := preload("res://ui_theme.gd")
@@ -20,8 +20,9 @@ var stock_buttons: Array[Button] = []
 var stock_prices: Array[Label] = []
 var bag_buttons: Array[Button] = []
 var selected := {}            # {"buy": stock index} or {"sell": bag index}
-var tab := "wares"            # "wares" or "sold" (buy-back)
+var tab := "wares"            # "wares" (supplies), "gear" or "sold" (buy-back)
 var wares_tab: Button
+var gear_tab: Button
 var sold_tab: Button
 var sold_buttons: Array[Button] = []
 var sold_prices: Array[Label] = []
@@ -87,16 +88,18 @@ func _build() -> void:
 	add_child(bg)
 	title_label = _label("", Vector2(24, 14), 30, GOLD)
 	gold_label = _label("", Vector2(560, 18), 24, GOLD)
-	wares_tab = _button("Wares", Vector2(24, 54), Vector2(104, 38), _set_tab.bind("wares"))
-	sold_tab = _button("Sold", Vector2(134, 54), Vector2(104, 38), _set_tab.bind("sold"))
-	for t in [wares_tab, sold_tab]:
+	wares_tab = _button("Supplies", Vector2(24, 54), Vector2(108, 38), _set_tab.bind("wares"))
+	gear_tab = _button("Gear", Vector2(138, 54), Vector2(88, 38), _set_tab.bind("gear"))
+	sold_tab = _button("Sold", Vector2(232, 54), Vector2(88, 38), _set_tab.bind("sold"))
+	for t in [wares_tab, gear_tab, sold_tab]:
 		t.add_theme_font_size_override("font_size", 18)
 	_label("Sell from your bag", Vector2(330, 62), 20, Color(0.6, 0.56, 0.5))
 
 	# One slot per ware in the whole list; refresh() shows only the ones this
-	# hero's level allows. Six columns so eighteen wares fit left of the bag, over the text (T211: sixteen).
+	# hero's level allows, and lays each tab's from the top. Six columns, so eighteen wares a tab fit left of the bag, over the
+	# text (Supplies has its eighteen: three sizes of potion and tonic, each in a bottle and a pack, the salts and the lights).
 	for k in Inventory.Items.SHOP_STOCK.size():
-		var pos := Vector2(24 + (k % 6) * 51, 96 + (k / 6) * 74)
+		var pos := _ware_at(k)
 		stock_buttons.append(_slot_button(pos, _select.bind({"buy": k}), Vector2(50, 50)))
 		var price := _label("", pos + Vector2(0, 51), 16, GOLD)
 		price.size = Vector2(50, 20)
@@ -130,6 +133,15 @@ func _build() -> void:
 	_button("Close", Vector2(650, 470), Vector2(126, 64), func(): visible = false)
 
 
+func _ware_at(k: int) -> Vector2:
+	return Vector2(24 + (k % 6) * 51, 96 + (k / 6) * 74)
+
+
+# The tab a ware stands on.
+func _tab_of(id: String) -> String:
+	return "gear" if Inventory.info(id)["slot"] in Inventory.SLOTS else "wares"
+
+
 func _set_tab(t: String) -> void:
 	tab = t
 	selected = {}
@@ -160,16 +172,16 @@ func selected_id() -> String:
 
 
 func refresh() -> void:
-	if inv == null:
+	if inv == null or not visible:      # shut, it holds no picture of a ware nobody has looked at
 		return
 	gold_label.text = "Gold: %d" % inv.gold
 	var list := wares()
-	var on_wares := tab == "wares"
 	if inv.sold.is_empty() and tab == "sold":
 		tab = "wares"
-		on_wares = true
 		selected = {}
-	wares_tab.disabled = on_wares
+	var on_wares := tab != "sold"
+	wares_tab.disabled = tab == "wares"
+	gear_tab.disabled = tab == "gear"
 	sold_tab.disabled = not on_wares or inv.sold.is_empty()
 	for k in sold_buttons.size():
 		var has: bool = not on_wares and k < inv.sold.size()
@@ -178,11 +190,15 @@ func refresh() -> void:
 		if has:
 			sold_prices[k].text = "%dg" % int(inv.sold[k]["price"])
 			_style(sold_buttons[k], inv.sold[k]["item"], selected.get("back", -1) == k)
+	var laid := 0
 	for k in stock_buttons.size():
-		var on := on_wares and k < list.size()
+		var on := on_wares and k < list.size() and _tab_of(list[k]) == tab
 		stock_buttons[k].visible = on
 		stock_prices[k].visible = on
 		if on:
+			stock_buttons[k].position = _ware_at(laid)
+			stock_prices[k].position = _ware_at(laid) + Vector2(0, 51)
+			laid += 1
 			stock_prices[k].text = "%dg" % Inventory.buy_price(list[k])
 			_style(stock_buttons[k], list[k], selected.get("buy", -1) == k)
 	for k in bag_buttons.size():
@@ -203,10 +219,10 @@ func refresh() -> void:
 		text += "\n[color=#9a9288]Wearing:[/color] " + InventoryUI.describe(worn, true)
 	if selected.has("buy"):
 		var why: String = inv.cannot_buy(id)
-		if slot == "potion":
-			text += "\n[color=#9a9288]On your belt: %d / %d[/color]" % [inv.potions, Inventory.BELT_MAX]
-		if slot == "tonic":
-			text += "\n[color=#9a9288]On your belt: %d / %d[/color]" % [inv.tonics, Inventory.TONIC_MAX]
+		if Inventory.DRINKS.has(slot):
+			text += "\n[color=#9a9288]%s[/color]" % InventoryUI.belt_line(inv, id)
+		if slot == "pack":
+			text += "\n[color=#9a9288]In your bag: %d. It opens there.[/color]" % inv.count_of(id)
 		if slot == "light":
 			var k: String = Inventory.info(id)["light"]
 			text += "\n[color=#9a9288]%s\nYou carry: %d / %d[/color]" % [Inventory.info(id)["text"], inv.lights[k], Inventory.Lights.MAX[k]]
@@ -228,6 +244,7 @@ func refresh() -> void:
 
 func _style(b: Button, id: String, is_selected: bool, n: int = 1) -> void:
 	InventoryUI.count_mark(b, n)
+	InventoryUI.size_mark(b, id)
 	b.icon = InventoryUI.icon_of(id)
 	var col := Inventory.rarity_color(id) if id != "" else Color(0.3, 0.26, 0.22)
 	if is_selected:

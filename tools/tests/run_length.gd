@@ -257,7 +257,7 @@ func _lesson_due() -> String:
 
 
 func _trip_due() -> bool:
-	return _lesson_due() != "" or (g.inv.lights["candle"] < 2 and g.inv.gold >= 2 * g.Inventory.buy_price("light_candle")) or (g.inv.potions < POTIONS_LOW and g.inv.gold >= 3 * g.Inventory.buy_price("potion"))
+	return _lesson_due() != "" or (g.inv.lights["candle"] < 2 and g.inv.gold >= 2 * g.Inventory.buy_price("light_candle")) or (g.inv.on_belt("potion") < POTIONS_LOW and g.inv.gold >= 3 * g.Inventory.buy_price("potion"))
 
 
 func _town_if_due() -> void:
@@ -288,9 +288,9 @@ func _town_visit() -> void:
 		while g.inv.lights["candle"] < 10 and g.inv.gold - keep >= g.Inventory.buy_price("light_candle"):   # T211
 			g.inv.buy("light_candle")
 			candle_gold += g.Inventory.buy_price("light_candle")
-		while g.inv.potions < POTIONS_WANTED and g.inv.gold - keep >= g.Inventory.buy_price("potion"):
+		while g.inv.on_belt("potion") < POTIONS_WANTED and g.inv.gold - keep >= g.Inventory.buy_price("potion"):
 			g.inv.buy("potion")
-		while g.inv.tonics < 5 and g.inv.gold - keep >= g.Inventory.buy_price("tonic"):
+		while g.inv.on_belt("tonic") < 5 and g.inv.gold - keep >= g.Inventory.buy_price("tonic"):
 			g.inv.buy("tonic")
 		for id: String in Items.ware_ids(g.inv.level):
 			var slot: String = Items.ITEMS[id]["slot"]
@@ -386,7 +386,7 @@ func _tick() -> void:
 		row["foe_hi"] = maxi(row["foe_hi"], lv)
 	if g.hero_hp < g.max_hp() * 0.45:
 		g.drink_potion()
-	if g.hero_mp < 10 and g.inv.tonics > 0 and foe != null and foe["boss"]:
+	if g.hero_mp < 10 and g.inv.on_belt("tonic") > 0 and foe != null and foe["boss"]:
 		g.drink_tonic()
 	var t: Dictionary = g.attack_target if g.attack_target != null else {}
 	if not t.is_empty() and t["alive"] and g.cheb(t["pos"] - g.player) <= 1:

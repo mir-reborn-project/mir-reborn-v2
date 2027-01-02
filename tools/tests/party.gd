@@ -115,6 +115,7 @@ func _run() -> void:
 		await hero_first()
 		await wipes()
 		await runs_on()
+		await shut_off()
 		await boss_whole()
 	if part != "trade":
 		old_save()
@@ -1489,6 +1490,27 @@ func runs_on() -> void:
 		await wait(1)
 		check(n["busy"] == how[2], "the hero %s: he %s" % [how[3], "stands out his blow" if how[2] else "runs on"])
 	check(n["victim"] == null and float(n["shot_t"]) > g.party.REST + 0.1, "and strikes no sooner for it (%.2f s)" % float(n["shot_t"]))
+
+
+# One with no way at all to the hero steps out beside him from 12 tiles off, and from 11 he stays where he is and looks for one.
+func shut_off() -> void:
+	await on_open_floor()
+	var n := mate("garrick")
+	for off: int in [11, 12]:
+		var at: Vector2i = g.party.near(g.player, off, 1)[0]
+		put(n, at)
+		var shut: Array = []
+		for dy in range(-1, 2):
+			for dx in range(-1, 2):
+				var t := at + Vector2i(dx, dy)
+				if t != at and not g.astar.is_point_solid(t):
+					g.astar.set_point_solid(t, true)
+					shut.append(t)
+		g.party.way(n, g.player, g.party.KEEP)
+		var now: int = g.cheb(n["pos"] - g.player)
+		check(g.cheb(at - g.player) == off and (now <= 2 if off == 12 else n["pos"] == at), "shut in %d tiles off he %s (%d)" % [off, "steps out beside the hero" if off == 12 else "stays", now])
+		for t: Vector2i in shut:
+			g.astar.set_point_solid(t, false)
 
 
 # A boss nobody fights is whole again: he leaves the chamber, or all are dead; not while the party fights on over his body.

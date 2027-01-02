@@ -270,15 +270,14 @@ def ring(item, band_m, gem_m=None):
 # The bottle (owner, 2027-01-02: "a shiny glass bottle, a brown cap for a lid and no neck on the bottle", then "Rounder", then "some brown string around the
 # base of the lid. Where it is tied a little hangs down"): a ball of thick glass with a flat foot, a turned wooden cap set straight on
 # it, twine wound three times round the cap's foot and knotted in front. What shines on it is two windows of light that only the glass
-# sees. One bottle for all: what is in it is its colour, and small, medium and large are the same picture at three sizes.
-BOTTLE = 128      # twice the other icons: it lies on the HUD's rings and in the bag's cells at over 64 px on a phone
+# sees. One bottle for all: what is in it is its colour, and small, medium and large are one picture the game draws at three sizes.
+BOTTLE = 96       # over the other icons' 64: what a ring shows of it on a 1080p phone. No more: the browser build is at its limit of pictures
 FILLS = {         # base colour, its own glow, how far up it stands
     "potion": ((0.36, 0.03, 0.03), (0.72, 0.07, 0.04), 0.85, 0.24),
     "tonic": ((0.05, 0.12, 0.33), (0.10, 0.26, 0.62), 0.85, 0.24),
     "salt": ((0.80, 0.77, 0.68), (0.9, 0.84, 0.72), 0.06, 0.14),
 }
 BALL, FOOT, MOUTH = 0.60, -0.56, 0.31      # the ball's radius, where its foot is cut flat, how wide it opens under the cap
-SIZES = {"": (0.70, 0.86), "_medium": (0.84, 0.93), "_large": (1.0, 1.0)}      # an id's ending: a bottle's share of the picture, a pack's (six are small enough)
 
 
 def ball(r, foot, top):
@@ -445,16 +444,10 @@ def six_pack(kind):
 
 
 def build_bottles(tmp):
-    save(one_bottle("salt"), "salt", tmp, pad=1.06, size=BOTTLE)
+    for kind in FILLS:
+        save(one_bottle(kind), kind, tmp, pad=1.06, size=BOTTLE)
     for kind in ("potion", "tonic"):
-        for end, sc, pad in (("", one_bottle(kind), 1.06), ("_pack", None, 1.02)):
-            save(sc or six_pack(kind), kind + "_large" + end, tmp, pad=pad, size=BOTTLE)
-            full = Image.open(os.path.join(tmp, "i.png"))      # as it was rendered, 3x
-            for size, share in SIZES.items():
-                px = round(BOTTLE * share[end == "_pack"])
-                im = Image.new("RGBA", (BOTTLE, BOTTLE))
-                im.paste(full.resize((px, px), Image.LANCZOS), ((BOTTLE - px) // 2, (BOTTLE - px) * 2 // 3))      # a little low: they stand on one shelf
-                im.save(os.path.join(OUT, kind + size + end + ".png"), optimize=True)
+        save(six_pack(kind), kind + "_pack", tmp, pad=1.02, size=BOTTLE)
 
 
 def gold():

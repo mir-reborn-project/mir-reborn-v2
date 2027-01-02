@@ -11,6 +11,7 @@
 #   value            the merchant's price in gold; he buys it back for SELL_RATE of that
 #   leech            share of the Strike's damage that heals you (T124; under data/stones.gd LEECH_CAP)
 #   heal, restore_mp what a potion or a tonic gives back; "size" "S" / "M" / "L" is the letter on its slot
+#   icon             the picture it shares with another (items/<icon>.png), drawn at its own size's scale (inventory_ui.gd SHARE)
 #   holds, count     a pack (slot "pack"): what is in it (a potion's or a tonic's id) and how many; it is opened in the bag onto the belt
 #   stone, grade     a stone (slot "stone", T124): its kind in data/stones.gd and "rough" / "cut" / "polished"
 # Icons are res://items/<id>.png (made by tools/gen_items.py; replaceable).
@@ -49,19 +50,19 @@ const ITEMS := {
 	# Owner request, 2027-01-02: three sizes of each, a gold buying the same health whatever the size. "potion" and "tonic" are the small
 	# ones (every save's), all sizes of a kind share the belt's places, and the ring drinks the one that fits (Inventory.next_drink).
 	"potion": {"name": "Small Healing Potion", "slot": "potion", "size": "S", "rarity": "common", "heal": 25, "value": 60},
-	"potion_medium": {"name": "Medium Healing Potion", "slot": "potion", "size": "M", "rarity": "common", "heal": 50, "value": 120},
-	"potion_large": {"name": "Large Healing Potion", "slot": "potion", "size": "L", "rarity": "common", "heal": 100, "value": 240},
+	"potion_medium": {"icon": "potion", "name": "Medium Healing Potion", "slot": "potion", "size": "M", "rarity": "common", "heal": 50, "value": 120},
+	"potion_large": {"icon": "potion", "name": "Large Healing Potion", "slot": "potion", "size": "L", "rarity": "common", "heal": 100, "value": 240},
 	"tonic": {"name": "Small Mana Tonic", "slot": "tonic", "size": "S", "rarity": "common", "restore_mp": 30, "value": 40},
-	"tonic_medium": {"name": "Medium Mana Tonic", "slot": "tonic", "size": "M", "rarity": "common", "restore_mp": 60, "value": 80},
-	"tonic_large": {"name": "Large Mana Tonic", "slot": "tonic", "size": "L", "rarity": "common", "restore_mp": 120, "value": 160},
+	"tonic_medium": {"icon": "tonic", "name": "Medium Mana Tonic", "slot": "tonic", "size": "M", "rarity": "common", "restore_mp": 60, "value": 80},
+	"tonic_large": {"icon": "tonic", "name": "Large Mana Tonic", "slot": "tonic", "size": "L", "rarity": "common", "restore_mp": 120, "value": 160},
 	# The same day: packs of six. They stack in the bag; a second tap there puts the six on the belt (Inventory.open_pack). A pack costs
 	# what its six would.
 	"potion_pack": {"name": "Pack of Small Potions", "slot": "pack", "size": "S", "holds": "potion", "count": 6, "rarity": "common", "value": 360},
-	"potion_medium_pack": {"name": "Pack of Medium Potions", "slot": "pack", "size": "M", "holds": "potion_medium", "count": 6, "rarity": "common", "value": 720},
-	"potion_large_pack": {"name": "Pack of Large Potions", "slot": "pack", "size": "L", "holds": "potion_large", "count": 6, "rarity": "common", "value": 1440},
+	"potion_medium_pack": {"icon": "potion_pack", "name": "Pack of Medium Potions", "slot": "pack", "size": "M", "holds": "potion_medium", "count": 6, "rarity": "common", "value": 720},
+	"potion_large_pack": {"icon": "potion_pack", "name": "Pack of Large Potions", "slot": "pack", "size": "L", "holds": "potion_large", "count": 6, "rarity": "common", "value": 1440},
 	"tonic_pack": {"name": "Pack of Small Tonics", "slot": "pack", "size": "S", "holds": "tonic", "count": 6, "rarity": "common", "value": 240},
-	"tonic_medium_pack": {"name": "Pack of Medium Tonics", "slot": "pack", "size": "M", "holds": "tonic_medium", "count": 6, "rarity": "common", "value": 480},
-	"tonic_large_pack": {"name": "Pack of Large Tonics", "slot": "pack", "size": "L", "holds": "tonic_large", "count": 6, "rarity": "common", "value": 960},
+	"tonic_medium_pack": {"icon": "tonic_pack", "name": "Pack of Medium Tonics", "slot": "pack", "size": "M", "holds": "tonic_medium", "count": 6, "rarity": "common", "value": 480},
+	"tonic_large_pack": {"icon": "tonic_pack", "name": "Pack of Large Tonics", "slot": "pack", "size": "L", "holds": "tonic_large", "count": 6, "rarity": "common", "value": 960},
 	# T69: salts ride the belt (Inventory.salts), read from the HUD's Salts ring (main.use_salt). Names are placeholders.
 	"salt_home": {"name": "Homeward Salt", "slot": "salt", "salt": "home", "rarity": "common", "value": 25, "text": "Takes you to Saltmere's plaza. A hit breaks the spell."},
 	"salt_day": {"name": "Daylight Salt", "slot": "salt", "salt": "day", "rarity": "common", "value": 15, "text": "From a dungeon, to its mouth."},

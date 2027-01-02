@@ -130,7 +130,6 @@ var mobs := Monsters.new()    # monsters and bosses (monsters.gd)
 var folk := Npcs.new()        # townsfolk, sentries, animals, the crew's steps (npcs.gd)
 var painter := Painter.new()  # what is drawn each frame over the map (painter.gd)
 var ground_items: Array = []
-var item_icons := {}
 var last_pickup_tile := Vector2i(-1, -1)
 var inv = Inventory.new()
 var bag_ui: Control
@@ -2230,10 +2229,7 @@ func item_at(t: Vector2i) -> bool:
 
 
 func item_icon(id: String) -> Texture2D:
-	if not item_icons.has(id):
-		var path := "res://items/%s.png" % id
-		item_icons[id] = load(path) if ResourceLoader.exists(path) else null
-	return item_icons[id]
+	return InventoryUI.icon_of(id)
 
 
 func pick_up_at(t: Vector2i, everything: bool) -> void:

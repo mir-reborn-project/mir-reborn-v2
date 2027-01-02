@@ -172,7 +172,7 @@ func selected_id() -> String:
 
 
 func refresh() -> void:
-	if inv == null:
+	if inv == null or not visible:      # shut, it holds no picture of a ware nobody has looked at
 		return
 	gold_label.text = "Gold: %d" % inv.gold
 	var list := wares()

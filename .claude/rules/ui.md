@@ -66,7 +66,7 @@ here, not to CLAUDE.md.
   Dev and Note buttons lie over it at 16:9. `tools/tests/equipment.gd`, with a screen, saves three shots.
 
 - Packs and sizes (owner, 2027-01-02): in the bag a second tap on a pack (or Open) opens it (`inventory_ui._tap_bag`), then lets go of it, so a third tap only reads the next. `InventoryUI.size_mark` puts S, M or L in a slot's top-left corner (an item's `"size"`). Odric's wares are on two
-  tabs, Supplies and Gear (`shop_ui._tab_of`: worn or not), eighteen at most on each; Supplies is full. The bottles and packs are `python3 tools/render_items.py --bottles` (128 px, twice the other icons: a ball of glass, no neck, a brown wooden cap, brown twine tied round its foot with the ends
+  tabs, Supplies and Gear (`shop_ui._tab_of`: worn or not), eighteen at most on each; Supplies is full. The bottles and packs are `python3 tools/render_items.py --bottles` (96 px; three sizes are one picture, drawn smaller by `InventoryUI.SHARE`, since the browser build stood at 229 of its 230 MB of textures: a ball of glass, no neck, a brown wooden cap, brown twine tied round its foot with the ends
   hanging); the Salts ring has one of its own, `items/salt.png`.
 
 - `fps_label.gd` (owner, 2026-12-27): "58 fps, low 31" between the Dev button and the minimap, in builds with the dev menu only: the last second's average, and the pace its longest

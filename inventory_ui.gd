@@ -68,13 +68,28 @@ func icon(id: String) -> Texture2D:
 	return icon_of(id)
 
 
-# Item icon (res://items/<id>.png), cached; null for "" or a missing file.
+# How much of its square a size fills: the three sizes of a bottle, and of a pack, are one picture (the browser build keeps every
+# picture raw, and it has no room for three of each).
+const SHARE := {"potion": {"S": 0.70, "M": 0.84}, "tonic": {"S": 0.70, "M": 0.84}, "pack": {"S": 0.86, "M": 0.93}}
+
+
+# Item icon (res://items/<id>.png, or its "icon"'s), cached; null for "" or a missing file.
 static func icon_of(id: String) -> Texture2D:
 	if id == "":
 		return null
 	if not icons.has(id):
-		var path := "res://items/%s.png" % id
-		icons[id] = load(path) if ResourceLoader.exists(path) else null
+		var it := Inventory.info(id)
+		var path := "res://items/%s.png" % it.get("icon", id)
+		var pic: Texture2D = load(path) if ResourceLoader.exists(path) else null
+		var share: float = SHARE.get(it.get("slot", ""), {}).get(it.get("size", ""), 1.0)
+		if pic != null and share < 1.0:
+			var small := AtlasTexture.new()
+			small.atlas = pic
+			small.region = Rect2(Vector2.ZERO, pic.get_size())
+			var air := (pic.get_size() / share).round() - pic.get_size()
+			small.margin = Rect2((air * Vector2(0.5, 0.67)).round(), air)      # a little low: they stand on one shelf
+			pic = small
+		icons[id] = pic
 	return icons[id]
 
 

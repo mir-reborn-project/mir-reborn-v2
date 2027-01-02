@@ -135,8 +135,9 @@ func sizes() -> void:
 			var pack := id + "_pack"
 			check(I.info(pack)["holds"] == id and I.info(pack)["count"] == 6 and I.buy_price(pack) == 6 * I.buy_price(id), "%s holds six and costs six" % pack)
 			for it: String in [id, pack]:
-				check(ResourceLoader.exists("res://items/%s.png" % it), "%s has its picture" % it)
+				check(g.item_icon(it) != null and g.item_icon(it).get_width() >= 96, "%s has its picture" % it)
 				check(it in I.Items.ware_ids(15), "Odric stocks %s" % it)
+	check(g.item_icon("potion").atlas == g.item_icon("potion_large") and g.item_icon("potion").get_width() > g.item_icon("potion_medium").get_width(), "three sizes, one picture, the small one with the most air round it")
 	check(not "potion_medium" in I.Items.ware_ids(4) and "potion_medium" in I.Items.ware_ids(5) and "potion_large_pack" in I.Items.ware_ids(9), "the bigger ones come with the levels")
 	for rarity: String in I.Items.RARITY:
 		check(not I.Items.elite_pool(rarity, true).any(func(id: String) -> bool: return I.info(id)["slot"] in ["pack", "potion", "tonic"]), "no elite's %s find is a bottle" % rarity)

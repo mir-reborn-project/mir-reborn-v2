@@ -79,6 +79,7 @@ run palette 60 "$GODOT" --headless --path . -s tools/tests/palette.gd
 run sound 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/sound.gd
 run start_screen 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/start_screen.gd
 run daynight 120 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/daynight.gd
+run ground_same 120 "${XVFB[@]}" "$GODOT" --path . "${RENDER[@]}" --fixed-fps 60 -s tools/tests/ground_same.gd
 run logic_speed 300 "$GODOT" --headless --path . --fixed-fps 60 -s tools/tests/perf_logic.gd
 run render_budget 300 "${XVFB[@]}" "$GODOT" --path . "${RENDER[@]}" -s tools/tests/perf_render.gd
 # SKIP_SHOTS=1 leaves out the screenshot tour (about a minute); CI sets it unless asked for shots (2026-12-20).

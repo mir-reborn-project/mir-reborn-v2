@@ -37,7 +37,11 @@ void fragment() {
 		vec4 l = lights[i];
 		// Squash vertically so pools of light match the isometric floor.
 		vec2 d = (p - l.xy) * vec2(1.0, 1.5);
-		float f = clamp(1.0 - length(d) / l.z, 0.0, 1.0);
+		float dd = dot(d, d);
+		if (dd >= l.z * l.z) {      // out of its reach, and so of its pool's (0.46 of it, squashed by 1.5 at most)
+			continue;
+		}
+		float f = 1.0 - sqrt(dd) / l.z;
 		light += colors[i].rgb * l.w * f * f;
 		// T146: a pool round a torch's flame, past full light: the stone by the sconce lit warm, a tight
 		// round falloff (on the wall, not squashed to the floor)

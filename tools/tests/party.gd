@@ -113,6 +113,7 @@ func _run() -> void:
 		await run_back_full()
 		run_and_leave()
 		await hero_first()
+		await in_pace()
 		await wipes()
 		await runs_on()
 		await boss_whole()
@@ -1429,6 +1430,27 @@ func hero_first() -> void:
 	kill_hero()
 	g.respawn_hero()
 	check(g.player == g.markers["chapel"] and g.draw_grid == Vector2(g.player) and g.inv.gold == gold, "from the province too")
+
+
+# One who runs back to the hero takes no longer than his pace says, at 20 frames a second as at 60: nothing of a frame is lost at a tile.
+func in_pace() -> void:
+	for fps: int in [20, 60]:
+		await on_open_floor()
+		var n := mate("garrick")
+		put(n, g.party.near(g.player, 14, 1)[0])
+		n["runs"] = false
+		var ought := 0.0       # s his steps should take, each at the pace it was begun at
+		var took := 0.0
+		var steps := 0
+		while steps < 8 and took < 10.0:
+			var was_at: Vector2i = n["pos"]
+			g.folk.update_npcs(1.0 / fps)
+			took += 1.0 / fps
+			if n["pos"] != was_at:
+				steps += 1
+				if steps < 8:       # (the eighth has only begun)
+					ought += Vector2(n["pos"] - was_at).length() / float(n["speed"])
+		check(steps == 8 and took < ought + 2.5 / fps, "at %d frames a second seven tiles take %.2f s, by his pace %.2f" % [fps, took, ought])
 
 
 # All four dead: hero last, then hero first; much gold, little, none.

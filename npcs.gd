@@ -100,6 +100,9 @@ func update_npcs(delta: float) -> void:
 		if game.cheb(pos - game.player) > game.AI_SLEEP and not n["kind"] in Crew.KINDS:   # T182: the crew never sleeps
 			continue
 		var nt: Dictionary = game.NPC_TYPES[n["kind"]]
+		if n["kind"] == "mate":      # what is left of the frame when he reaches his tile is the next step's (the hero's step_over), or he is slower than his pace
+			var short := delta - (n["draw"] as Vector2).distance_to(Vector2(pos)) / maxf(0.01, float(n["speed"]))
+			n["over"] = clampf(short, 0.0, game.STEP_TIME * 0.5) if n["draw"] != Vector2(pos) else 0.0
 		n["draw"] = (n["draw"] as Vector2).move_toward(Vector2(pos), delta * float(n["speed"]))
 		var a := "Idle"
 		var fps: float = nt.get("idle_fps", game.IDLE_FPS)
@@ -556,6 +559,8 @@ func update_thrall(n: Dictionary, delta: float) -> String:
 					pace = 1.0 / (float(MonsterTypes.TYPES[n["mtype"]]["move"]) * float(game.talents.Data.find("press_gang")["step"]))
 				n["speed"] = pace
 				n["pos"] = next
+				if mate:
+					n["draw"] = (n["draw"] as Vector2).move_toward(Vector2(next), float(n.get("over", 0.0)) * pace)
 			else:
 				path.clear()
 	return "Run" if not (n["draw"] as Vector2).distance_to(Vector2(n["pos"])) < 0.05 or not path.is_empty() else "Idle"

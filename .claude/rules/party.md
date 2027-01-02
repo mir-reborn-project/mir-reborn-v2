@@ -116,3 +116,6 @@ The fight goes differently each time, so both runs are here: this session's, the
   46 walks: 43 frames free at the most, 56 in all; with `HURRY`, `RUNS` and `UNSEEN` at 1 it fails every walk of `warrens_3` (389 to 679). If it goes over, look first at the frames free to run: those are his own feet.
 - **The Lookout:** 4/10, then 6/10 after one send-back: the hero is found at a glance in all four screens. What holds it under 7: how dark the dungeons are (not the party's), numbers and bars piled up in a fight of nine, the greeting's
   line across the hero's head, the rim a hairline over a dark ally.
+- **His pace at every frame rate** (2027-01-02): what is left of a frame when a companion reaches his tile goes into his next step (`over`, `npcs.update_npcs`), as the hero's `step_over` does. Without it seven tiles that should take 1.17 s took 1.45
+  at 20 frames a second (now 1.25; the first frame is the start) and 1.20 at 60, and that is what left one behind in the Hollow, by a free way: 30 walks each, 60 frames free at the most before, 35 after. `party.gd` `in_pace` holds it.
+  Only companions have it: the villagers, the crew and the road's walkers still lose theirs, where nobody is chasing anybody.

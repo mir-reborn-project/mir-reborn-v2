@@ -167,6 +167,9 @@ func traders() -> void:
 	check(run_of(0).size() == 2, "a pair has set out")
 	var p: Dictionary = run_of(0)[0]
 	var c: Dictionary = run_of(0)[1]
+	var by: float = g.world.clock + 30.0      # (he may stand just now, 8 s at the longest seen: a villager is right before him, or he waits for the other, who goes round one)
+	while p["anim"] != "Run" and g.world.clock < by:
+		step()
 	check(p["spr"].visible and p["set"] == "pedlar" and p["anim"] == "Run", "the pedlar is seen walking")
 	var seen := {}
 	var gap := 0

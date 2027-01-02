@@ -171,7 +171,7 @@ func dress(whole: bool) -> void:
 		var row: Dictionary = Data.MATES[m["id"]]
 		var kit := Data.kit(level_of(m["id"]))
 		var arm: String = kit["weapon"]
-		if game.inv.equipped["armour"] == kit["armour"] and game.inv.equipped["weapon"] == arm:
+		if game.inv.worn("armour") == kit["armour"] and game.inv.worn("weapon") == arm:
 			arm = kit["spare"]
 		m["armour"] = kit["armour"]
 		m["weapon"] = arm
@@ -396,6 +396,11 @@ func _awake(n: Dictionary, most: int) -> Variant:
 				bd = d
 				best = m
 	return best
+
+
+# The hero has run on without him.
+func left(n: Dictionary) -> bool:
+	return not game.hero_dead and game.cheb(n["pos"] - game.player) > BREAK_OFF
 
 
 # Tiles a second: the hero's pace, a little more when they have fallen behind.

@@ -312,6 +312,10 @@ Shared rules: [`group_crystals.md`](plan/cards/group_crystals.md)
 - [ ] **T214** Crystals down the floors
 - [ ] **T215** The Hollow Deep's armour, with its own light
 
+### Gear for the equipment window (owner, 2027-01-01; a side card, not beside another that draws figures)
+
+- [ ] **T219** The first four helmets
+
 ### The party's abilities, as the reviewers left them (owner, 2027-01-01; side cards, in any order, T217 not beside another that draws figures)
 
 - [ ] **T216** The hero found in the thick of it

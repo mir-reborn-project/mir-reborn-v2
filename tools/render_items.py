@@ -10,6 +10,7 @@ have a real shape. Item ids must match data/items.gd.
     python3 tools/render_items.py            (every icon)
     python3 tools/render_items.py --stones   (T124: only the 18 stones, ~1 min)
     python3 tools/render_items.py --weapons  (T198: only the 13 weapons, ~1 min)
+    python3 tools/render_items.py --helmets  (T219: only the helmets)
     python3 tools/render_items.py --lights   (T212: only what he sees by: a candle, a small crystal, a great one)
 """
 import math
@@ -124,9 +125,9 @@ def frame_all(sc, pad=1.12):
     cam.shift_y = (min(ys) + max(ys)) / 2 / span
 
 
-def save(sc, item, tmp, fit=True):
+def save(sc, item, tmp, fit=True, pad=1.12):
     if fit:
-        frame_all(sc)
+        frame_all(sc, pad)
     else:   # T124's stones: one fixed frame, so a grade's size shows
         sc.camera.data.ortho_scale = STONE_FRAME
         sc.camera.data.shift_x = sc.camera.data.shift_y = 0.0
@@ -166,6 +167,28 @@ def weapon(kind):
     finally:
         R.attach = keep
     return sc
+
+
+HELM_LOOKS = {"leather_cap": "cap", "watchmans_helm": "watch", "emberbrush_helm": "brush", "tidewardens_helm": "shell"}
+
+
+def helm(kind):
+    """The helmet he wears (tools/helmets.py) with nobody in it, half turned."""
+    import helmets
+    helmets.FINE = True
+    sc = scene()
+    sc.cycles.samples = 96
+    turn = Matrix.Rotation(math.radians(-36), 4, "Z")
+    for o in helmets.HELMS[kind](R, Vector((0, 0, 0)), "m"):
+        o.matrix_world = turn @ o.matrix_world
+    return sc
+
+
+def build_helmets(tmp):
+    for item, kind in HELM_LOOKS.items():
+        save(helm(kind), item, tmp, pad=1.02)
+        p = os.path.join(OUT, item + ".png")        # dark iron in a dark slot: as the field's, its darks are raised
+        R.lifted(Image.open(p).convert("RGBA"), 1.75, 1.0).save(p, optimize=True)
 
 
 def build_weapons(tmp):
@@ -419,6 +442,7 @@ def build_all(tmp):
     save(gold(), "gold", tmp)
     build_stones(tmp)
     build_lights(tmp)
+    build_helmets(tmp)
 
 
 if __name__ == "__main__":
@@ -428,6 +452,8 @@ if __name__ == "__main__":
             build_stones(tmp)
         elif "--lights" in sys.argv:
             build_lights(tmp)
+        elif "--helmets" in sys.argv:
+            build_helmets(tmp)
         elif "--weapons" in sys.argv:
             build_weapons(tmp)
         else:

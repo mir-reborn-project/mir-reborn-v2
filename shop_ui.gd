@@ -198,7 +198,7 @@ func refresh() -> void:
 		return
 	var text := InventoryUI.describe(id)
 	var slot: String = Inventory.info(id)["slot"]
-	var worn: String = inv.equipped.get(slot, "")
+	var worn: String = inv.worn(inv.slot_for(id))
 	if worn != "" and worn != id:
 		text += "\n[color=#9a9288]Wearing:[/color] " + InventoryUI.describe(worn, true)
 	if selected.has("buy"):

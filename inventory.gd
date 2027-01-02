@@ -14,7 +14,9 @@ const BELT_MAX := 20    # T69: the belt holds 20 of each
 const TONIC_MAX := 20
 const SALT_MAX := 20    # of each salt
 const SALT_IDS := ["salt_home", "salt_day", "salt_drift"]
-const SLOTS := ["weapon", "armour", "ring"]
+# What he can wear, as the equipment window lays it out (inventory_ui.gd): down its left, down its right, at his feet. A slot's name is
+# an item's "slot"; the two rings share "ring" (`fits`). "armour" is the chest: old saves and the sprite sets call it so.
+const SLOTS := ["head", "neck", "shoulders", "cloak", "armour", "wrists", "hands", "belt", "legs", "feet", "ring", "ring2", "weapon", "offhand"]
 
 const BUYBACK_MAX := 4   # what Odric keeps of this session's sales (not saved)
 
@@ -46,8 +48,15 @@ var picture_by_hand := false  # chosen in the dev menu (saved): logbook.gd's pac
 var light_picture := false   # dev menu (saved): the picture drawn 720 high and scaled up to the phone's screen (main.set_picture)
 var bag: Array[String] = []
 var counts: Array[int] = []   # T140: counts[i] stones in bag[i]'s slot (1 for gear); stones of one id share a slot
-var equipped := {"weapon": "", "armour": "", "ring": ""}
+var equipped := bare()   # slot -> item id, "" for an empty one; read it through `worn`, since a test may set only a few
 var sold: Array = []   # [{item, price}], newest first, at most BUYBACK_MAX; not saved
+
+
+static func bare() -> Dictionary:
+	var out := {}
+	for slot: String in SLOTS:
+		out[slot] = ""
+	return out
 
 
 static func stackable(id: String) -> bool:
@@ -296,15 +305,38 @@ func salt_total() -> int:
 	return n
 
 
+# The slots an item can go in: none for what is not worn.
+static func fits(id: String) -> Array:
+	var slot: String = info(id).get("slot", "")
+	if slot == "ring":
+		return ["ring", "ring2"]
+	return [slot] if slot in SLOTS else []
+
+
+func worn(slot: String) -> String:
+	return equipped.get(slot, "")
+
+
+# Where id would go: a free slot it fits, else the one holding the cheaper thing. "" if it is not worn.
+func slot_for(id: String) -> String:
+	var best := ""
+	for slot: String in fits(id):
+		if worn(slot) == "":
+			return slot
+		if best == "" or buy_price(worn(slot)) < buy_price(worn(best)):
+			best = slot
+	return best
+
+
 # Equips bag[index]; whatever was in that slot goes back into the bag in its place.
 func equip(index: int) -> void:
 	if index < 0 or index >= bag.size():
 		return
 	var id := bag[index]
-	var slot: String = info(id).get("slot", "")
-	if slot not in SLOTS:
+	var slot := slot_for(id)
+	if slot == "":
 		return
-	var old: String = equipped[slot]
+	var old := worn(slot)
 	_take(index)
 	if old != "":
 		_stow(old, index)
@@ -313,7 +345,7 @@ func equip(index: int) -> void:
 
 
 func unequip(slot: String) -> bool:
-	if equipped.get(slot, "") == "" or bag.size() >= BAG_SIZE:
+	if worn(slot) == "" or bag.size() >= BAG_SIZE:
 		return false
 	_stow(equipped[slot])
 	equipped[slot] = ""
@@ -332,23 +364,23 @@ func remove(index: int) -> String:
 
 func bonus_dmg() -> Vector2i:
 	var d := Vector2i.ZERO
-	for slot in SLOTS:
-		var dmg: Array = info(equipped[slot]).get("dmg", [0, 0])
+	for slot: String in SLOTS:
+		var dmg: Array = info(worn(slot)).get("dmg", [0, 0])
 		d += Vector2i(dmg[0], dmg[1])
 	return d
 
 
 func bonus_hp() -> int:
 	var hp := 0
-	for slot in SLOTS:
-		hp += int(info(equipped[slot]).get("hp", 0))
+	for slot: String in SLOTS:
+		hp += int(info(worn(slot)).get("hp", 0))
 	return hp
 
 
 func bonus_regen() -> float:
 	var r := 0.0
-	for slot in SLOTS:
-		r += float(info(equipped[slot]).get("regen", 0.0))
+	for slot: String in SLOTS:
+		r += float(info(worn(slot)).get("regen", 0.0))
 	return r
 
 
@@ -416,6 +448,6 @@ func load_save() -> void:
 		for _j in n:   # an old save's loose stones fold into stacks here
 			_stow(id)
 	var eq: Dictionary = data.get("equipped", {})
-	for slot in SLOTS:
+	for slot: String in SLOTS:
 		var id: String = str(eq.get(slot, ""))
 		equipped[slot] = id if Items.ITEMS.has(id) else ""
